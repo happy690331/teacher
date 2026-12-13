@@ -570,7 +570,13 @@
             if (nums.length < 3 || !nums.every(n => /^\d+$/.test(n))) return false;
             return nums.every((n, i) => i === 0 || Number(n) - Number(nums[i - 1]) === 1);
         }
-        const QUESTION_REGEX = /^\s*(?:(?:[\(（\[□]\s*[\)）\]]?\s*)?[0-9０-９]+\s*[\.．、]|[\(（]\s*[一二三四五六七八九十]+\s*[\)）])/;
+        // 小題開頭：「1.」「（ ）1.」「(1)」；「（一）」這類小標題也獨立成框
+        const QUESTION_REGEX = /^\s*(?:(?:[\(（\[□]\s*[\)）\]]?\s*)?[0-9０-９]+\s*[\.．、]|[0-9０-９]{1,2}\s*[\(（][\s　_＿]*[\)）]|[\(（]\s*(?:[一二三四五六七八九十]+|[0-9０-９]{1,2})\s*[\)）])/;
+        // 第一頁表頭（科目、年級、座號、姓名、成績…）
+        const HEADER_WORD_REGEX = /科目|領域|年級|座號|姓名|成績|班級|學年度|學期|考試時間|評量|試題|測驗卷/g;
+        // 頁尾頁碼（如「1」「~ P1 ~」「- 2 -」「第 1 頁」）
+        const PAGE_NUMBER_REGEX = /^[\s~～\-－—PpＰ第頁\.．\d０-９]+$/;
+        const HEADER_CHARS_REGEX = /^[科目領域年級班座號姓名成績分數家長簽\s:：_＿\-]+$/;
 
         // ================= 自動判斷排版 =================
         // 依文字位置判斷：直書（字一個個往下排）或橫書；橫書再找中間空白決定單欄或雙欄。
@@ -589,17 +595,43 @@
             }).filter(it => it.text.trim() && it.width > 0 && it.height > 0);
             if (!items.length) return;
 
+            const canvas = interactionLayer.parentElement.querySelector('canvas');
+            const figures = canvas ? detectFigures(canvas, items) : [];
+            interactionLayer._figures = figures;
+
             if (isVerticalWriting(items)) {
-                processVerticalPage(items, interactionLayer, pageWidth, pageHeight, pageNum);
+                processVerticalPage(items, interactionLayer, pageWidth, pageHeight, pageNum, figures);
                 return;
+            }
+
+            // 第一頁上方的表頭列（科目、年級、姓名、成績等）不框
+            const headerSet = [];
+            if (pageNum === 1) {
+                const headRows = [];
+                items.filter(it => it.top < pageHeight * 0.3).sort((a, b) => a.top - b.top).forEach(it => {
+                    const row = headRows.find(r => Math.min(r.bottom, it.top + it.height) - Math.max(r.top, it.top) > Math.min(it.height, r.bottom - r.top) * 0.3);
+                    if (row) { row.items.push(it); row.top = Math.min(row.top, it.top); row.bottom = Math.max(row.bottom, it.top + it.height); }
+                    else headRows.push({ top: it.top, bottom: it.top + it.height, items: [it] });
+                });
+                headRows.forEach(row => {
+                    const text = row.items.slice().sort((a, b) => a.left - b.left).map(it => it.text).join('');
+                    const words = (text.match(HEADER_WORD_REGEX) || []).length;
+                    if (words >= 2 || HEADER_CHARS_REGEX.test(text)) {
+                        headerSet.push(...row.items);
+                    }
+                });
             }
 
             // 橫書：第一頁略過頂端標題列與跨越中線的標題
             const midX = pageWidth / 2;
             let bodyItems = items.filter(it => {
                 if (pageNum !== 1) return true;
+                if (headerSet.includes(it)) return false;
                 return !(it.top < pageHeight * 0.1 || (it.left < midX - 50 && it.left + it.width > midX + 50));
             });
+
+            // 頁尾的頁碼不框
+            bodyItems = bodyItems.filter(it => !(it.top > pageHeight * 0.93 && PAGE_NUMBER_REGEX.test(it.text)));
 
             // 結尾提醒語（如「請仔細檢查考卷」）常置中橫跨兩欄：整列取出，獨立成一個框
             const rows = [];
@@ -645,15 +677,15 @@
             // 提醒語下方的內容不併入上一題；只影響提醒語所在的那一欄
             const breaksFor = (x0, x1) => breaks.filter(b => b.right > x0 && b.left < x1).map(b => b.y);
             if (gutterX === null) {
-                processRegion(bodyItems.map(it => it.span), interactionLayer, { type: 'single', breakYs: breaksFor(0, pageWidth) });
+                processRegion(bodyItems.map(it => it.span), interactionLayer, { type: 'single', breakYs: breaksFor(0, pageWidth), figures });
                 return;
             }
             const leftSpans = [], rightSpans = [];
             bodyItems.forEach(it => {
                 (it.left + it.width / 2 < gutterX ? leftSpans : rightSpans).push(it.span);
             });
-            processRegion(leftSpans, interactionLayer, { type: 'left', midX: gutterX, breakYs: breaksFor(0, gutterX) });
-            processRegion(rightSpans, interactionLayer, { type: 'right', midX: gutterX, breakYs: breaksFor(gutterX, pageWidth) });
+            processRegion(leftSpans, interactionLayer, { type: 'left', midX: gutterX, breakYs: breaksFor(0, gutterX), figures });
+            processRegion(rightSpans, interactionLayer, { type: 'right', midX: gutterX, breakYs: breaksFor(gutterX, pageWidth), figures });
         }
 
         // 直書判斷：幾乎每個文字片段都是單字，且正下方緊接著另一個單字
@@ -719,7 +751,7 @@
         }
 
         // 直書：把字組成一直行一直行，由右至左閱讀；遇到題號或大題開頭就分成新的框
-        function processVerticalPage(items, interactionLayer, pageWidth, pageHeight, pageNum) {
+        function processVerticalPage(items, interactionLayer, pageWidth, pageHeight, pageNum, figures = []) {
             const heights = items.map(it => it.height).sort((a, b) => a - b);
             const charH = heights[Math.floor(heights.length / 2)];
 
@@ -801,21 +833,24 @@
             const padding = 6;
             const minGap = 5;
             ['full', 'top', 'bottom'].forEach(name => {
-                const lines = bands[name].sort((a, b) => b.right - a.right);
-                const questions = [];
-                let q = null;
+                // 圖形裡的標示文字不框
+                const lines = bands[name].filter(line => !figures.some(f => {
+                    const cx = (line.left + line.right) / 2, cy = (line.top + line.bottom) / 2;
+                    return cx > f.left && cx < f.right && cy > f.top && cy < f.bottom;
+                })).sort((a, b) => b.right - a.right);
+                const groups = [];
+                let g = null;
                 lines.forEach(line => {
-                    if (!q || SECTION_REGEX.test(line.text) || QUESTION_REGEX.test(line.text) || CLOSING_REGEX.test(line.text)) {
-                        if (q) questions.push(q);
-                        q = { left: line.left, right: line.right, top: line.top, bottom: line.bottom };
+                    if (!g || SECTION_REGEX.test(line.text) || QUESTION_REGEX.test(line.text) || CLOSING_REGEX.test(line.text)) {
+                        if (g) groups.push(g);
+                        g = [line];
                     } else {
-                        q.left = Math.min(q.left, line.left);
-                        q.right = Math.max(q.right, line.right);
-                        q.top = Math.min(q.top, line.top);
-                        q.bottom = Math.max(q.bottom, line.bottom);
+                        g.push(line);
                     }
                 });
-                if (q) questions.push(q);
+                if (g) groups.push(g);
+                const questions = [];
+                groups.forEach(gr => questions.push(...splitAroundFigures(gr, figures)));
 
                 // 不超出上下分界
                 if (cut) questions.forEach(qq => {
@@ -897,24 +932,63 @@
             }
         }
 
+        // 文字片段在互動層中的實際位置（含 PDF 文字的水平縮放，offsetWidth 量不到）
+        function spanRect(span, layerRect) {
+            const r = span.getBoundingClientRect();
+            return { left: r.left - layerRect.left, top: r.top - layerRect.top, width: r.width, height: r.height };
+        }
+
+        // 兩個矩形是否重疊（figure 先內縮一點，避免只碰到邊就算）
+        function overlapsFigure(box, figures) {
+            return figures.some(f =>
+                Math.min(box.right, f.right - 4) > Math.max(box.left, f.left + 4) &&
+                Math.min(box.bottom, f.bottom - 4) > Math.max(box.top, f.top + 4));
+        }
+
+        // 把一題的各行依序合併成框；加入下一行會讓框蓋到圖形時，就另起一個框（避開圖形）
+        function splitAroundFigures(lines, figures) {
+            const parts = [];
+            let cur = null;
+            lines.forEach(line => {
+                if (cur) {
+                    const merged = {
+                        top: Math.min(cur.top, line.top), bottom: Math.max(cur.bottom, line.bottom),
+                        left: Math.min(cur.left, line.left), right: Math.max(cur.right, line.right)
+                    };
+                    if (!overlapsFigure(merged, figures)) { cur = merged; return; }
+                    parts.push(cur);
+                }
+                cur = { top: line.top, bottom: line.bottom, left: line.left, right: line.right };
+            });
+            if (cur) parts.push(cur);
+            return parts;
+        }
+
         function processRegion(regionSpans, interactionLayer, bounds) {
             if(regionSpans.length === 0) return;
+            const layerRect = interactionLayer.getBoundingClientRect();
+            const figures = bounds.figures || [];
 
             let lines = [];
             regionSpans.forEach(span => {
-                const top = span.offsetTop;
-                const height = span.offsetHeight;
-                const left = span.offsetLeft;
-                const width = span.offsetWidth;
-                
+                if (!span.textContent.trim()) return; // 空白片段不影響框的範圍
+                const { left, top, width, height } = spanRect(span, layerRect);
+                if (width <= 0 || height <= 0) return;
+                // 圖形裡的標示文字（例如圖上的 A、B、甲、100g）不框
+                const cx = left + width / 2, cy = top + height / 2;
+                if (figures.some(f => cx > f.left && cx < f.right && cy > f.top && cy < f.bottom)) return;
+                // 緊貼圖形旁的短標示（如「8公分」「甲」）也視為圖的一部分
+                const shortLabel = span.textContent.trim().length <= 3 && !QUESTION_REGEX.test(span.textContent);
+                if (shortLabel && figures.some(f => cx > f.left - 12 && cx < f.right + 12 && cy > f.top - 12 && cy < f.bottom + 12)) return;
+
                 let line = lines.find(l => {
                     const overlapTop = Math.max(l.top, top);
                     const overlapBottom = Math.min(l.bottom, top + height);
-                    return (overlapBottom - overlapTop) > (height * 0.3);
+                    return (overlapBottom - overlapTop) > (Math.min(height, l.bottom - l.top) * 0.3);
                 });
 
                 if (!line) {
-                    line = { top, bottom: top + height, left, right: left + width, spans: [] };
+                    line = { top, bottom: top + height, spans: [] };
                     lines.push(line);
                 } else {
                     line.top = Math.min(line.top, top);
@@ -927,15 +1001,15 @@
             lines.forEach(line => {
                 line.spans.sort((a, b) => a.left - b.left);
                 line.text = line.spans.map(s => s.span.textContent).join('').trim();
-                line.left = line.spans[0].left;
-                line.right = line.spans[line.spans.length - 1].left + line.spans[line.spans.length - 1].width;
+                // 開頭是小數（如「2.54 公分」）時不是題號；「1.」「248」分成兩段時才是題號
+                const first = line.spans.map(s => s.span.textContent.trim()).find(Boolean) || '';
+                line.isQuestion = QUESTION_REGEX.test(line.text) && !/^[0-9０-９]+[\.．][0-9０-９]/.test(first);
+                line.left = Math.min(...line.spans.map(s => s.left));
+                line.right = Math.max(...line.spans.map(s => s.left + s.width));
             });
 
-            const sectionRegex = SECTION_REGEX;
-            const questionRegex = QUESTION_REGEX;
-            
-            let questions = [];
-            let currentQ = null;
+            let groups = [];
+            let current = null;
             // 結尾提醒語下方的內容（例如答案卷）不併入上面的題目
             const breakYs = bounds.breakYs || [];
             let prevTop = -Infinity;
@@ -944,17 +1018,17 @@
                 if (!line.text || isTableNumberRow(line.spans.map(s => s.span.textContent).join(' '))) return;
                 const crossesBreak = breakYs.some(y => prevTop < y && line.top > y);
                 prevTop = line.top;
-                if (sectionRegex.test(line.text) || questionRegex.test(line.text) || CLOSING_REGEX.test(line.text) || crossesBreak || !currentQ) {
-                    if (currentQ) questions.push(currentQ);
-                    currentQ = { top: line.top, bottom: line.bottom, left: line.left, right: line.right };
+                if (SECTION_REGEX.test(line.text) || line.isQuestion || CLOSING_REGEX.test(line.text) || crossesBreak || !current) {
+                    if (current) groups.push(current);
+                    current = [line];
                 } else {
-                    currentQ.top = Math.min(currentQ.top, line.top);
-                    currentQ.bottom = Math.max(currentQ.bottom, line.bottom);
-                    currentQ.left = Math.min(currentQ.left, line.left);
-                    currentQ.right = Math.max(currentQ.right, line.right);
+                    current.push(line);
                 }
             });
-            if (currentQ) questions.push(currentQ);
+            if (current) groups.push(current);
+
+            let questions = [];
+            groups.forEach(g => questions.push(...splitAroundFigures(g, figures)));
 
             const padding = 6;
             const minGap = 5; 
@@ -991,6 +1065,130 @@
                 if (boxHeight < 15 || boxWidth < 15) return; 
                 createBoxElement(interactionLayer, q.left - padding, q.top - padding, boxWidth, boxHeight);
             });
+        }
+
+        // ================= 偵測圖形 =================
+        // 在畫好的考卷影像中，扣掉文字與表格線、作答線後，剩下成片的墨跡就是圖形
+        function detectFigures(canvas, textRects) {
+            const W = canvas.width, H = canvas.height;
+            const data = canvas.getContext('2d').getImageData(0, 0, W, H).data;
+            const textMask = new Uint8Array(W * H);
+            textRects.forEach(r => {
+                const x0 = Math.max(0, Math.floor(r.left - 2)), x1 = Math.min(W, Math.ceil(r.left + r.width + 2));
+                const y0 = Math.max(0, Math.floor(r.top - 2)), y1 = Math.min(H, Math.ceil(r.top + r.height + 2));
+                for (let y = y0; y < y1; y++) textMask.fill(1, y * W + x0, y * W + x1);
+            });
+
+            const C = 6, gw = Math.ceil(W / C), gh = Math.ceil(H / C);
+            const counts = new Uint16Array(gw * gh);
+            for (let y = 0; y < H; y++) {
+                for (let x = 0; x < W; x++) {
+                    const i = y * W + x;
+                    if (textMask[i]) continue;
+                    const k = i * 4;
+                    // 紅色（舊的標記框）不算墨跡
+                    const isRed = data[k] > 150 && data[k + 1] < 120 && data[k + 2] < 120;
+                    if (!isRed && data[k + 3] > 30 && data[k] * 0.299 + data[k + 1] * 0.587 + data[k + 2] * 0.114 < 190) {
+                        counts[Math.floor(y / C) * gw + Math.floor(x / C)]++;
+                    }
+                }
+            }
+            const ink = new Uint8Array(gw * gh);
+            for (let i = 0; i < ink.length; i++) ink[i] = counts[i] >= 4 ? 1 : 0;
+
+            // 去掉長直線（表格框線、題目外框、作答底線）
+            const LONG = 15;
+            const erase = new Uint8Array(gw * gh);
+            // 只去掉「細」的線：線的上下（或左右）隔兩格大多是空白；一排圓點、圖片則保留
+            const at = (x, y) => (x >= 0 && y >= 0 && x < gw && y < gh) ? ink[y * gw + x] : 0;
+            for (let y = 0; y < gh; y++) {
+                let run = 0;
+                for (let x = 0; x <= gw; x++) {
+                    if (x < gw && ink[y * gw + x]) { run++; continue; }
+                    if (run >= LONG) {
+                        let thick = 0;
+                        for (let k = x - run; k < x; k++) if (at(k, y - 2) || at(k, y + 2)) thick++;
+                        if (thick < run * 0.4) for (let k = x - run; k < x; k++) erase[y * gw + k] = 1;
+                    }
+                    run = 0;
+                }
+            }
+            for (let x = 0; x < gw; x++) {
+                let run = 0;
+                for (let y = 0; y <= gh; y++) {
+                    if (y < gh && ink[y * gw + x]) { run++; continue; }
+                    if (run >= LONG) {
+                        let thick = 0;
+                        for (let k = y - run; k < y; k++) if (at(x - 2, k) || at(x + 2, k)) thick++;
+                        if (thick < run * 0.4) for (let k = y - run; k < y; k++) erase[k * gw + x] = 1;
+                    }
+                    run = 0;
+                }
+            }
+            for (let i = 0; i < ink.length; i++) if (erase[i]) ink[i] = 0;
+
+            // 相連的墨跡格子組成一個圖形
+            const figures = [];
+            const seen = new Uint8Array(gw * gh);
+            const stack = [];
+            for (let s = 0; s < ink.length; s++) {
+                if (!ink[s] || seen[s]) continue;
+                let x0 = gw, x1 = 0, y0 = gh, y1 = 0, n = 0;
+                stack.push(s); seen[s] = 1;
+                while (stack.length) {
+                    const c = stack.pop(), cx = c % gw, cy = (c - cx) / gw;
+                    n++;
+                    if (cx < x0) x0 = cx; if (cx > x1) x1 = cx;
+                    if (cy < y0) y0 = cy; if (cy > y1) y1 = cy;
+                    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+                        const nx = cx + dx, ny = cy + dy;
+                        if (nx < 0 || ny < 0 || nx >= gw || ny >= gh) continue;
+                        const ni = ny * gw + nx;
+                        if (ink[ni] && !seen[ni]) { seen[ni] = 1; stack.push(ni); }
+                    }
+                }
+                // 細長的殘線（表格線被切斷後的小段）不算
+                if (x1 - x0 + 1 <= 2 || y1 - y0 + 1 <= 2) continue;
+                figures.push({ left: x0 * C, top: y0 * C, right: (x1 + 1) * C, bottom: (y1 + 1) * C, n });
+            }
+
+            // 同一張圖被切成幾塊時合併起來
+            let merged = true;
+            while (merged) {
+                merged = false;
+                for (let i = 0; i < figures.length && !merged; i++) {
+                    for (let j = i + 1; j < figures.length; j++) {
+                        const a = figures[i], b = figures[j];
+                        if (a.left - 8 < b.right && b.left - 8 < a.right && a.top - 8 < b.bottom && b.top - 8 < a.bottom) {
+                            a.n += b.n;
+                            a.left = Math.min(a.left, b.left); a.top = Math.min(a.top, b.top);
+                            a.right = Math.max(a.right, b.right); a.bottom = Math.max(a.bottom, b.bottom);
+                            figures.splice(j, 1);
+                            merged = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            // 太小的是符號、注音、勾選框，不算圖形
+            // 大半是文字的區塊（文字外框、舊標記）不算圖形
+            const textShare = f => {
+                let covered = 0;
+                textRects.forEach(r => {
+                    const w = Math.min(f.right, r.left + r.width) - Math.max(f.left, r.left);
+                    const h = Math.min(f.bottom, r.top + r.height) - Math.max(f.top, r.top);
+                    if (w > 0 && h > 0) covered += w * h;
+                });
+                return covered / ((f.right - f.left) * (f.bottom - f.top));
+            };
+            // 空心的方框（作答格、外框）裡面幾乎沒有墨跡，不算圖形
+            const innerInk = f => {
+                const x0 = f.left / C + 1, x1 = f.right / C - 2, y0 = f.top / C + 1, y1 = f.bottom / C - 2;
+                let n = 0, area = 0;
+                for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { area++; if (ink[y * gw + x]) n++; }
+                return area ? n / area : 0;
+            };
+            return figures.filter(f => f.right - f.left >= 30 && f.bottom - f.top >= 30 && f.n >= 12 && textShare(f) < 0.3 && innerInk(f) > 0.05);
         }
 
         function createBoxElement(layer, left, top, width, height) {
