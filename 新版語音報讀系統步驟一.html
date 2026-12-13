@@ -128,15 +128,22 @@
         <div class="max-w-4xl w-full text-center py-4">
             <div class="mb-5">
                 <h1 class="text-2xl md:text-3xl font-bold text-blue-700 mb-2">PDF 考卷題型標記系統</h1>
-                <p class="text-gray-500 text-sm md:text-base">請先選擇考卷排版樣式，再進行檔案上傳</p>
+                <p class="text-gray-500 text-sm md:text-base">預設會自動判斷考卷排版，直接選擇考卷即可開始</p>
             </div>
             
             <div class="bg-gray-50 p-4 rounded-xl border border-gray-200 shadow-sm text-left mb-4">
                 <h2 class="text-base md:text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
                     <span class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">1</span>
-                    選擇考卷樣式
+                    考卷樣式 <span class="text-xs font-normal text-gray-500">（自動判斷不準時，再手動指定）</span>
                 </h2>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 md:gap-3">
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2 md:gap-3">
+                    <label class="cursor-pointer">
+                        <input type="radio" name="exam-format" value="auto" class="peer hidden" checked>
+                        <div class="border-2 border-gray-200 rounded-lg p-2 md:p-3 peer-checked:border-blue-500 peer-checked:bg-blue-50 hover:bg-gray-100 transition text-center h-full flex flex-col justify-center">
+                            <div class="font-bold text-gray-700 text-sm md:text-base mb-0.5">✨ 自動判斷</div>
+                            <div class="text-[10px] md:text-xs text-gray-500 hidden sm:block">(推薦)</div>
+                        </div>
+                    </label>
                     <label class="cursor-pointer">
                         <input type="radio" name="exam-format" value="vertical-double" class="peer hidden">
                         <div class="border-2 border-gray-200 rounded-lg p-2 md:p-3 peer-checked:border-blue-500 peer-checked:bg-blue-50 hover:bg-gray-100 transition text-center h-full flex flex-col justify-center">
@@ -161,7 +168,7 @@
                 </div>
             </div>
 
-            <div id="step2-container" class="bg-gray-50 p-4 rounded-xl border border-gray-200 shadow-sm text-left mb-6 opacity-50 pointer-events-none transition-opacity duration-300">
+            <div id="step2-container" class="bg-gray-50 p-4 rounded-xl border border-gray-200 shadow-sm text-left mb-6 transition-opacity duration-300">
                 <h2 class="text-base md:text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
                     <span class="bg-blue-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs">2</span>
                     選擇載入方式
@@ -176,7 +183,7 @@
                                 <span class="block text-xs md:text-sm font-bold text-gray-700 mb-0.5">本機上傳</span>
                                 <span id="file-name-display" class="block text-[10px] md:text-[11px] text-gray-500 truncate w-full px-1">選擇 PDF 檔案</span>
                             </div>
-                            <input type="file" id="pdf-upload" accept="application/pdf" class="hidden" disabled>
+                            <input type="file" id="pdf-upload" accept="application/pdf" class="hidden">
                         </label>
                     </div>
 
@@ -187,7 +194,7 @@
                             </svg>
                             <div class="text-center w-full flex flex-col items-center">
                                 <span class="block text-xs md:text-sm font-bold text-gray-700 mb-1">線上題庫</span>
-                                <select id="github-pdf-select" class="w-full max-w-[100%] md:max-w-[200px] p-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 outline-none text-[10px] md:text-xs text-gray-700 cursor-pointer" disabled>
+                                <select id="github-pdf-select" class="w-full max-w-[100%] md:max-w-[200px] p-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 outline-none text-[10px] md:text-xs text-gray-700 cursor-pointer">
                                     <option value="">載入中...</option>
                                 </select>
                             </div>
@@ -204,8 +211,8 @@
                                 <span class="block text-xs md:text-sm font-bold text-gray-700 mb-1">雲端題庫</span>
                                 
                                 <div id="gdrive-auth-block" class="flex flex-col gap-1 w-full items-center">
-                                    <input type="password" id="api-key-input" placeholder="請貼上 API 金鑰" class="w-full max-w-[100%] md:max-w-[200px] p-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 outline-none text-[10px] md:text-xs text-gray-700" disabled>
-                                    <button id="load-gdrive-btn" class="w-full max-w-[100%] md:max-w-[200px] bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100 font-bold py-1 px-2 rounded text-[10px] md:text-xs transition" disabled>
+                                    <input type="password" id="api-key-input" placeholder="請貼上 API 金鑰" class="w-full max-w-[100%] md:max-w-[200px] p-1 border border-gray-300 rounded focus:ring-1 focus:ring-blue-500 outline-none text-[10px] md:text-xs text-gray-700">
+                                    <button id="load-gdrive-btn" class="w-full max-w-[100%] md:max-w-[200px] bg-indigo-50 text-indigo-600 border border-indigo-200 hover:bg-indigo-100 font-bold py-1 px-2 rounded text-[10px] md:text-xs transition">
                                         驗證並載入
                                     </button>
                                 </div>
@@ -569,11 +576,299 @@
             autoDetectQuestions(textLayerDiv, interactionLayer, viewport.width, viewport.height, pageNum);
         }
 
+        const SECTION_REGEX = /^\s*(?:[一二三四五六七八九十]+\s*[、．\.：:]|第\s*[一二三四五六七八九十]+\s*[大部分題])/;
+        // 考卷結尾或翻頁提醒（例如「請仔細檢查考卷」「請翻面繼續書寫」），獨立成一個框
+        const CLOSING_REGEX = /請仔細檢查|記得(?:仔細)?檢查|再檢查一次|填答完畢|試題到此結束|翻面繼續|背面還有試題|接續下一張/;
+        // 表格裡只有圈號（①②③…）的列，不框選
+        const TABLE_NUMBER_ROW_REGEX = /^[\s①-⑳]+$/;
+        // 表格表頭的連續題號列（例如答案卷的「1 2 3 4 5 6 7」），不框選
+        function isTableNumberRow(text) {
+            if (TABLE_NUMBER_ROW_REGEX.test(text)) return true;
+            const nums = text.trim().split(/\s+/);
+            if (nums.length < 3 || !nums.every(n => /^\d+$/.test(n))) return false;
+            return nums.every((n, i) => i === 0 || Number(n) - Number(nums[i - 1]) === 1);
+        }
+        const QUESTION_REGEX = /^\s*(?:(?:[\(（\[□]\s*[\)）\]]?\s*)?[0-9０-９]+\s*[\.．、]|[\(（]\s*[一二三四五六七八九十]+\s*[\)）])/;
+
+        // ================= 自動判斷排版 =================
+        // 依文字位置判斷：直書（字一個個往下排）或橫書；橫書再找中間空白決定單欄或雙欄。
+        function autoLayoutQuestions(spans, interactionLayer, pageWidth, pageHeight, pageNum) {
+            const layerRect = interactionLayer.getBoundingClientRect();
+            const items = spans.map(span => {
+                const r = span.getBoundingClientRect();
+                return {
+                    span,
+                    text: span.textContent,
+                    left: r.left - layerRect.left,
+                    top: r.top - layerRect.top,
+                    width: r.width,
+                    height: r.height
+                };
+            }).filter(it => it.text.trim() && it.width > 0 && it.height > 0);
+            if (!items.length) return;
+
+            if (isVerticalWriting(items)) {
+                processVerticalPage(items, interactionLayer, pageWidth, pageHeight, pageNum);
+                return;
+            }
+
+            // 橫書：第一頁略過頂端標題列與跨越中線的標題
+            const midX = pageWidth / 2;
+            let bodyItems = items.filter(it => {
+                if (pageNum !== 1) return true;
+                return !(it.top < pageHeight * 0.1 || (it.left < midX - 50 && it.left + it.width > midX + 50));
+            });
+
+            // 結尾提醒語（如「請仔細檢查考卷」）常置中橫跨兩欄：整列取出，獨立成一個框
+            const rows = [];
+            bodyItems.slice().sort((a, b) => a.top - b.top).forEach(it => {
+                const row = rows.find(r => Math.min(r.bottom, it.top + it.height) - Math.max(r.top, it.top) > it.height * 0.3);
+                if (row) {
+                    row.items.push(it);
+                    row.top = Math.min(row.top, it.top);
+                    row.bottom = Math.max(row.bottom, it.top + it.height);
+                } else {
+                    rows.push({ top: it.top, bottom: it.top + it.height, items: [it] });
+                }
+            });
+            const breaks = [];
+            rows.forEach(row => {
+                const sortedRow = row.items.slice().sort((a, b) => a.left - b.left);
+                if (!CLOSING_REGEX.test(sortedRow.map(it => it.text).join(''))) return;
+                // 只取提醒語本身與緊鄰的字，同一列另一欄的題目內容不算在內
+                let picked = sortedRow.filter(it => CLOSING_REGEX.test(it.text));
+                if (!picked.length) picked = sortedRow.slice();
+                let grown = true;
+                while (grown) {
+                    grown = false;
+                    const l = Math.min(...picked.map(it => it.left));
+                    const r = Math.max(...picked.map(it => it.left + it.width));
+                    sortedRow.forEach(it => {
+                        if (picked.includes(it) || /^[\s_＿\-－—]+$/.test(it.text)) return;
+                        const gap = Math.max(it.left - r, l - (it.left + it.width));
+                        if (gap < it.height * 1.5) { picked.push(it); grown = true; }
+                    });
+                }
+                const padding = 6;
+                const top = Math.min(...picked.map(it => it.top));
+                const bottom = Math.max(...picked.map(it => it.top + it.height));
+                const left = Math.min(...picked.map(it => it.left));
+                const right = Math.max(...picked.map(it => it.left + it.width));
+                breaks.push({ y: top, left, right });
+                createBoxElement(interactionLayer, left - padding, top - padding,
+                    right - left + padding * 2, bottom - top + padding * 2);
+                bodyItems = bodyItems.filter(it => !picked.includes(it));
+            });
+            const gutterX = findColumnGutter(bodyItems, pageWidth, pageHeight);
+            // 提醒語下方的內容不併入上一題；只影響提醒語所在的那一欄
+            const breaksFor = (x0, x1) => breaks.filter(b => b.right > x0 && b.left < x1).map(b => b.y);
+            if (gutterX === null) {
+                processRegion(bodyItems.map(it => it.span), interactionLayer, { type: 'single', breakYs: breaksFor(0, pageWidth) });
+                return;
+            }
+            const leftSpans = [], rightSpans = [];
+            bodyItems.forEach(it => {
+                (it.left + it.width / 2 < gutterX ? leftSpans : rightSpans).push(it.span);
+            });
+            processRegion(leftSpans, interactionLayer, { type: 'left', midX: gutterX, breakYs: breaksFor(0, gutterX) });
+            processRegion(rightSpans, interactionLayer, { type: 'right', midX: gutterX, breakYs: breaksFor(gutterX, pageWidth) });
+        }
+
+        // 直書判斷：幾乎每個文字片段都是單字，且正下方緊接著另一個單字
+        // （實測直書卷約 85%，橫書卷即使有□、①等單字也不到 25%）
+        function isVerticalWriting(items) {
+            const singles = items.filter(it => it.text.trim().length === 1);
+            if (singles.length < items.length * 0.6 || singles.length < 20) return false;
+            let stacked = 0;
+            singles.forEach(a => {
+                const ax = a.left + a.width / 2;
+                const hit = singles.some(b => b !== a &&
+                    Math.abs((b.left + b.width / 2) - ax) < a.width * 0.35 &&
+                    b.top - a.top > a.height * 0.3 && b.top - a.top < a.height * 1.6);
+                if (hit) stacked++;
+            });
+            return stacked / items.length > 0.5;
+        }
+
+        // 在頁面中間 25%~75% 範圍找直向空白；跨越的文字極少且兩側都有足夠文字才算雙欄
+        function findColumnGutter(items, pageWidth, pageHeight) {
+            if (items.length < 6) return null;
+            const from = Math.floor(pageWidth * 0.25), to = Math.ceil(pageWidth * 0.75);
+            const counts = new Array(to - from + 1).fill(0);
+            items.forEach(it => {
+                const a = Math.max(from, Math.floor(it.left)), b = Math.min(to, Math.ceil(it.left + it.width));
+                for (let x = a; x <= b; x++) counts[x - from]++;
+            });
+            const minCount = Math.min(...counts);
+            if (minCount > Math.max(1, items.length * 0.03)) return null;
+            const limit = minCount + 1;
+
+            // 題號「2.（」和括號作答空格之間也會有直向空白，左側緊鄰的若都是題號就不是欄間空白
+            const numberOnly = /^\s*[0-9０-９]+\s*[\.．、]?\s*[\(（]?\s*$/;
+            const isAnswerBlankGap = (x0) => {
+                const near = items.filter(it => {
+                    const right = it.left + it.width;
+                    return right <= x0 + 1 && right >= x0 - 30;
+                });
+                return near.length >= 3 && near.filter(it => numberOnly.test(it.text)).length > near.length / 2;
+            };
+
+            // 取文字跨越極少的連續區段中最長者，同長時取最接近頁面中心者
+            let best = null, runStart = -1;
+            for (let i = 0; i <= counts.length; i++) {
+                if (i < counts.length && counts[i] <= limit) {
+                    if (runStart < 0) runStart = i;
+                } else if (runStart >= 0) {
+                    const len = i - runStart, center = from + (runStart + i - 1) / 2;
+                    const dist = Math.abs(center - pageWidth / 2);
+                    if (!isAnswerBlankGap(from + runStart) &&
+                        (!best || len > best.len || (len === best.len && dist < best.dist))) {
+                        best = { len, center, dist };
+                    }
+                    runStart = -1;
+                }
+            }
+            if (!best || best.len < 4) return null;
+
+            const leftN = items.filter(it => it.left + it.width / 2 < best.center).length;
+            const rightN = items.length - leftN;
+            if (leftN < items.length * 0.15 || rightN < items.length * 0.15) return null;
+            return best.center;
+        }
+
+        // 直書：把字組成一直行一直行，由右至左閱讀；遇到題號或大題開頭就分成新的框
+        function processVerticalPage(items, interactionLayer, pageWidth, pageHeight, pageNum) {
+            const heights = items.map(it => it.height).sort((a, b) => a - b);
+            const charH = heights[Math.floor(heights.length / 2)];
+
+            // 1. 依水平中心分群成直行
+            const sorted = items.slice().sort((a, b) => (a.left + a.width / 2) - (b.left + b.width / 2));
+            const groups = [];
+            sorted.forEach(it => {
+                const cx = it.left + it.width / 2;
+                const g = groups[groups.length - 1];
+                if (g && cx - g.cx < charH * 0.5) {
+                    g.items.push(it);
+                    g.cx = (g.cx * (g.items.length - 1) + cx) / g.items.length;
+                } else {
+                    groups.push({ cx, items: [it] });
+                }
+            });
+
+            // 2. 同一直行內上下間隔太大就切成不同段（例如上半頁與下半頁）
+            let segs = [];
+            groups.forEach(g => {
+                g.items.sort((a, b) => a.top - b.top);
+                let cur = null;
+                g.items.forEach(it => {
+                    if (cur && it.top - cur.bottom > charH * 1.8) { segs.push(cur); cur = null; }
+                    if (!cur) cur = { items: [] };
+                    cur.items.push(it);
+                    cur.bottom = it.top + it.height;
+                });
+                if (cur) segs.push(cur);
+            });
+            const makeSeg = list => ({
+                items: list,
+                left: Math.min(...list.map(it => it.left)),
+                right: Math.max(...list.map(it => it.left + it.width)),
+                top: Math.min(...list.map(it => it.top)),
+                bottom: Math.max(...list.map(it => it.top + it.height)),
+                text: list.map(it => it.text).join('').trim()
+            });
+            // 只有數字的直行是表格裡的題號格（例如國語改錯的 1~20 格子），不框選
+            segs = segs.map(s => makeSeg(s.items)).filter(s => s.text && !/^[\s0-9０-９①-⑳]+$/.test(s.text));
+
+            // 3. 第一頁：最右側第一個大題標題之前的內容是學校、姓名等表頭，略過
+            if (pageNum === 1) {
+                const firstSection = segs.slice().sort((a, b) => b.right - a.right)
+                    .find(s => SECTION_REGEX.test(s.text));
+                if (firstSection && firstSection.left > pageWidth * 0.6) {
+                    segs = segs.filter(s => s.right <= firstSection.right + charH * 0.5);
+                }
+            }
+            if (!segs.length) return;
+
+            // 4. 尋找上下分區的橫向分界：被字壓到的直行最少，且上下兩邊都有內容
+            const charCovers = (s, y) => s.items.some(it => it.top < y && it.top + it.height > y);
+            let cut = null;
+            for (let y = pageHeight * 0.3; y <= pageHeight * 0.7; y += 2) {
+                let crossing = 0, above = 0, below = 0;
+                segs.forEach(s => {
+                    if (charCovers(s, y)) { crossing++; return; }
+                    if (s.top < y) above++;
+                    if (s.bottom > y) below++;
+                });
+                if (above < 3 || below < 3) continue;
+                const dist = Math.abs(y - pageHeight / 2);
+                if (!cut || crossing < cut.crossing || (crossing === cut.crossing && dist < cut.dist)) {
+                    cut = { y, crossing, dist };
+                }
+            }
+
+            // 分界線剛好落在字與字的空隙時，把該直行拆成上下兩段
+            const bands = { full: [], top: [], bottom: [] };
+            segs.forEach(s => {
+                if (!cut || charCovers(s, cut.y)) { bands.full.push(s); return; }
+                const up = s.items.filter(it => it.top + it.height / 2 < cut.y);
+                const down = s.items.filter(it => it.top + it.height / 2 >= cut.y);
+                if (up.length) { const seg = makeSeg(up); if (seg.text) bands.top.push(seg); }
+                if (down.length) { const seg = makeSeg(down); if (seg.text) bands.bottom.push(seg); }
+            });
+
+            const padding = 6;
+            const minGap = 5;
+            ['full', 'top', 'bottom'].forEach(name => {
+                const lines = bands[name].sort((a, b) => b.right - a.right);
+                const questions = [];
+                let q = null;
+                lines.forEach(line => {
+                    if (!q || SECTION_REGEX.test(line.text) || QUESTION_REGEX.test(line.text) || CLOSING_REGEX.test(line.text)) {
+                        if (q) questions.push(q);
+                        q = { left: line.left, right: line.right, top: line.top, bottom: line.bottom };
+                    } else {
+                        q.left = Math.min(q.left, line.left);
+                        q.right = Math.max(q.right, line.right);
+                        q.top = Math.min(q.top, line.top);
+                        q.bottom = Math.max(q.bottom, line.bottom);
+                    }
+                });
+                if (q) questions.push(q);
+
+                // 不超出上下分界
+                if (cut) questions.forEach(qq => {
+                    if (name === 'top') qq.bottom = Math.min(qq.bottom, cut.y - 2.5 - padding);
+                    if (name === 'bottom') qq.top = Math.max(qq.top, cut.y + 2.5 + padding);
+                });
+
+                // 左右相鄰的框保持間距（由右至左排序）
+                for (let i = 0; i < questions.length - 1; i++) {
+                    const curr = questions[i], next = questions[i + 1];
+                    if ((curr.left - padding) - (next.right + padding) < minGap) {
+                        const mid = (curr.left + next.right) / 2;
+                        curr.left = mid + padding + minGap / 2;
+                        next.right = mid - padding - minGap / 2;
+                    }
+                }
+
+                questions.forEach(qq => {
+                    const w = qq.right - qq.left + padding * 2;
+                    const h = qq.bottom - qq.top + padding * 2;
+                    if (w < 15 || h < 15) return;
+                    createBoxElement(interactionLayer, qq.left - padding, qq.top - padding, w, h);
+                });
+            });
+        }
+
         function autoDetectQuestions(textLayer, interactionLayer, pageWidth, pageHeight, pageNum) {
             const spans = Array.from(textLayer.querySelectorAll('span'));
             if (spans.length === 0) return;
 
-            const format = document.querySelector('input[name="exam-format"]:checked')?.value || 'vertical-double';
+            const format = document.querySelector('input[name="exam-format"]:checked')?.value || 'auto';
+            if (format === 'auto') {
+                autoLayoutQuestions(spans, interactionLayer, pageWidth, pageHeight, pageNum);
+                return;
+            }
             const midX = pageWidth / 2;
             const midY = pageHeight / 2;
             
@@ -654,15 +949,20 @@
                 line.right = line.spans[line.spans.length - 1].left + line.spans[line.spans.length - 1].width;
             });
 
-            const sectionRegex = /^\s*(?:[一二三四五六七八九十]+\s*[、．\.：:]|第\s*[一二三四五六七八九十]+\s*[大部分題])/;
-            const questionRegex = /^\s*(?:(?:[\(（\[□]\s*[\)）\]]?\s*)?[0-9０-９]+\s*[\.．、]|[\(（]\s*[一二三四五六七八九十]+\s*[\)）])/;
+            const sectionRegex = SECTION_REGEX;
+            const questionRegex = QUESTION_REGEX;
             
             let questions = [];
             let currentQ = null;
+            // 結尾提醒語下方的內容（例如答案卷）不併入上面的題目
+            const breakYs = bounds.breakYs || [];
+            let prevTop = -Infinity;
 
             lines.forEach(line => {
-                if (!line.text) return;
-                if (sectionRegex.test(line.text) || questionRegex.test(line.text) || !currentQ) {
+                if (!line.text || isTableNumberRow(line.spans.map(s => s.span.textContent).join(' '))) return;
+                const crossesBreak = breakYs.some(y => prevTop < y && line.top > y);
+                prevTop = line.top;
+                if (sectionRegex.test(line.text) || questionRegex.test(line.text) || CLOSING_REGEX.test(line.text) || crossesBreak || !currentQ) {
                     if (currentQ) questions.push(currentQ);
                     currentQ = { top: line.top, bottom: line.bottom, left: line.left, right: line.right };
                 } else {
