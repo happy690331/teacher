@@ -181,9 +181,9 @@
                             </svg>
                             <div class="text-center w-full">
                                 <span class="block text-xs md:text-sm font-bold text-gray-700 mb-0.5">本機上傳</span>
-                                <span id="file-name-display" class="block text-[10px] md:text-[11px] text-gray-500 truncate w-full px-1">選擇 PDF 檔案</span>
+                                <span id="file-name-display" class="block text-[10px] md:text-[11px] text-gray-500 truncate w-full px-1">選擇 PDF 檔案（可一次選多份）</span>
                             </div>
-                            <input type="file" id="pdf-upload" accept="application/pdf" class="hidden">
+                            <input type="file" id="pdf-upload" accept="application/pdf" class="hidden" multiple>
                         </label>
                     </div>
 
@@ -207,6 +207,10 @@
             <button id="start-btn" class="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg text-lg transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                 開始標記
             </button>
+            <button id="batch-btn" class="hidden w-full mt-3 py-3 bg-purple-500 hover:bg-purple-600 text-white font-bold rounded-xl shadow-lg text-lg transition disabled:opacity-50 disabled:cursor-not-allowed">
+                ⚡ 全部自動標記並下載
+            </button>
+            <p id="batch-hint" class="hidden mt-2 text-xs text-gray-500">瀏覽器若詢問「是否允許下載多個檔案」，請按允許。</p>
         </div>
     </div>
 
@@ -222,6 +226,11 @@
         </div>
         
         <div class="flex items-center gap-2 md:gap-4 flex-wrap justify-end">
+            <div id="queue-nav" class="hidden items-center gap-2">
+                <button id="prev-file-btn" class="px-3 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold rounded-md transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">◀ 上一份</button>
+                <span id="queue-status" class="text-sm font-bold text-gray-700 whitespace-nowrap"></span>
+                <button id="next-file-btn" class="px-3 py-2 bg-blue-500 hover:bg-blue-600 text-white font-bold rounded-md transition whitespace-nowrap disabled:opacity-40 disabled:cursor-not-allowed">下一份 ▶</button>
+            </div>
             <button id="delete-selected-btn" class="px-3 py-2 bg-red-500 hover:bg-red-600 text-white font-bold rounded-md shadow transition hidden whitespace-nowrap">
                 🗑️ 刪除選取
             </button>
@@ -250,7 +259,10 @@
         const CMAP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/cmaps/';
         const CMAP_PACKED = true;
 
-        let pdfSource = null; 
+        let pdfSource = null;
+        // 本機一次選多份考卷時的佇列
+        let localQueue = [];
+        let queueIndex = 0; 
         let pdfDocument = null;
         let originalPdfBytes = null; 
         let selectedBox = null; 
@@ -273,7 +285,9 @@
         function clearOtherSelections(activeType) {
             if (activeType !== 'local') {
                 fileInput.value = "";
-                fileNameDisplay.textContent = "選擇 PDF 檔案";
+                localQueue = [];
+                updateQueueUi();
+                fileNameDisplay.textContent = "選擇 PDF 檔案（可一次選多份）";
                 fileNameDisplay.classList.remove('text-blue-600');
             }
             if (activeType !== 'github') {
@@ -342,18 +356,24 @@
         
         // 1. 本機檔案變更
         fileInput.addEventListener('change', function(e) {
-            const file = e.target.files[0];
-            if (file && file.type === 'application/pdf') {
-                pdfSource = { type: 'local', file: file };
-                fileNameDisplay.textContent = file.name;
+            const files = Array.from(e.target.files).filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name));
+            if (files.length) {
+                localQueue = files;
+                queueIndex = 0;
+                pdfSource = localSource(0);
+                fileNameDisplay.textContent = files.length === 1 ? files[0].name : `已選 ${files.length} 份考卷`;
+                fileNameDisplay.title = files.map(f => f.name).join('\n');
                 fileNameDisplay.classList.add('text-blue-600');
-                
+                if (files.length < e.target.files.length) alert('非 PDF 的檔案已略過。');
+
                 clearOtherSelections('local');
                 startBtn.disabled = false;
             } else {
                 alert('請上傳有效的 PDF 檔案。');
+                localQueue = [];
                 startBtn.disabled = true;
             }
+            updateQueueUi();
         });
 
         // 2. GitHub 題庫變更
@@ -381,6 +401,74 @@
         // ================= 開始標記按鈕 =================
         startBtn.addEventListener('click', async () => {
             if (!pdfSource) return;
+            if (pdfSource.type === 'local') {
+                queueIndex = 0;
+                pdfSource = localSource(0);
+            }
+            updateQueueUi();
+            await loadCurrentPdf();
+        });
+
+        function localSource(index) {
+            const file = localQueue[index];
+            return { type: 'local', file, name: file.name };
+        }
+
+        // 多份考卷：上一份／下一份與「全部自動標記並下載」的顯示狀態
+        function updateQueueUi() {
+            const multi = localQueue.length > 1;
+            document.getElementById('queue-nav').classList.toggle('hidden', !multi);
+            document.getElementById('queue-nav').classList.toggle('flex', multi);
+            document.getElementById('batch-btn').classList.toggle('hidden', !multi);
+            document.getElementById('batch-hint').classList.toggle('hidden', !multi);
+            if (!multi) return;
+            document.getElementById('queue-status').textContent = `${queueIndex + 1} / ${localQueue.length}`;
+            document.getElementById('queue-status').title = localQueue[queueIndex].name;
+            document.getElementById('prev-file-btn').disabled = queueIndex === 0;
+            document.getElementById('next-file-btn').disabled = queueIndex === localQueue.length - 1;
+        }
+
+        async function goToQueueFile(index) {
+            if (index < 0 || index >= localQueue.length) return;
+            if (!confirm('切換到另一份考卷後，這一份手動調整的框不會保留。\n若需要，請先按「下載 PDF」。\n\n確定要切換嗎？')) return;
+            queueIndex = index;
+            pdfSource = localSource(index);
+            updateQueueUi();
+            await loadCurrentPdf();
+        }
+
+        document.getElementById('prev-file-btn').addEventListener('click', () => goToQueueFile(queueIndex - 1));
+        document.getElementById('next-file-btn').addEventListener('click', () => goToQueueFile(queueIndex + 1));
+
+        // 全部自動標記並下載：逐份載入、自動標記後直接下載
+        document.getElementById('batch-btn').addEventListener('click', async () => {
+            if (localQueue.length < 2) return;
+            const batchBtn = document.getElementById('batch-btn');
+            batchBtn.disabled = true;
+            startBtn.disabled = true;
+            const failed = [];
+            try {
+                for (let i = 0; i < localQueue.length; i++) {
+                    queueIndex = i;
+                    pdfSource = localSource(i);
+                    updateQueueUi();
+                    loadingIndicator.querySelector('p').textContent = `正在處理第 ${i + 1} / ${localQueue.length} 份：${pdfSource.name}`;
+                    const ok = await loadCurrentPdf(true);
+                    if (!ok || !(await downloadMarkedPdf())) { failed.push(pdfSource.name); continue; }
+                    await new Promise(r => setTimeout(r, 800)); // 讓瀏覽器有時間處理每一個下載
+                }
+            } finally {
+                loadingIndicator.querySelector('p').textContent = '正在解析考卷與自動標記題型...';
+                batchBtn.disabled = false;
+                startBtn.disabled = false;
+            }
+            alert(failed.length
+                ? `完成！其中 ${failed.length} 份處理失敗：\n${failed.join('\n')}`
+                : `完成！已下載 ${localQueue.length} 份已標記的考卷。\n目前畫面顯示最後一份，可再檢查。`);
+        });
+
+        // 載入並標記目前的 pdfSource；batch 時失敗不跳回第一頁，回傳是否成功
+        async function loadCurrentPdf(batch = false) {
             switchMode('page2');
             pdfPagesWrapper.innerHTML = ''; 
             loadingIndicator.classList.remove('hidden');
@@ -412,15 +500,18 @@
                 for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
                     await renderPage(pageNum);
                 }
+                return true;
             } catch (error) {
                 console.error("PDF 載入失敗:", error);
+                if (batch) return false;
                 alert("解析 PDF 時發生錯誤: " + error.message);
                 switchMode('page1');
+                return false;
             } finally {
                 loadingIndicator.classList.add('hidden');
                 loadingIndicator.classList.remove('flex');
             }
-        });
+        }
 
         function switchMode(mode) {
             body.dataset.mode = mode;
@@ -1003,7 +1094,7 @@
         }
 
         async function downloadMarkedPdf() {
-            if (!originalPdfBytes) return;
+            if (!originalPdfBytes) return false;
             const oldText = downloadBtn.innerHTML;
             downloadBtn.innerHTML = "處理中...";
             downloadBtn.disabled = true;
@@ -1033,7 +1124,8 @@
                 a.href = URL.createObjectURL(new Blob([pdfBytes], { type: 'application/pdf' }));
                 a.download = (pdfSource.name || "考卷").replace(/\.[^/.]+$/, "") + "_已標記.pdf";
                 a.click();
-            } catch (err) { alert("生成失敗！"); } finally {
+                return true;
+            } catch (err) { alert("生成失敗！"); return false; } finally {
                 downloadBtn.innerHTML = oldText; downloadBtn.disabled = false;
             }
         }
