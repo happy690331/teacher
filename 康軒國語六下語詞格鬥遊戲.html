@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>國語六下語詞解釋格鬥遊戲｜6人同畫面合作版</title>
+  <title>康軒國語三～六年級上學期語詞解釋格鬥遊戲｜6人同畫面合作版</title>
   <script src="./qrcode.js"></script>
+  <script src="./vocab-catalog.js"></script>
   <script src="./pixel-art.js"></script>
   <style>
     :root {
@@ -906,8 +907,8 @@
   <!-- === 1. 首頁模式選擇 === -->
   <section id="landing-screen" class="screen active">
     <div class="landing-wrap">
-      <h1 class="hero-title">🥊 國語六下語詞解釋格鬥｜6人同畫面合作版</h1>
-      <p class="hero-sub">康軒六下第 1～9 課｜老師電子白板全螢幕實況 ＋ 最多 6 位學生平板掃碼同場共鬥</p>
+      <h1 class="hero-title">🥊 康軒國語語詞解釋格鬥｜6人同畫面合作版</h1>
+      <p class="hero-sub">康軒國語三、四、五、六年級上學期｜老師電子白板全螢幕實況 ＋ 最多 6 位學生平板掃碼同場共鬥</p>
 
       <div class="role-grid">
         <div class="role-card host-card">
@@ -981,25 +982,27 @@
 
         <div class="slots-grid" id="host-slots-grid"></div>
 
-        <div class="lessons-header" style="margin-top:4px;">
-          <div style="font-size:16px; font-weight:900; color:#fbbf24;">📚 選擇語詞範圍（可複選）</div>
-          <div style="display:flex; gap:6px;">
-            <button class="btn btn-slate btn-sm" onclick="toggleAllLessons(true)">全選</button>
+        <div class="lessons-header" style="margin-top:4px; flex-wrap:wrap;">
+          <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+            <div style="font-size:16px; font-weight:900; color:#fbbf24;">📚 選擇年級與課次（限同年級複選）</div>
+            <select id="host-grade-select" onchange="onGradeChange(this.value)" style="background:#0f172a; color:#fbbf24; border:2px solid #fbbf24; border-radius:9px; padding:6px 12px; font-weight:800; font-size:15px; cursor:pointer;">
+              <option value="">-- 請選擇年級 --</option>
+              <option value="G3">三年級上學期</option>
+              <option value="G4">四年級上學期</option>
+              <option value="G5">五年級上學期</option>
+              <option value="G6">六年級上學期</option>
+            </select>
+          </div>
+          <div id="lesson-quick-btns" style="display:none; gap:6px;">
+            <button class="btn btn-slate btn-sm" onclick="toggleAllLessons(true)">全選本年級</button>
             <button class="btn btn-slate btn-sm" onclick="toggleAllLessons(false)">清除</button>
           </div>
         </div>
 
-        <div class="topic-list" id="host-topic-list">
-          <label class="topic-item"><input type="checkbox" value="L1" checked> <span>第一課 馬達加斯加，出發！</span></label>
-          <label class="topic-item"><input type="checkbox" value="L2" checked> <span>第二課 沉睡的天空之城</span></label>
-          <label class="topic-item"><input type="checkbox" value="L3"> <span>第三課 走進太陽之城</span></label>
-          <label class="topic-item"><input type="checkbox" value="L4"> <span>第四課 送友人</span></label>
-          <label class="topic-item"><input type="checkbox" value="L5"> <span>第五課 蚵鄉風情</span></label>
-          <label class="topic-item"><input type="checkbox" value="L6"> <span>第六課 童年˙夏日˙棉花糖</span></label>
-          <label class="topic-item"><input type="checkbox" value="L7"> <span>第七課 我的少年夢</span></label>
-          <label class="topic-item"><input type="checkbox" value="L8"> <span>第八課 如何張開追夢的翅膀</span></label>
-          <label class="topic-item"><input type="checkbox" value="L9"> <span>第九課 成為人生的開拓者</span></label>
+        <div id="grade-placeholder" style="background:rgba(255,255,255,0.06); border:1px dashed rgba(148,163,184,0.4); border-radius:12px; padding:18px; text-align:center; color:#cbd5e1; font-size:14px;">
+          👆 請先從上方下拉選單選擇「三、四、五、六年級」，即會顯示該年級上學期的所有課次語詞（同一年級可複選，不可跨年級）
         </div>
+        <div class="topic-list" id="host-topic-list" style="display:none;"></div>
 
         <button id="btn-host-start" class="btn btn-green" style="font-size:21px; padding:16px; margin-top:auto;" onclick="hostStartGame()" disabled>
           🚀 等待學生加入...
@@ -2290,6 +2293,9 @@
     currentMaxPlayers = 6;
     syncMaxPlayersUI();
     updateHostJoinBtn();
+    const gSel = document.getElementById("host-grade-select");
+    if (gSel) gSel.value = "";
+    onGradeChange("");
     roomCode = generateRoomCode();
     const joinUrl = getJoinUrl(roomCode);
     document.getElementById("host-room-code").textContent = roomCode;
@@ -2335,6 +2341,33 @@
     }
   };
 
+  window.onGradeChange = (gradeKey) => {
+    const listEl = document.getElementById("host-topic-list");
+    const placeholderEl = document.getElementById("grade-placeholder");
+    const quickBtns = document.getElementById("lesson-quick-btns");
+    listEl.innerHTML = "";
+
+    const catalog = Array.isArray(window.VOCAB_GRADES) ? window.VOCAB_GRADES : [];
+    const found = catalog.find((g) => g.grade === gradeKey);
+    if (!found) {
+      listEl.style.display = "none";
+      quickBtns.style.display = "none";
+      placeholderEl.style.display = "block";
+      return;
+    }
+
+    placeholderEl.style.display = "none";
+    listEl.style.display = "grid";
+    quickBtns.style.display = "flex";
+
+    found.lessons.forEach((lesson) => {
+      const label = document.createElement("label");
+      label.className = "topic-item";
+      label.innerHTML = `<input type="checkbox" value="${lesson.id}" checked> <span>${escapeHtml(lesson.title)} <small style="color:#94a3b8;">(${lesson.count}詞)</small></span>`;
+      listEl.appendChild(label);
+    });
+  };
+
   window.toggleAllLessons = (checked) => {
     document.querySelectorAll("#host-topic-list input[type=checkbox]").forEach((cb) => {
       cb.checked = checked;
@@ -2346,6 +2379,11 @@
   };
 
   window.hostStartGame = () => {
+    const gradeVal = document.getElementById("host-grade-select")?.value;
+    if (!gradeVal) {
+      alert("請先從下拉選單選擇年級（三、四、五、六年級）！");
+      return;
+    }
     const checked = Array.from(document.querySelectorAll("#host-topic-list input:checked")).map((c) => c.value);
     if (checked.length === 0) {
       alert("請至少勾選一課語詞範圍！");

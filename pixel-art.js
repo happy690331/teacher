@@ -507,7 +507,7 @@
 
   const NEON_SIGNS = [
     { text: "語詞道場", color: "#38bdf8", glow: "rgba(56,189,248,0.45)" },
-    { text: "六下格鬥", color: "#f472b6", glow: "rgba(244,114,182,0.45)" },
+    { text: "語詞格鬥", color: "#f472b6", glow: "rgba(244,114,182,0.45)" },
     { text: "國語王者", color: "#facc15", glow: "rgba(250,204,21,0.45)" },
     { text: "KO 挑戰", color: "#4ade80", glow: "rgba(74,222,128,0.45)" },
   ];
