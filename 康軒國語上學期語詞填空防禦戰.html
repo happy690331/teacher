@@ -1915,9 +1915,9 @@
       spawnTreasureNearPlayer(160, 260);
       spawnTreasureNearPlayer(260, 380);
 
-      // 開局先生成幾隻哥布林從周圍包圍過來
-      for (let i = 0; i < 4; i++) {
-        spawnEnemy(380 + i * 55);
+      // 開局先生成 2 隻怪獸從周圍包圍過來
+      for (let i = 0; i < 2; i++) {
+        spawnEnemy(380 + i * 75);
       }
 
       const grade = UPPER_GRADES[selectedGradeIndex];
@@ -1955,7 +1955,8 @@
         spriteH = 92;
       }
 
-      const finalHp = level === 2 ? Math.round(baseHp * 1.8) : baseHp;
+      // 怪獸血量增倍（數量減半、單隻更耐打）
+      const finalHp = (level === 2 ? Math.round(baseHp * 1.8) : baseHp) * 2;
       enemies.push({
         x: ex,
         y: ey,
@@ -2266,10 +2267,10 @@
       // 旋轉聖劍角度
       player.weaponAngle += player.weaponSpeed * dt;
 
-      // 怪獸生成（上限 28 隻，兼顧包圍刺激感與 60 FPS 流暢度）
+      // 怪獸生成（數量與生成頻率減半，上限 14 隻）
       gameTimer += dt;
-      const spawnRate = Math.max(0.38, (level === 2 ? 1.0 : 1.42) - gameTimer * 0.008);
-      if (enemies.length < 28 && Math.random() < dt / spawnRate) {
+      const spawnRate = Math.max(0.76, (level === 2 ? 2.0 : 2.84) - gameTimer * 0.012);
+      if (enemies.length < 14 && Math.random() < dt / spawnRate) {
         spawnEnemy();
       }
 
