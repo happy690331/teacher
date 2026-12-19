@@ -375,11 +375,6 @@
             <div class="washi-tape" style="left: 24%; background-color: #ff8fa3; transform: translateX(-50%) rotate(-8deg); width: 70px;"></div>
             <div class="washi-tape" style="left: 76%; background-color: #74c0fc; transform: translateX(-50%) rotate(7deg); width: 70px;"></div>
 
-            <div class="inline-flex items-center gap-2 text-xs md:text-sm font-bold tracking-wider px-3 py-0.5 rounded-full bg-[#fff3bf] border-2 border-[#4a3525] text-[#8a5a00] mb-1.5">
-                <span>🖍️</span>
-                <span>小朋友的蠟筆彩繪樂園</span>
-                <span>✨</span>
-            </div>
             <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-[#4a3525] tracking-wide crayon-title-text leading-tight">
                 AI 教學遊戲天地
             </h1>
@@ -495,12 +490,16 @@
         // 若在本機或 Cloudflare Workers 預覽，自動補齊原站基底網址讓所有遊戲與縮圖正常載入。
         const UPSTREAM_BASE = 'https://happy690331.github.io/teacher/';
         const IS_UPSTREAM_HOST = window.location.hostname === 'happy690331.github.io';
+        const LOCAL_ASSETS = new Set([
+            '%E6%95%B8%E5%AD%B8%E6%B3%A1%E6%B3%A1%E5%B0%84%E6%93%8A%E9%81%8A%E6%88%B2.html'
+        ]);
 
         function resolveAssetUrl(path) {
             if (!path) return null;
             if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;
             if (IS_UPSTREAM_HOST) return path;
             const cleaned = path.replace(/^\.\//, '');
+            if (LOCAL_ASSETS.has(cleaned)) return './' + cleaned;
             return UPSTREAM_BASE + cleaned;
         }
 
@@ -542,6 +541,7 @@
             '考試報讀': { keywords: ['考試', 'exam', '新版語音報讀系統', '北新國小語音報讀'], icon: '🔊', activeBg: '#ffd8a8', hoverBg: '#fff4e6', badgeBg: '#fd7e14' },
             '學生輔導': { keywords: ['輔導'], icon: '💛', activeBg: '#e5dbff', hoverBg: '#f3f0ff', badgeBg: '#9775fa' },
             '程式': { keywords: ['程式', '編程', '代碼', 'coding', 'scratch', 'python', '迴圈', '產生器'], icon: '🤖', activeBg: '#96f2d7', hoverBg: '#e6fcf5', badgeBg: '#20c997' },
+            '桌上遊戲': { keywords: ['大家來找碴', '洞察先機'], icon: '🎲', activeBg: '#d8f5a2', hoverBg: '#f4fce3', badgeBg: '#74b816' },
             '其他': { keywords: [], icon: '🎒', activeBg: '#ffe8cc', hoverBg: '#fff4e6', badgeBg: '#e8590c' }
         };
         const categoryList = Object.keys(categoryConfig);
@@ -582,10 +582,20 @@
         });
 
         // --- 自動分類判斷邏輯 ---
+        const priorityCategories = ['桌上遊戲'];
+
         function getCategoryForName(name) {
             const lowerName = name.toLowerCase();
+            // 先比對優先分類（避免被其他學科關鍵字搶先歸類）
+            for (const cat of priorityCategories) {
+                const keywords = categoryConfig[cat]?.keywords || [];
+                if (keywords.some(kw => lowerName.includes(kw.toLowerCase()))) {
+                    return cat;
+                }
+            }
             for (let i = 1; i < categoryList.length - 1; i++) {
                 const cat = categoryList[i];
+                if (priorityCategories.includes(cat)) continue;
                 const keywords = categoryConfig[cat].keywords;
                 if (keywords.some(kw => lowerName.includes(kw.toLowerCase()))) {
                     return cat;
@@ -742,9 +752,6 @@
                     <div class="washi-tape" style="background-color: ${palette.tape}; width: 64px; height: 18px; top: -10px; transform: translateX(-50%) rotate(${tapeRotate}deg);"></div>
                     <div class="w-full h-32 sm:h-36 mb-3 rounded-2xl border-[3px] border-[#4a3525] overflow-hidden relative flex-shrink-0" style="background-color: ${palette.frame};">
                         <img src="${imgSrc}" onerror="this.onerror=null; this.src='${fallbackImg}';" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" alt="${item.name}">
-                        <span class="absolute bottom-1.5 right-1.5 text-xs font-bold px-2 py-0.5 rounded-full border-2 border-[#4a3525] bg-[#fffef9]/95 text-[#4a3525] shadow-sm">
-                            ${catMeta.icon} ${item.category}
-                        </span>
                     </div>
                     <span class="text-lg md:text-xl font-black text-[#4a3525] w-full line-clamp-2 leading-snug group-hover:text-[#d9480f] transition-colors px-1">
                         ${item.name}
