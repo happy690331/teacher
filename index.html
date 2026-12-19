@@ -3,14 +3,26 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>AI教學遊戲天地 - Minecraft 版</title>
+    <title>AI 教學遊戲天地 - 蠟筆彩繪版</title>
+    <!-- 引入可愛圓體中文字型 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Huninn&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-        /* --- Minecraft 核心風格設定 --- */
+        :root {
+            --ink: #4a3525;
+            --ink-soft: #6f533c;
+            --paper: #fffdf5;
+            --paper-warm: #fff8e7;
+        }
+
+        /* --- 小朋友蠟筆彩繪核心風格 --- */
         body {
-            font-family: '標楷體', 'BiauKai', 'DFKai-SB', serif;
-            /* 避免背景角色或造景造成水平捲動 */
+            font-family: 'Zen Maru Gothic', 'Huninn', 'Microsoft JhengHei', 'PingFang TC', rounded, sans-serif;
+            color: var(--ink);
+            background-color: var(--paper);
             overflow-x: hidden;
         }
 
@@ -18,334 +30,553 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-        /* 經典 MC 灰色面板 */
-        .mc-panel {
-            background-color: #c6c6c6;
-            border: 4px solid;
-            border-top-color: #ffffff;
-            border-left-color: #ffffff;
-            border-bottom-color: #555555;
-            border-right-color: #555555;
-            box-shadow: 6px 6px 0px rgba(0, 0, 0, 0.4);
+        /* 畫紙顆粒紋理疊加層 */
+        .paper-grain {
+            background-image:
+                radial-gradient(rgba(139, 105, 70, 0.06) 1px, transparent 0),
+                radial-gradient(rgba(255, 180, 120, 0.05) 1px, transparent 0);
+            background-size: 22px 22px;
+            background-position: 0 0, 11px 11px;
         }
 
-        /* 經典 MC 按鈕 */
-        .mc-btn {
-            background-color: #c6c6c6;
-            border: 4px solid;
-            border-top-color: #ffffff;
-            border-left-color: #ffffff;
-            border-bottom-color: #555555;
-            border-right-color: #555555;
-            color: #222;
-            cursor: pointer;
+        /* 手繪蠟筆卡片與面板 */
+        .crayon-panel {
+            background: rgba(255, 253, 245, 0.94);
+            border: 3.5px solid var(--ink);
+            border-radius: 28px 18px 26px 20px / 20px 26px 18px 28px;
+            box-shadow: 6px 6px 0px rgba(92, 64, 51, 0.22);
+            position: relative;
         }
-        .mc-btn:hover {
-            background-color: #85aee5;
-            color: white;
-        }
-        .mc-btn:active, .mc-btn.active {
-            border-top-color: #555555;
-            border-left-color: #555555;
-            border-bottom-color: #ffffff;
-            border-right-color: #ffffff;
-            background-color: #8b8b8b;
-            color: #ffffff;
-            text-shadow: 2px 2px 0px #333;
-        }
-        .mc-btn:disabled {
-            background-color: #a0a0a0;
-            color: #666;
-            border-top-color: #c0c0c0;
-            border-left-color: #c0c0c0;
-            border-bottom-color: #777;
-            border-right-color: #777;
-            cursor: not-allowed;
+
+        /* 頂部裝飾紙膠帶 */
+        .washi-tape {
+            position: absolute;
+            top: -13px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 86px;
+            height: 24px;
+            border-radius: 4px;
+            opacity: 0.88;
+            box-shadow: 0 2px 4px rgba(74, 53, 37, 0.12);
             pointer-events: none;
+            background-image: repeating-linear-gradient(
+                -45deg,
+                rgba(255, 255, 255, 0.35),
+                rgba(255, 255, 255, 0.35) 6px,
+                transparent 6px,
+                transparent 12px
+            );
         }
 
-        /* 遊戲卡片 (草地方塊風格) */
-        .mc-card {
-            background-color: #7ebf50;
-            border: 4px solid;
-            border-top-color: #a4e86f;
-            border-left-color: #a4e86f;
-            border-bottom-color: #4b7a2b;
-            border-right-color: #4b7a2b;
-            box-shadow: 4px 4px 0 rgba(0,0,0,0.5);
-            transition: transform 0.1s, border-color 0.1s;
+        /* 招牌標題框 */
+        .title-sign {
+            background: #fffef9;
+            border: 4px solid var(--ink);
+            border-radius: 34px 22px 32px 24px / 24px 32px 22px 34px;
+            box-shadow:
+                0 7px 0 #ffd166,
+                0 11px 0 rgba(74, 53, 37, 0.2);
+            position: relative;
         }
-        .mc-card:hover {
-            transform: translateY(-4px);
-            border-color: #ffffff;
+
+        /* 蠟筆按鈕 */
+        .crayon-btn {
+            background-color: #fffaf0;
+            border: 3px solid var(--ink);
+            border-radius: 20px 14px 22px 15px / 15px 22px 14px 20px;
+            box-shadow: 3px 4px 0px rgba(74, 53, 37, 0.25);
+            color: var(--ink);
+            cursor: pointer;
+            transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.16s ease, background-color 0.16s ease;
+        }
+        .crayon-btn:hover:not(:disabled) {
+            transform: translateY(-2px) rotate(-0.8deg) scale(1.015);
+            box-shadow: 5px 6px 0px rgba(74, 53, 37, 0.28);
+            background-color: var(--btn-hover-bg, #fff0c2);
+        }
+        .crayon-btn:active:not(:disabled) {
+            transform: translateY(1px) scale(0.99);
+            box-shadow: 2px 2px 0px rgba(74, 53, 37, 0.25);
+        }
+        .crayon-btn.active {
+            background-color: var(--btn-active-bg, #ffd166);
+            color: var(--ink);
+            transform: translateY(-1px) rotate(-0.5deg);
+            box-shadow: 4px 5px 0px var(--ink);
+            font-weight: 900;
+        }
+        .crayon-btn:disabled {
+            background-color: #f1ece1;
+            color: #a89885;
+            border-color: #bcaea0;
+            box-shadow: 2px 2px 0px rgba(74, 53, 37, 0.12);
+            cursor: not-allowed;
+        }
+
+        /* 遊戲卡片 (手繪塗鴉圖畫卡) */
+        .crayon-card {
+            background-color: #fffef9;
+            border: 3.5px solid var(--ink);
+            border-radius: 24px 16px 22px 18px / 18px 22px 16px 24px;
+            box-shadow: 5px 6px 0px var(--card-shadow, #ffd166);
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+            position: relative;
+        }
+        .crayon-card:hover {
+            transform: translateY(-6px) rotate(var(--card-tilt, 1deg));
+            box-shadow: 8px 10px 0px var(--card-shadow, #ffd166);
             z-index: 10;
         }
 
-        /* 文字特效 */
-        .mc-text-shadow {
-            text-shadow: 2px 2px 0px rgba(0,0,0,0.8);
+        /* 搜尋輸入框 */
+        .crayon-search {
+            background-color: #fffef9;
+            border: 3px solid var(--ink);
+            border-radius: 22px 16px 24px 15px / 15px 24px 16px 22px;
+            box-shadow: 4px 4px 0px rgba(74, 53, 37, 0.18);
         }
-        .mc-text-dark-shadow {
-            text-shadow: 2px 2px 0px #a0a0a0;
+        .crayon-search:focus-within {
+            box-shadow: 4px 5px 0px #ff9f68;
+            border-color: #e06d3b;
         }
 
-        /* 頭部追蹤過渡效果，讓轉頭更自然 */
-        .head-tracking {
-            transition: transform 0.1s ease-out;
-            transform-origin: 8px 4px;
+        /* 手繪蠟筆塗鴉滑鼠輕微擺動過渡 */
+        .doodle-parallax {
+            transition: transform 0.18s ease-out;
         }
-        .face-tracking {
-            transition: transform 0.1s ease-out;
+
+        /* 可愛漂浮與旋轉動畫 */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-7px); }
+        }
+        @keyframes spinGentle {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        @keyframes swayGentle {
+            0%, 100% { transform: rotate(-1.5deg); }
+            50% { transform: rotate(1.5deg); }
+        }
+        .animate-float-slow { animation: floatSlow 5.5s ease-in-out infinite; }
+        .animate-float-delay { animation: floatSlow 6.8s ease-in-out 1.4s infinite; }
+        .animate-spin-sun { animation: spinGentle 36s linear infinite; transform-origin: center; }
+        .animate-sway { animation: swayGentle 4.2s ease-in-out infinite; transform-origin: bottom center; }
+
+        /* 蠟筆手繪標題彩虹底線 */
+        .rainbow-underline {
+            background: linear-gradient(90deg, #ff7b9c 0%, #ffa94d 25%, #ffd43b 50%, #69db7c 75%, #74c0fc 100%);
+            height: 7px;
+            border-radius: 999px;
+            filter: url(#crayon-soft);
+        }
+
+        /* 蠟筆文字微陰影 */
+        .crayon-title-text {
+            text-shadow: 2px 2px 0px #ffe58f;
         }
     </style>
 </head>
-<body class="min-h-screen pb-12 relative">
+<body class="min-h-screen pb-16 relative paper-grain">
 
-    <!-- Minecraft 像素風景背景層 -->
-    <div id="minecraft-bg" class="fixed inset-0 z-[-1] pointer-events-none" style="image-rendering: pixelated;">
-        <div class="absolute inset-0 bg-[#78a7ff]"></div>
-        <div class="absolute inset-0 opacity-80" style="background-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22256%22 height=%22128%22%3E%3Crect x=%2232%22 y=%2232%22 width=%2296%22 height=%2232%22 fill=%22%23ffffff%22/%3E%3Crect x=%2264%22 y=%2216%22 width=%2264%22 height=%2264%22 fill=%22%23ffffff%22/%3E%3Crect x=%22180%22 y=%2270%22 width=%2248%22 height=%2224%22 fill=%22%23ffffff%22 opacity=%220.7%22/%3E%3C/svg%3E'); background-size: 256px 128px;"></div>
-        
-        <svg class="absolute bottom-[30%] left-[10%] md:left-[20%] w-24 h-32 md:w-32 md:h-40" viewBox="0 0 16 20" shape-rendering="crispEdges">
-            <rect x="3" y="19" width="10" height="1" fill="#448833" opacity="0.6"/>
-            <rect x="6" y="10" width="4" height="10" fill="#5c4033"/>
-            <rect x="6" y="10" width="1" height="10" fill="#3c2a20"/>
-            <rect x="2" y="4" width="12" height="8" fill="#52a03c"/>
-            <rect x="4" y="2" width="8" height="2" fill="#52a03c"/>
-            <rect x="2" y="12" width="12" height="2" fill="#3c7a25"/>
+    <!-- 全域 SVG 蠟筆濾鏡定義（產生小朋友在畫紙上塗抹的毛邊筆觸） -->
+    <svg class="fixed w-0 h-0 pointer-events-none" aria-hidden="true">
+        <defs>
+            <filter id="crayon-stroke" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+            <filter id="crayon-soft" x="-10%" y="-10%" width="120%" height="120%">
+                <feTurbulence type="fractalNoise" baseFrequency="0.035" numOctaves="2" seed="3" result="noise" />
+                <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.5" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- 小朋友蠟筆彩繪風景背景層 -->
+    <div id="crayon-bg" class="fixed inset-0 z-[-1] pointer-events-none overflow-hidden">
+        <!-- 蠟筆塗抹感天空漸層 -->
+        <div class="absolute inset-0" style="background: linear-gradient(180deg, #cdefff 0%, #e5f7ff 42%, #fff9e8 74%, #fffdf5 100%);"></div>
+
+        <!-- 淡淡的蠟筆橫向筆觸天空紋理 -->
+        <svg class="absolute inset-0 w-full h-full opacity-35" preserveAspectRatio="none" viewBox="0 0 1200 800">
+            <g filter="url(#crayon-stroke)">
+                <path d="M-20 80 Q 300 50, 620 95 T 1220 75" stroke="#a5e1ff" stroke-width="28" fill="none" stroke-linecap="round"/>
+                <path d="M-20 185 Q 400 220, 780 170 T 1220 195" stroke="#ffffff" stroke-width="22" fill="none" stroke-linecap="round"/>
+                <path d="M-20 300 Q 350 275, 700 320 T 1220 295" stroke="#fff3c4" stroke-width="26" fill="none" stroke-linecap="round"/>
+            </g>
         </svg>
 
-        <svg class="absolute bottom-[30%] right-[15%] md:right-[25%] w-16 h-20 md:w-20 md:h-28" viewBox="0 0 16 20" shape-rendering="crispEdges">
-            <rect x="6" y="10" width="4" height="10" fill="#5c4033"/>
-            <rect x="6" y="10" width="1" height="10" fill="#3c2a20"/>
-            <rect x="2" y="4" width="12" height="8" fill="#52a03c"/>
-            <rect x="4" y="2" width="8" height="2" fill="#52a03c"/>
-            <rect x="2" y="12" width="12" height="2" fill="#3c7a25"/>
+        <!-- 左上角笑咪咪蠟筆太陽 -->
+        <svg class="absolute top-3 left-3 md:top-5 md:left-8 w-28 h-28 md:w-36 md:h-36 opacity-95" viewBox="0 0 140 140" filter="url(#crayon-soft)">
+            <g class="animate-spin-sun" style="transform-origin: 70px 70px;">
+                <line x1="70" y1="8" x2="70" y2="25" stroke="#ff9f43" stroke-width="6" stroke-linecap="round"/>
+                <line x1="70" y1="115" x2="70" y2="132" stroke="#ff9f43" stroke-width="6" stroke-linecap="round"/>
+                <line x1="8" y1="70" x2="25" y2="70" stroke="#ff9f43" stroke-width="6" stroke-linecap="round"/>
+                <line x1="115" y1="70" x2="132" y2="70" stroke="#ff9f43" stroke-width="6" stroke-linecap="round"/>
+                <line x1="26" y1="26" x2="39" y2="39" stroke="#ffb703" stroke-width="6" stroke-linecap="round"/>
+                <line x1="101" y1="101" x2="114" y2="114" stroke="#ffb703" stroke-width="6" stroke-linecap="round"/>
+                <line x1="114" y1="26" x2="101" y2="39" stroke="#ffb703" stroke-width="6" stroke-linecap="round"/>
+                <line x1="39" y1="101" x2="26" y2="114" stroke="#ffb703" stroke-width="6" stroke-linecap="round"/>
+            </g>
+            <circle cx="70" cy="70" r="34" fill="#ffe066" stroke="#f08c00" stroke-width="4.5"/>
+            <circle cx="58" cy="66" r="3.5" fill="#4a3525"/>
+            <circle cx="82" cy="66" r="3.5" fill="#4a3525"/>
+            <ellipse cx="51" cy="74" rx="5.5" ry="3.5" fill="#ff8fa3" opacity="0.75"/>
+            <ellipse cx="89" cy="74" rx="5.5" ry="3.5" fill="#ff8fa3" opacity="0.75"/>
+            <path d="M61 77 Q70 86 79 77" stroke="#4a3525" stroke-width="3.5" fill="none" stroke-linecap="round"/>
         </svg>
 
-        <div class="absolute bottom-0 w-full h-[30%] bg-[#5db245] border-t-8 border-[#85db6a]" style="background-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2264%22 height=%2264%22%3E%3Crect x=%220%22 y=%220%22 width=%2232%22 height=%2232%22 fill=%22%2352a03c%22/%3E%3Crect x=%2232%22 y=%2232%22 width=%2232%22 height=%2232%22 fill=%22%2352a03c%22/%3E%3C/svg%3E'); background-size: 64px 64px;">
-            <div class="absolute top-0 left-[50%] w-[30%] h-full bg-[#3f76e4]" style="clip-path: polygon(30% 0, 50% 0, 100% 100%, 0% 100%);"></div>
-            <div class="absolute top-0 left-[50%] w-[30%] h-full bg-[#2b55b3]" style="clip-path: polygon(30% 0, 35% 0, 15% 100%, 0% 100%);"></div>
-        </div>
+        <!-- 右上方手繪蠟筆彩虹 -->
+        <svg class="absolute -top-4 right-2 md:right-12 w-56 h-36 md:w-80 md:h-48 opacity-80" viewBox="0 0 260 150" filter="url(#crayon-stroke)">
+            <path d="M20 140 A 110 110 0 0 1 240 140" fill="none" stroke="#ff8fa3" stroke-width="11" stroke-linecap="round"/>
+            <path d="M32 140 A 98 98 0 0 1 228 140" fill="none" stroke="#ffb36b" stroke-width="11" stroke-linecap="round"/>
+            <path d="M44 140 A 86 86 0 0 1 216 140" fill="none" stroke="#ffe066" stroke-width="11" stroke-linecap="round"/>
+            <path d="M56 140 A 74 74 0 0 1 204 140" fill="none" stroke="#8ce99a" stroke-width="11" stroke-linecap="round"/>
+            <path d="M68 140 A 62 62 0 0 1 192 140" fill="none" stroke="#74c0fc" stroke-width="11" stroke-linecap="round"/>
+        </svg>
+
+        <!-- 漂浮的蓬鬆手繪白雲 -->
+        <svg class="absolute top-12 left-[24%] w-32 h-20 md:w-40 md:h-24 animate-float-slow opacity-90" viewBox="0 0 160 90" filter="url(#crayon-soft)">
+            <path d="M35 72 Q15 72 15 55 Q15 38 32 37 Q38 18 62 18 Q84 18 93 33 Q106 24 122 33 Q142 36 142 54 Q142 72 120 72 Z" fill="#ffffff" stroke="#8ecae6" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+        <svg class="absolute top-24 right-[20%] w-28 h-16 md:w-36 md:h-20 animate-float-delay opacity-85 hidden sm:block" viewBox="0 0 160 90" filter="url(#crayon-soft)">
+            <path d="M35 72 Q15 72 15 55 Q15 38 32 37 Q38 18 62 18 Q84 18 93 33 Q106 24 122 33 Q142 36 142 54 Q142 72 120 72 Z" fill="#ffffff" stroke="#8ecae6" stroke-width="4" stroke-linejoin="round"/>
+        </svg>
+
+        <!-- 空中飛舞的小星星與小鳥塗鴉 -->
+        <svg class="absolute top-36 left-[12%] w-10 h-10 opacity-70 hidden md:block" viewBox="0 0 40 40" filter="url(#crayon-soft)">
+            <path d="M20 4 L24 15 L36 15 L26 22 L30 34 L20 26 L10 34 L14 22 L4 15 L16 15 Z" fill="#ffe066" stroke="#f08c00" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>
+        <svg class="absolute top-40 right-[34%] w-12 h-8 opacity-65 hidden md:block" viewBox="0 0 60 36" filter="url(#crayon-soft)">
+            <path d="M5 22 Q16 8 28 20 Q40 8 54 22" fill="none" stroke="#5c7cfa" stroke-width="3.5" stroke-linecap="round"/>
+        </svg>
+
+        <!-- 底部起伏蠟筆草地、大樹與小花 -->
+        <svg class="absolute bottom-0 left-0 w-full h-[34%] min-h-[210px]" preserveAspectRatio="none" viewBox="0 0 1440 320">
+            <g filter="url(#crayon-stroke)">
+                <!-- 後排淺綠山丘 -->
+                <path d="M-20 170 Q 260 80, 620 165 T 1460 140 L 1460 340 L -20 340 Z" fill="#b7efb2" stroke="#69db7c" stroke-width="6"/>
+                <!-- 前排嫩綠草地 -->
+                <path d="M-20 215 Q 380 155, 760 220 T 1460 190 L 1460 340 L -20 340 Z" fill="#8ce99a" stroke="#40c057" stroke-width="7"/>
+                <!-- 溫暖彎曲小路 -->
+                <path d="M880 198 Q 930 250, 860 330 L 1060 330 Q 1000 255, 955 196 Z" fill="#ffe8b6" stroke="#e0b56d" stroke-width="5"/>
+            </g>
+        </svg>
+
+        <!-- 左側手繪蠟筆大樹 -->
+        <svg class="absolute bottom-[15%] left-[3%] md:left-[7%] w-28 h-36 md:w-36 md:h-44 opacity-95 animate-sway" viewBox="0 0 120 150" filter="url(#crayon-soft)">
+            <path d="M52 142 Q55 110 53 84 L68 84 Q66 112 72 142 Z" fill="#b07d52" stroke="#5c4033" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M60 95 L44 82" stroke="#5c4033" stroke-width="4" stroke-linecap="round"/>
+            <path d="M30 82 Q12 80 14 60 Q14 40 34 38 Q42 15 64 16 Q88 16 92 38 Q110 42 108 62 Q108 82 88 84 Z" fill="#69db7c" stroke="#2f9e44" stroke-width="4.5" stroke-linejoin="round"/>
+            <!-- 樹上紅蘋果 -->
+            <circle cx="42" cy="54" r="6" fill="#ff6b6b" stroke="#c92a2a" stroke-width="2"/>
+            <circle cx="78" cy="46" r="6" fill="#ff6b6b" stroke="#c92a2a" stroke-width="2"/>
+            <circle cx="64" cy="68" r="5.5" fill="#ff8787" stroke="#c92a2a" stroke-width="2"/>
+        </svg>
+
+        <!-- 右側手繪小樹與小花 -->
+        <svg class="absolute bottom-[17%] right-[4%] md:right-[8%] w-24 h-32 md:w-28 md:h-36 opacity-90 hidden sm:block" viewBox="0 0 120 150" filter="url(#crayon-soft)">
+            <path d="M53 142 L55 88 L67 88 L70 142 Z" fill="#b07d52" stroke="#5c4033" stroke-width="4" stroke-linejoin="round"/>
+            <circle cx="60" cy="54" r="34" fill="#8ce99a" stroke="#2f9e44" stroke-width="4.5"/>
+            <circle cx="42" cy="64" r="22" fill="#8ce99a" stroke="#2f9e44" stroke-width="4"/>
+            <circle cx="80" cy="64" r="22" fill="#8ce99a" stroke="#2f9e44" stroke-width="4"/>
+            <circle cx="60" cy="54" r="26" fill="#8ce99a"/>
+            <!-- 黃色小花點綴 -->
+            <circle cx="52" cy="46" r="5" fill="#ffe066"/>
+            <circle cx="74" cy="60" r="5" fill="#ff8fa3"/>
+        </svg>
+
+        <!-- 草地上的手繪小花群 -->
+        <svg class="absolute bottom-5 left-[18%] w-12 h-14 opacity-90" viewBox="0 0 50 60" filter="url(#crayon-soft)">
+            <path d="M25 56 Q23 40 25 26" stroke="#2f9e44" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <circle cx="25" cy="14" r="6" fill="#ff8fa3" stroke="#d6336c" stroke-width="2"/>
+            <circle cx="34" cy="21" r="6" fill="#ff8fa3" stroke="#d6336c" stroke-width="2"/>
+            <circle cx="30" cy="30" r="6" fill="#ff8fa3" stroke="#d6336c" stroke-width="2"/>
+            <circle cx="19" cy="30" r="6" fill="#ff8fa3" stroke="#d6336c" stroke-width="2"/>
+            <circle cx="16" cy="21" r="6" fill="#ff8fa3" stroke="#d6336c" stroke-width="2"/>
+            <circle cx="25" cy="22" r="5.5" fill="#ffe066" stroke="#f08c00" stroke-width="2"/>
+        </svg>
+        <svg class="absolute bottom-6 right-[22%] w-12 h-14 opacity-90 hidden sm:block" viewBox="0 0 50 60" filter="url(#crayon-soft)">
+            <path d="M25 56 Q27 40 25 26" stroke="#2f9e44" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+            <circle cx="25" cy="14" r="6" fill="#fff3bf" stroke="#f08c00" stroke-width="2"/>
+            <circle cx="34" cy="21" r="6" fill="#fff3bf" stroke="#f08c00" stroke-width="2"/>
+            <circle cx="30" cy="30" r="6" fill="#fff3bf" stroke="#f08c00" stroke-width="2"/>
+            <circle cx="19" cy="30" r="6" fill="#fff3bf" stroke="#f08c00" stroke-width="2"/>
+            <circle cx="16" cy="21" r="6" fill="#fff3bf" stroke="#f08c00" stroke-width="2"/>
+            <circle cx="25" cy="22" r="5.5" fill="#ffa94d" stroke="#d9480f" stroke-width="2"/>
+        </svg>
     </div>
 
-    <!-- 頂部標題列 (包含互動角色) -->
-    <header class="relative w-full h-48 md:h-64 flex justify-center items-end pb-4 z-10">
-        
-        <!-- 殭屍 Zombie -->
-        <div class="absolute left-2 md:left-6 bottom-0 z-10 hidden sm:block">
-            <svg viewBox="0 0 16 32" class="w-16 md:w-20 h-auto drop-shadow-xl" shape-rendering="crispEdges">
-                <rect x="0" y="8" width="4" height="12" fill="#3c8527"/>
-                <rect x="12" y="8" width="4" height="12" fill="#3c8527"/>
-                <rect x="4" y="20" width="4" height="12" fill="#4a366b"/>
-                <rect x="8" y="20" width="4" height="12" fill="#4a366b"/>
-                <rect x="4" y="8" width="8" height="12" fill="#00aabf"/>
-                <g id="zombie-head" class="head-tracking">
-                    <rect x="4" y="0" width="8" height="8" fill="#3c8527"/>
-                    <g id="zombie-face" class="face-tracking">
-                        <rect x="5" y="3" width="2" height="2" fill="#222"/>
-                        <rect x="9" y="3" width="2" height="2" fill="#222"/>
-                        <rect x="6" y="5" width="4" height="2" fill="#1b2a10"/>
-                    </g>
+    <!-- 頂部標題列 (包含小朋友手繪蠟筆彩繪塗鴉！) -->
+    <header class="relative max-w-7xl mx-auto w-full pt-10 md:pt-14 pb-6 px-4 flex justify-center items-end min-h-[210px] md:min-h-[250px] z-10">
+
+        <!-- 左側塗鴉 1：小朋友手繪蠟筆小房子 -->
+        <div class="absolute left-3 md:left-10 bottom-1 z-10 hidden sm:block">
+            <svg id="doodle-house" viewBox="0 0 120 120" class="w-24 md:w-28 h-auto drop-shadow-sm doodle-parallax" filter="url(#crayon-stroke)">
+                <!-- 煙囪與小愛心煙 -->
+                <path d="M80 42 L80 24 L92 24 L92 48" fill="#ffb36b" stroke="#4a3525" stroke-width="3.8" stroke-linejoin="round"/>
+                <path d="M88 18 C88 14, 83 13, 83 17 C83 20, 88 23, 88 23 C88 23, 93 20, 93 17 C93 13, 88 14, 88 18 Z" fill="#ff8fa3" stroke="#e64980" stroke-width="1.8"/>
+                <!-- 房身（暖奶油色手繪微歪） -->
+                <path d="M24 58 L96 56 L94 108 L26 110 Z" fill="#fff3bf" stroke="#4a3525" stroke-width="4" stroke-linejoin="round"/>
+                <!-- 屋頂（草莓紅蠟筆塗抹感） -->
+                <path d="M14 62 L60 22 L106 60 Z" fill="#ff7b9c" stroke="#4a3525" stroke-width="4.2" stroke-linejoin="round"/>
+                <!-- 小木門 -->
+                <path d="M51 109 L51 80 Q60 74 69 80 L69 109 Z" fill="#d99b66" stroke="#4a3525" stroke-width="3.5" stroke-linejoin="round"/>
+                <circle cx="64" cy="95" r="2.2" fill="#ffe066" stroke="#4a3525" stroke-width="1.5"/>
+                <!-- 左右手繪小窗戶 -->
+                <rect x="31" y="68" width="14" height="14" rx="3" fill="#a5d8ff" stroke="#4a3525" stroke-width="3"/>
+                <line x1="38" y1="68" x2="38" y2="82" stroke="#4a3525" stroke-width="2"/>
+                <line x1="31" y1="75" x2="45" y2="75" stroke="#4a3525" stroke-width="2"/>
+                <rect x="75" y="68" width="14" height="14" rx="3" fill="#a5d8ff" stroke="#4a3525" stroke-width="3"/>
+                <line x1="82" y1="68" x2="82" y2="82" stroke="#4a3525" stroke-width="2"/>
+                <line x1="75" y1="75" x2="89" y2="75" stroke="#4a3525" stroke-width="2"/>
+                <!-- 門前小草 -->
+                <path d="M14 111 Q30 104 48 111 M72 111 Q90 104 108 110" stroke="#40c057" stroke-width="4" fill="none" stroke-linecap="round"/>
+            </svg>
+        </div>
+
+        <!-- 左側塗鴉 2：小朋友手繪兩枝彩色蠟筆 + 小花 -->
+        <div class="absolute left-28 md:left-44 bottom-2 z-20 hidden md:block">
+            <svg id="doodle-crayons" viewBox="0 0 110 110" class="w-20 md:w-24 h-auto drop-shadow-sm doodle-parallax" filter="url(#crayon-stroke)">
+                <!-- 紅色蠟筆 -->
+                <g transform="rotate(-18 40 60)">
+                    <polygon points="34,26 42,10 50,26" fill="#ff6b6b" stroke="#4a3525" stroke-width="3.2" stroke-linejoin="round"/>
+                    <rect x="32" y="26" width="20" height="68" rx="4" fill="#ff8787" stroke="#4a3525" stroke-width="3.5"/>
+                    <line x1="32" y1="40" x2="52" y2="40" stroke="#4a3525" stroke-width="3"/>
+                    <line x1="32" y1="78" x2="52" y2="78" stroke="#4a3525" stroke-width="3"/>
+                    <ellipse cx="42" cy="59" rx="5" ry="9" fill="#ffe066" stroke="#4a3525" stroke-width="2.2"/>
+                </g>
+                <!-- 藍色蠟筆 -->
+                <g transform="rotate(14 72 64)">
+                    <polygon points="64,30 72,14 80,30" fill="#4dabf7" stroke="#4a3525" stroke-width="3.2" stroke-linejoin="round"/>
+                    <rect x="62" y="30" width="20" height="66" rx="4" fill="#74c0fc" stroke="#4a3525" stroke-width="3.5"/>
+                    <line x1="62" y1="44" x2="82" y2="44" stroke="#4a3525" stroke-width="3"/>
+                    <line x1="62" y1="80" x2="82" y2="80" stroke="#4a3525" stroke-width="3"/>
+                    <ellipse cx="72" cy="62" rx="5" ry="9" fill="#ffffff" stroke="#4a3525" stroke-width="2.2"/>
                 </g>
             </svg>
         </div>
 
-        <!-- 史蒂夫 Steve -->
-        <div class="absolute left-16 md:left-28 bottom-0 z-20">
-            <svg viewBox="0 0 16 32" class="w-16 md:w-20 h-auto drop-shadow-xl" shape-rendering="crispEdges">
-                <rect x="0" y="8" width="4" height="4" fill="#00a8ff"/>
-                <rect x="0" y="12" width="4" height="8" fill="#c18a66"/>
-                <rect x="12" y="8" width="4" height="4" fill="#00a8ff"/>
-                <rect x="12" y="12" width="4" height="8" fill="#c18a66"/>
-                <rect x="4" y="20" width="4" height="10" fill="#4a366b"/>
-                <rect x="4" y="30" width="4" height="2" fill="#333"/>
-                <rect x="8" y="20" width="4" height="10" fill="#4a366b"/>
-                <rect x="8" y="30" width="4" height="2" fill="#333"/>
-                <rect x="4" y="8" width="8" height="12" fill="#00a8ff"/>
-                <g id="steve-head" class="head-tracking">
-                    <rect x="4" y="0" width="8" height="8" fill="#c18a66"/>
-                    <rect x="4" y="0" width="8" height="2" fill="#3d2616"/>
-                    <rect x="4" y="2" width="1" height="1" fill="#3d2616"/>
-                    <rect x="11" y="2" width="1" height="1" fill="#3d2616"/>
-                    <g id="steve-face" class="face-tracking">
-                        <rect x="5" y="4" width="1" height="1" fill="white"/>
-                        <rect x="6" y="4" width="1" height="1" fill="#4d49a4"/>
-                        <rect x="9" y="4" width="1" height="1" fill="#4d49a4"/>
-                        <rect x="10" y="4" width="1" height="1" fill="white"/>
-                        <rect x="7" y="5" width="2" height="1" fill="#9d6a46"/>
-                        <rect x="6" y="6" width="4" height="1" fill="#513621"/>
-                    </g>
-                </g>
+        <!-- 中左塗鴉：漂浮小星星與愛心塗鴉 -->
+        <div class="absolute left-1/2 -ml-[260px] lg:-ml-[305px] bottom-8 z-20 hidden lg:block animate-float-slow">
+            <svg id="doodle-star" viewBox="0 0 70 70" class="w-14 h-14 drop-shadow-sm doodle-parallax" filter="url(#crayon-soft)">
+                <path d="M35 8 L42 25 L60 27 L46 39 L50 57 L35 48 L20 57 L24 39 L10 27 L28 25 Z" fill="#ffe066" stroke="#e67700" stroke-width="3.5" stroke-linejoin="round"/>
+                <circle cx="30" cy="34" r="2.2" fill="#4a3525"/>
+                <circle cx="40" cy="34" r="2.2" fill="#4a3525"/>
+                <path d="M32 40 Q35 43 38 40" stroke="#4a3525" stroke-width="2.2" fill="none" stroke-linecap="round"/>
             </svg>
         </div>
 
-        <!-- 小豬 Pig -->
-        <div class="absolute left-1/2 -ml-36 md:-ml-48 bottom-0 z-20 hidden lg:block">
-            <svg viewBox="0 0 16 20" class="w-16 md:w-20 h-auto drop-shadow-xl" shape-rendering="crispEdges">
-                <rect x="4" y="14" width="2" height="6" fill="#f3b2b2"/>
-                <rect x="10" y="14" width="2" height="6" fill="#f3b2b2"/>
-                <rect x="3" y="8" width="10" height="8" fill="#f3b2b2"/>
-                <g id="pig-head" class="head-tracking">
-                    <rect x="4" y="2" width="8" height="8" fill="#f3b2b2"/>
-                    <g id="pig-face" class="face-tracking">
-                        <rect x="4" y="5" width="1" height="2" fill="#fff"/>
-                        <rect x="5" y="5" width="1" height="2" fill="#000"/>
-                        <rect x="11" y="5" width="1" height="2" fill="#fff"/>
-                        <rect x="10" y="5" width="1" height="2" fill="#000"/>
-                        <rect x="6" y="6" width="4" height="3" fill="#d88f8f"/>
-                        <rect x="6" y="7" width="1" height="1" fill="#a45858"/>
-                        <rect x="9" y="7" width="1" height="1" fill="#a45858"/>
-                    </g>
-                </g>
+        <!-- 標題招牌（蠟筆畫冊風） -->
+        <div class="title-sign px-6 py-4 md:px-10 md:py-5 z-30 text-center max-w-[92%] sm:max-w-md md:max-w-lg">
+            <!-- 招牌頂部雙段彩色紙膠帶 -->
+            <div class="washi-tape" style="left: 24%; background-color: #ff8fa3; transform: translateX(-50%) rotate(-8deg); width: 70px;"></div>
+            <div class="washi-tape" style="left: 76%; background-color: #74c0fc; transform: translateX(-50%) rotate(7deg); width: 70px;"></div>
+
+            <div class="inline-flex items-center gap-2 text-xs md:text-sm font-bold tracking-wider px-3 py-0.5 rounded-full bg-[#fff3bf] border-2 border-[#4a3525] text-[#8a5a00] mb-1.5">
+                <span>🖍️</span>
+                <span>小朋友的蠟筆彩繪樂園</span>
+                <span>✨</span>
+            </div>
+            <h1 class="text-3xl sm:text-4xl md:text-5xl font-black text-[#4a3525] tracking-wide crayon-title-text leading-tight">
+                AI 教學遊戲天地
+            </h1>
+            <div class="rainbow-underline w-4/5 mx-auto mt-2"></div>
+        </div>
+
+        <!-- 右側塗鴉 1：小朋友手繪彩色熱氣球 -->
+        <div class="absolute right-24 md:right-36 bottom-4 z-20 hidden md:block animate-float-slow">
+            <svg id="doodle-balloon" viewBox="0 0 110 135" class="w-20 md:w-24 h-auto drop-shadow-sm doodle-parallax" filter="url(#crayon-stroke)">
+                <!-- 氣球本體（手繪彩條） -->
+                <path d="M55 12 C26 12, 16 36, 22 60 C27 78, 40 88, 44 96 L66 96 C70 88, 83 78, 88 60 C94 36, 84 12, 55 12 Z" fill="#ffe066" stroke="#4a3525" stroke-width="4" stroke-linejoin="round"/>
+                <!-- 氣球彩色蠟筆條紋 -->
+                <path d="M21 44 Q55 34 89 44" stroke="#ff8fa3" stroke-width="11" fill="none" stroke-linecap="round"/>
+                <path d="M24 64 Q55 56 86 64" stroke="#74c0fc" stroke-width="10" fill="none" stroke-linecap="round"/>
+                <path d="M34 81 Q55 76 76 81" stroke="#8ce99a" stroke-width="9" fill="none" stroke-linecap="round"/>
+                <!-- 再補一次外框讓線條俐落可愛 -->
+                <path d="M55 12 C26 12, 16 36, 22 60 C27 78, 40 88, 44 96 L66 96 C70 88, 83 78, 88 60 C94 36, 84 12, 55 12 Z" fill="none" stroke="#4a3525" stroke-width="4" stroke-linejoin="round"/>
+                <!-- 繩子與小小竹籃 -->
+                <line x1="46" y1="96" x2="44" y2="108" stroke="#4a3525" stroke-width="3"/>
+                <line x1="64" y1="96" x2="66" y2="108" stroke="#4a3525" stroke-width="3"/>
+                <rect x="40" y="108" width="30" height="18" rx="4" fill="#d99b66" stroke="#4a3525" stroke-width="3.5"/>
+                <line x1="40" y1="117" x2="70" y2="117" stroke="#4a3525" stroke-width="2.2"/>
             </svg>
         </div>
 
-        <!-- 文字標題 -->
-        <h1 class="text-4xl md:text-5xl font-bold text-black z-30 drop-shadow-md bg-white/40 px-6 py-2 rounded-xl backdrop-blur-sm">AI 教學遊戲天地</h1>
-
-        <!-- 苦力怕 Creeper -->
-        <div class="absolute right-20 md:right-48 bottom-0 z-20">
-            <svg viewBox="0 0 16 26" class="w-16 md:w-20 h-auto drop-shadow-xl" shape-rendering="crispEdges">
-                <rect x="4" y="20" width="8" height="6" fill="#3b853b"/>
-                <rect x="2" y="20" width="4" height="6" fill="#55cc55"/>
-                <rect x="10" y="20" width="4" height="6" fill="#55cc55"/>
-                <rect x="4" y="8" width="8" height="12" fill="#55cc55"/>
-                <rect x="4" y="8" width="1" height="12" fill="#6deb6d"/>
-                <g id="creeper-head" class="head-tracking">
-                    <rect x="4" y="0" width="8" height="8" fill="#55cc55"/>
-                    <g id="creeper-face" class="face-tracking">
-                        <rect x="5" y="2" width="2" height="2" fill="black"/>
-                        <rect x="9" y="2" width="2" height="2" fill="black"/>
-                        <rect x="7" y="4" width="2" height="3" fill="black"/>
-                        <rect x="6" y="5" width="1" height="3" fill="black"/>
-                        <rect x="9" y="5" width="1" height="3" fill="black"/>
-                    </g>
+        <!-- 右側塗鴉 2：小朋友手繪紙飛機與愛心氣球 -->
+        <div class="absolute right-3 md:right-8 bottom-2 z-10 hidden sm:block animate-float-delay">
+            <svg id="doodle-plane" viewBox="0 0 120 120" class="w-24 md:w-28 h-auto drop-shadow-sm doodle-parallax" filter="url(#crayon-stroke)">
+                <!-- 飛行虛線軌跡 -->
+                <path d="M12 96 Q38 106 52 84 Q62 68 48 60" fill="none" stroke="#ff922b" stroke-width="3.5" stroke-dasharray="6 7" stroke-linecap="round"/>
+                <!-- 手繪小紙飛機 -->
+                <g transform="rotate(-14 70 46)">
+                    <polygon points="32,46 104,24 64,66" fill="#ffffff" stroke="#4a3525" stroke-width="3.8" stroke-linejoin="round"/>
+                    <polygon points="64,66 104,24 84,78" fill="#a5d8ff" stroke="#4a3525" stroke-width="3.8" stroke-linejoin="round"/>
+                    <polygon points="64,66 66,82 76,72" fill="#74c0fc" stroke="#4a3525" stroke-width="3.2" stroke-linejoin="round"/>
                 </g>
-            </svg>
-        </div>
-
-        <!-- 終界使者 Enderman -->
-        <div class="absolute right-2 md:right-20 bottom-0 z-10">
-            <svg viewBox="0 0 16 50" class="w-16 md:w-20 h-auto drop-shadow-xl" shape-rendering="crispEdges">
-                <rect x="2" y="8" width="2" height="30" fill="#161616"/>
-                <rect x="12" y="8" width="2" height="30" fill="#161616"/>
-                <rect x="5" y="20" width="2" height="30" fill="#161616"/>
-                <rect x="9" y="20" width="2" height="30" fill="#161616"/>
-                <rect x="4" y="8" width="8" height="12" fill="#161616"/>
-                <g id="enderman-head" class="head-tracking">
-                    <rect x="4" y="0" width="8" height="8" fill="#161616"/>
-                    <g id="enderman-face" class="face-tracking">
-                        <rect x="4" y="4" width="3" height="1" fill="#e079fa"/>
-                        <rect x="5" y="4" width="1" height="1" fill="#f9c6ff"/>
-                        <rect x="9" y="4" width="3" height="1" fill="#e079fa"/>
-                        <rect x="10" y="4" width="1" height="1" fill="#f9c6ff"/>
-                    </g>
-                </g>
+                <!-- 旁邊飄著手繪彩色小花與愛心 -->
+                <path d="M96 92 C96 86, 88 85, 88 91 C88 96, 96 101, 96 101 C96 101, 104 96, 104 91 C104 85, 96 86, 96 92 Z" fill="#ff8fa3" stroke="#4a3525" stroke-width="2.5"/>
+                <circle cx="28" cy="30" r="5" fill="#ffe066" stroke="#f08c00" stroke-width="2"/>
+                <circle cx="106" cy="64" r="4" fill="#8ce99a" stroke="#2f9e44" stroke-width="2"/>
             </svg>
         </div>
     </header>
 
     <!-- 主要內容區 -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row gap-8 mt-4 relative z-20">
-        
-        <!-- 左欄：分類選單 -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row gap-7 mt-2 relative z-20">
+
+        <!-- 左欄：彩色蠟筆分類選單 -->
         <aside class="w-full md:w-64 flex-shrink-0">
-            <div class="mc-panel p-4 sticky top-6">
-                <h2 class="text-2xl font-bold text-gray-800 mb-4 border-b-4 border-gray-400 pb-2 mc-text-dark-shadow">
-                    🛠️ 項目分類
+            <div class="crayon-panel p-5 sticky top-6">
+                <div class="washi-tape" style="background-color: #ffd166;"></div>
+                <h2 class="text-2xl font-black text-[#4a3525] mb-4 pb-2.5 border-b-[3px] border-dashed border-[#c9b197] flex items-center gap-2">
+                    <span>🎨</span>
+                    <span>遊戲分類盒</span>
                 </h2>
-                <ul id="category-list" class="space-y-3">
+                <ul id="category-list" class="space-y-2.5">
                     <!-- 選項將由 JS 自動生成 -->
                 </ul>
             </div>
         </aside>
 
-        <!-- 右欄：內容與分頁 -->
+        <!-- 右欄：搜尋列、遊戲畫冊與分頁 -->
         <main class="flex-1">
-            <div id="loading" class="text-center py-12 hidden">
-                <div class="inline-block w-8 h-8 bg-white border-4 border-gray-800 animate-pulse mb-4"></div>
-                <p class="text-white mc-text-shadow text-xl">正在生成世界...</p>
+            <!-- 可愛搜尋與當前狀態列 -->
+            <div class="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="inline-flex items-center gap-2 bg-[#fffef9]/90 border-[3px] border-[#4a3525] rounded-full px-4 py-1.5 shadow-[3px_3px_0_rgba(74,53,37,0.18)] self-start">
+                    <span id="current-cat-icon" class="text-lg">🌈</span>
+                    <span id="current-cat-label" class="font-bold text-base md:text-lg text-[#4a3525]">全部遊戲</span>
+                    <span id="result-count-badge" class="text-xs font-bold bg-[#ffe066] text-[#4a3525] border-2 border-[#4a3525] rounded-full px-2 py-0.5">0 個</span>
+                </div>
+
+                <div class="crayon-search flex items-center px-3.5 py-2 w-full sm:w-72">
+                    <span class="mr-2 text-lg select-none">🔍</span>
+                    <input
+                        id="search-input"
+                        type="text"
+                        placeholder="找找看想玩的遊戲..."
+                        class="w-full bg-transparent outline-none text-base font-medium text-[#4a3525] placeholder-[#a68f78]"
+                    />
+                    <button
+                        id="clear-search"
+                        type="button"
+                        class="hidden ml-1.5 w-6 h-6 rounded-full bg-[#ffe3e3] text-[#c92a2a] font-bold text-xs flex items-center justify-center hover:bg-[#ffc9c9]"
+                        aria-label="清除搜尋"
+                    >✕</button>
+                </div>
             </div>
 
-            <div id="game-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+            <!-- 載入中提示 -->
+            <div id="loading" class="text-center py-14 hidden">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#ffe066] border-[3.5px] border-[#4a3525] animate-bounce mb-3 text-2xl">
+                    🖍️
+                </div>
+                <p class="text-[#4a3525] font-bold text-xl">正在拿出彩色蠟筆畫圖中...</p>
+            </div>
+
+            <!-- 遊戲卡片網格 (4x4) -->
+            <div id="game-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
                 <!-- 卡片將由 JS 自動生成 -->
             </div>
 
-            <div id="pagination" class="mt-10 flex justify-center items-center space-x-4">
-                <!-- 分頁按鈕 -->
+            <!-- 分頁按鈕 -->
+            <div id="pagination" class="mt-10 flex justify-center items-center gap-3 flex-wrap">
+                <!-- 分頁按鈕將由 JS 自動生成 -->
             </div>
         </main>
     </div>
 
     <script src="./games.js"></script>
     <script>
-        // --- 頭部追蹤滑鼠邏輯 (加入 3D 視差效果) ---
+        // --- 遠端資源網址相容處理 ---
+        // 若部署在 happy690331.github.io/teacher/ 直接使用相對路徑；
+        // 若在本機或 Cloudflare Workers 預覽，自動補齊原站基底網址讓所有遊戲與縮圖正常載入。
+        const UPSTREAM_BASE = 'https://happy690331.github.io/teacher/';
+        const IS_UPSTREAM_HOST = window.location.hostname === 'happy690331.github.io';
+
+        function resolveAssetUrl(path) {
+            if (!path) return null;
+            if (/^https?:\/\//i.test(path) || path.startsWith('data:')) return path;
+            if (IS_UPSTREAM_HOST) return path;
+            const cleaned = path.replace(/^\.\//, '');
+            return UPSTREAM_BASE + cleaned;
+        }
+
+        // --- 手繪蠟筆塗鴉輕微互動擺動 ---
         document.addEventListener('mousemove', (e) => {
-            const mouseX = e.clientX;
-            const mouseY = e.clientY;
+            const normX = (e.clientX / window.innerWidth - 0.5) * 2;
+            const normY = (e.clientY / window.innerHeight - 0.5) * 2;
 
-            const characters = [
-                { head: 'steve-head', face: 'steve-face' },
-                { head: 'creeper-head', face: 'creeper-face' },
-                { head: 'enderman-head', face: 'enderman-face' },
-                { head: 'zombie-head', face: 'zombie-face' },
-                { head: 'pig-head', face: 'pig-face' }
+            const doodles = [
+                { id: 'doodle-house', tx: 3, ty: 2, rot: 2 },
+                { id: 'doodle-crayons', tx: 5, ty: 3, rot: 4 },
+                { id: 'doodle-star', tx: 7, ty: 5, rot: 8 },
+                { id: 'doodle-balloon', tx: -6, ty: 4, rot: -5 },
+                { id: 'doodle-plane', tx: -8, ty: -4, rot: 6 }
             ];
-            
-            characters.forEach(char => {
-                const head = document.getElementById(char.head);
-                const face = document.getElementById(char.face);
-                if (!head) return;
 
-                const rect = head.getBoundingClientRect();
-                const headCenterX = rect.left + rect.width / 2;
-                const headCenterY = rect.top + rect.height / 2;
-
-                const dx = mouseX - headCenterX;
-                const dy = mouseY - headCenterY;
-
-                const normX = Math.max(-1, Math.min(1, dx / (window.innerWidth / 2)));
-                const normY = Math.max(-1, Math.min(1, dy / (window.innerHeight / 2)));
-
-                const headRot = normX * 25; 
-                const headTx = normX * 1;   
-                const headTy = normY * 1;   
-
-                const faceTx = normX * 2;
-                const faceTy = normY * 1.5;
-
-                head.style.transform = `translate(${headTx}px, ${headTy}px) rotate(${headRot}deg)`;
-                
-                if (face) {
-                    face.style.transform = `translate(${faceTx}px, ${faceTy}px)`;
-                }
+            doodles.forEach(item => {
+                const el = document.getElementById(item.id);
+                if (!el) return;
+                el.style.transform = `translate(${(normX * item.tx).toFixed(1)}px, ${(normY * item.ty).toFixed(1)}px) rotate(${(normX * item.rot).toFixed(1)}deg)`;
             });
         });
 
         // --- 核心設定 ---
-        const itemsPerPage = 16; 
-        
-        let allFiles = [];      
-        let filteredFiles = []; 
-        let currentPage = 1;
-        let currentCategory = '全部'; 
+        const itemsPerPage = 16;
 
-        // --- 分類與關鍵字設定 ---
+        let allFiles = [];
+        let filteredFiles = [];
+        let currentPage = 1;
+        let currentCategory = '全部';
+        let searchQuery = '';
+
+        // --- 分類、關鍵字與專屬蠟筆色票 ---
         const categoryConfig = {
-            '全部': [],
-            '國語': ['國語', '注音符號', '聽聲音找語詞', '康軒六下語詞', '康軒三上'],
-            '數學': ['數學'],
-            '學習策略': ['策略', '學習', '記憶', '筆記', '專注', '心智圖', '複習', '看板'],
-            '考試報讀': ['考試', 'exam', '新版語音報讀系統', '北新國小語音報讀'],
-            '學生輔導': ['輔導'],
-            '程式': ['程式', '編程', '代碼', 'coding', 'scratch', 'python', '迴圈', '產生器'],
-            '其他': []
+            '全部': { keywords: [], icon: '🌈', activeBg: '#ffe066', hoverBg: '#fff3bf', badgeBg: '#ff922b' },
+            '國語': { keywords: ['國語', '注音符號', '聽聲音找語詞', '康軒六下語詞', '康軒三上'], icon: '📖', activeBg: '#ffc2d1', hoverBg: '#ffe5ec', badgeBg: '#f06595' },
+            '數學': { keywords: ['數學'], icon: '🔢', activeBg: '#a5d8ff', hoverBg: '#e7f5ff', badgeBg: '#339af0' },
+            '學習策略': { keywords: ['策略', '學習', '記憶', '筆記', '專注', '心智圖', '複習', '看板'], icon: '💡', activeBg: '#b2f2bb', hoverBg: '#ebfbee', badgeBg: '#40c057' },
+            '考試報讀': { keywords: ['考試', 'exam', '新版語音報讀系統', '北新國小語音報讀'], icon: '🔊', activeBg: '#ffd8a8', hoverBg: '#fff4e6', badgeBg: '#fd7e14' },
+            '學生輔導': { keywords: ['輔導'], icon: '💛', activeBg: '#e5dbff', hoverBg: '#f3f0ff', badgeBg: '#9775fa' },
+            '程式': { keywords: ['程式', '編程', '代碼', 'coding', 'scratch', 'python', '迴圈', '產生器'], icon: '🤖', activeBg: '#96f2d7', hoverBg: '#e6fcf5', badgeBg: '#20c997' },
+            '其他': { keywords: [], icon: '🎒', activeBg: '#ffe8cc', hoverBg: '#fff4e6', badgeBg: '#e8590c' }
         };
         const categoryList = Object.keys(categoryConfig);
 
+        // 卡片蠟筆彩虹色票
+        const cardPalettes = [
+            { shadow: '#ff9ebb', tape: '#ff8fa3', frame: '#fff0f3', tilt: '-1.2deg' },
+            { shadow: '#ffd166', tape: '#ffc300', frame: '#fff9db', tilt: '1.1deg' },
+            { shadow: '#80ed99', tape: '#69db7c', frame: '#ebfbee', tilt: '-0.9deg' },
+            { shadow: '#74c0fc', tape: '#4dabf7', frame: '#e7f5ff', tilt: '1.3deg' },
+            { shadow: '#d0bfff', tape: '#b197fc', frame: '#f3f0ff', tilt: '-1.1deg' },
+            { shadow: '#ffb36b', tape: '#ffa94d', frame: '#fff4e6', tilt: '0.9deg' }
+        ];
+
         // --- 初始化執行 ---
         document.addEventListener('DOMContentLoaded', () => {
+            const searchInput = document.getElementById('search-input');
+            const clearBtn = document.getElementById('clear-search');
+
+            searchInput.addEventListener('input', (e) => {
+                searchQuery = e.target.value.trim().toLowerCase();
+                clearBtn.classList.toggle('hidden', !searchQuery);
+                currentPage = 1;
+                filterAndRender();
+            });
+
+            clearBtn.addEventListener('click', () => {
+                searchInput.value = '';
+                searchQuery = '';
+                clearBtn.classList.add('hidden');
+                currentPage = 1;
+                filterAndRender();
+                searchInput.focus();
+            });
+
             renderCategories();
             fetchFileList();
         });
@@ -353,45 +584,55 @@
         // --- 自動分類判斷邏輯 ---
         function getCategoryForName(name) {
             const lowerName = name.toLowerCase();
-            for (let i = 1; i < categoryList.length - 1; i++) { 
+            for (let i = 1; i < categoryList.length - 1; i++) {
                 const cat = categoryList[i];
-                const keywords = categoryConfig[cat];
-                if (keywords.some(kw => lowerName.includes(kw))) {
+                const keywords = categoryConfig[cat].keywords;
+                if (keywords.some(kw => lowerName.includes(kw.toLowerCase()))) {
                     return cat;
                 }
             }
             return '其他';
         }
 
-        // --- 產生左欄分類選項 ---
+        // --- 產生左欄彩色蠟筆分類選項 ---
         function renderCategories() {
             const container = document.getElementById('category-list');
             container.innerHTML = '';
 
             categoryList.filter(cat => cat !== '全部').forEach(cat => {
+                const meta = categoryConfig[cat];
                 const li = document.createElement('li');
                 const btn = document.createElement('button');
+
+                btn.style.setProperty('--btn-active-bg', meta.activeBg);
+                btn.style.setProperty('--btn-hover-bg', meta.hoverBg);
+
+                const leftWrap = document.createElement('span');
+                leftWrap.className = 'flex items-center gap-2.5';
+                const iconSpan = document.createElement('span');
+                iconSpan.className = 'text-xl';
+                iconSpan.textContent = meta.icon;
                 const label = document.createElement('span');
-                label.textContent = cat;
+                label.textContent = cat === '全部' ? '全部遊戲' : cat;
+                leftWrap.append(iconSpan, label);
+
                 const count = document.createElement('span');
                 count.textContent = getCategoryCount(cat);
-                count.className = 'inline-flex min-w-8 h-8 items-center justify-center rounded-full bg-gray-700 px-2 text-base font-bold text-white';
-                btn.append(label, count);
+                count.className = 'inline-flex min-w-8 h-7 items-center justify-center rounded-full border-2 border-[#4a3525] px-2 text-sm font-black text-white shadow-[1px_2px_0_rgba(74,53,37,0.2)]';
+                count.style.backgroundColor = meta.badgeBg;
 
-                const baseClasses = "mc-btn w-full text-left px-4 py-3 text-xl font-medium focus:outline-none flex items-center justify-between gap-2";
-                if (currentCategory === cat) {
-                    btn.className = `${baseClasses} active`;
-                } else {
-                    btn.className = `${baseClasses}`;
-                }
+                btn.append(leftWrap, count);
+
+                const baseClasses = 'crayon-btn w-full text-left px-3.5 py-2.5 text-lg font-bold focus:outline-none flex items-center justify-between gap-2';
+                btn.className = currentCategory === cat ? `${baseClasses} active` : baseClasses;
 
                 btn.onclick = () => {
                     currentCategory = cat;
-                    currentPage = 1; 
-                    renderCategories(); 
-                    filterAndRender();  
+                    currentPage = 1;
+                    renderCategories();
+                    filterAndRender();
                 };
-                
+
                 li.appendChild(btn);
                 container.appendChild(li);
             });
@@ -402,11 +643,11 @@
             return allFiles.filter(item => item.category === category).length;
         }
 
-        // --- 讀取隨網站部署的遊戲清單 ---
+        // --- 讀取遊戲清單 ---
         function fetchFileList() {
             const loading = document.getElementById('loading');
             const grid = document.getElementById('game-grid');
-            
+
             loading.classList.remove('hidden');
             grid.innerHTML = '';
 
@@ -414,30 +655,55 @@
                 if (!Array.isArray(window.GAME_CATALOG)) throw new Error('遊戲清單未載入');
                 allFiles = window.GAME_CATALOG.map(item => ({
                     ...item,
+                    resolvedUrl: resolveAssetUrl(item.url),
+                    resolvedImgUrl: resolveAssetUrl(item.imgUrl),
                     category: getCategoryForName(item.name)
                 }));
                 renderCategories();
                 filterAndRender();
             } catch (error) {
                 console.error('讀取遊戲清單失敗:', error);
-                grid.innerHTML = '<div class="col-span-full text-center text-red-300 py-8 mc-panel">遊戲清單載入失敗，請重新整理頁面。</div>';
+                grid.innerHTML = '<div class="col-span-full text-center text-[#c92a2a] font-bold py-10 crayon-panel">🖍️ 畫冊暫時沒打開成功，請重新整理頁面試試看喔！</div>';
             } finally {
                 loading.classList.add('hidden');
             }
         }
 
-        // --- 過濾當前分類並更新畫面 ---
+        // --- 過濾分類與搜尋關鍵字 ---
         function filterAndRender() {
-            if (currentCategory === '全部') {
-                filteredFiles = allFiles;
-            } else {
-                filteredFiles = allFiles.filter(item => item.category === currentCategory);
+            let list = currentCategory === '全部'
+                ? allFiles
+                : allFiles.filter(item => item.category === currentCategory);
+
+            if (searchQuery) {
+                list = list.filter(item => item.name.toLowerCase().includes(searchQuery));
             }
+
+            filteredFiles = list;
+
+            const meta = categoryConfig[currentCategory] || categoryConfig['全部'];
+            document.getElementById('current-cat-icon').textContent = meta.icon;
+            document.getElementById('current-cat-label').textContent = currentCategory === '全部' ? '全部遊戲' : currentCategory;
+            document.getElementById('result-count-badge').textContent = `${filteredFiles.length} 個`;
+
             renderGames();
             renderPagination();
         }
 
-        // --- 渲染右側 4x4 遊戲網格 ---
+        // --- 建立可愛手繪無預覽圖插畫 ---
+        function createFallbackSvg(bgColor) {
+            const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 130">
+                <rect width="180" height="130" fill="${bgColor}"/>
+                <circle cx="90" cy="54" r="24" fill="#ffe066" stroke="#4a3525" stroke-width="3"/>
+                <circle cx="82" cy="50" r="2.8" fill="#4a3525"/>
+                <circle cx="98" cy="50" r="2.8" fill="#4a3525"/>
+                <path d="M83 60 Q90 66 97 60" stroke="#4a3525" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+                <text x="90" y="102" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#6f533c">一起來玩遊戲吧！</text>
+            </svg>`;
+            return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+        }
+
+        // --- 渲染右側 4x4 蠟筆遊戲畫卡 ---
         function renderGames() {
             const grid = document.getElementById('game-grid');
             grid.innerHTML = '';
@@ -448,34 +714,47 @@
 
             if (pageItems.length === 0) {
                 grid.innerHTML = `
-                    <div class="col-span-full py-16 text-center mc-panel text-gray-800 flex flex-col items-center justify-center">
-                        <span class="text-4xl mb-4 text-gray-600">🕸️</span>
-                        <p class="text-xl">這裡空空的，就像沒有挖到鑽石的礦坑...</p>
+                    <div class="col-span-full py-16 px-6 text-center crayon-panel text-[#4a3525] flex flex-col items-center justify-center">
+                        <span class="text-5xl mb-3">🎨</span>
+                        <p class="text-xl font-bold">這頁畫紙還是空白的喔！</p>
+                        <p class="text-base text-[#7c6148] mt-1">換個分類或試試其他關鍵字找找看吧 ✨</p>
                     </div>`;
                 return;
             }
 
-            pageItems.forEach(item => {
+            pageItems.forEach((item, idx) => {
+                const palette = cardPalettes[(start + idx) % cardPalettes.length];
+                const catMeta = categoryConfig[item.category] || categoryConfig['其他'];
+                const tapeRotate = (idx % 2 === 0 ? -4 : 4) + ((idx % 3) - 1);
+
                 const a = document.createElement('a');
-                a.href = item.url;
-                a.target = "_blank";
-                a.rel = "noopener noreferrer";
-                a.className = "mc-card flex flex-col items-center justify-start h-auto p-4 group text-center cursor-pointer";
-                
-                const imgSrc = item.imgUrl;
-                const fallbackImg = "data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Crect width=%22100%22 height=%22100%22 fill=%22%234b7a2b%22/%3E%3Ctext x=%2250%22 y=%2250%22 font-family=%22sans-serif%22 font-size=%2214%22 text-anchor=%22middle%22 alignment-baseline=%22middle%22 fill=%22white%22%3E無預覽圖%3C/text%3E%3C/svg%3E";
+                a.href = item.resolvedUrl;
+                a.target = '_blank';
+                a.rel = 'noopener noreferrer';
+                a.className = 'crayon-card flex flex-col items-center justify-start h-auto p-3.5 pt-5 group text-center cursor-pointer';
+                a.style.setProperty('--card-shadow', palette.shadow);
+                a.style.setProperty('--card-tilt', palette.tilt);
+
+                const fallbackImg = createFallbackSvg(palette.frame);
+                const imgSrc = item.resolvedImgUrl || fallbackImg;
 
                 a.innerHTML = `
-                    <div class="w-full h-32 sm:h-40 mb-3 border-2 border-[#4b7a2b] bg-[#a4e86f] overflow-hidden relative shadow-inner flex-shrink-0">
-                        <img src="${imgSrc || fallbackImg}" onerror="this.onerror=null; this.src='${fallbackImg}';" class="w-full h-full object-cover" alt="${item.name}">
+                    <div class="washi-tape" style="background-color: ${palette.tape}; width: 64px; height: 18px; top: -10px; transform: translateX(-50%) rotate(${tapeRotate}deg);"></div>
+                    <div class="w-full h-32 sm:h-36 mb-3 rounded-2xl border-[3px] border-[#4a3525] overflow-hidden relative flex-shrink-0" style="background-color: ${palette.frame};">
+                        <img src="${imgSrc}" onerror="this.onerror=null; this.src='${fallbackImg}';" class="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" alt="${item.name}">
+                        <span class="absolute bottom-1.5 right-1.5 text-xs font-bold px-2 py-0.5 rounded-full border-2 border-[#4a3525] bg-[#fffef9]/95 text-[#4a3525] shadow-sm">
+                            ${catMeta.icon} ${item.category}
+                        </span>
                     </div>
-                    <span class="text-2xl font-bold text-[#222] w-full line-clamp-2 leading-tight group-hover:text-white group-hover:mc-text-shadow">${item.name}</span>
+                    <span class="text-lg md:text-xl font-black text-[#4a3525] w-full line-clamp-2 leading-snug group-hover:text-[#d9480f] transition-colors px-1">
+                        ${item.name}
+                    </span>
                 `;
                 grid.appendChild(a);
             });
         }
 
-        // --- 渲染分頁按鈕 ---
+        // --- 渲染手繪分頁按鈕 ---
         function renderPagination() {
             const totalPages = Math.ceil(filteredFiles.length / itemsPerPage);
             const paginationContainer = document.getElementById('pagination');
@@ -484,35 +763,37 @@
             if (totalPages <= 1) return;
 
             const prevBtn = document.createElement('button');
-            prevBtn.textContent = '◄ 上一頁';
+            prevBtn.innerHTML = '🖍️ 上一頁';
             prevBtn.disabled = currentPage === 1;
-            prevBtn.className = `mc-btn px-4 py-2 font-medium text-lg`;
-            prevBtn.onclick = () => { 
-                if (currentPage > 1) { 
-                    currentPage--; 
-                    renderGames(); 
+            prevBtn.className = 'crayon-btn px-5 py-2.5 font-bold text-lg';
+            prevBtn.style.setProperty('--btn-hover-bg', '#ffe5ec');
+            prevBtn.onclick = () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderGames();
                     renderPagination();
                     window.scrollTo({ top: 0, behavior: 'smooth' });
-                } 
+                }
             };
             paginationContainer.appendChild(prevBtn);
 
             const info = document.createElement('span');
-            info.className = 'px-4 py-2 text-white font-medium text-xl mc-text-shadow';
-            info.textContent = `${currentPage} / ${totalPages}`;
+            info.className = 'px-5 py-2 rounded-full bg-[#ffe066] border-[3px] border-[#4a3525] text-[#4a3525] font-black text-lg shadow-[3px_3px_0_rgba(74,53,37,0.22)]';
+            info.textContent = `⭐ 第 ${currentPage} / ${totalPages} 頁`;
             paginationContainer.appendChild(info);
 
             const nextBtn = document.createElement('button');
-            nextBtn.textContent = '下一頁 ►';
+            nextBtn.innerHTML = '下一頁 🖍️';
             nextBtn.disabled = currentPage === totalPages;
-            nextBtn.className = `mc-btn px-4 py-2 font-medium text-lg`;
-            nextBtn.onclick = () => { 
-                if (currentPage < totalPages) { 
-                    currentPage++; 
-                    renderGames(); 
-                    renderPagination(); 
+            nextBtn.className = 'crayon-btn px-5 py-2.5 font-bold text-lg';
+            nextBtn.style.setProperty('--btn-hover-bg', '#e7f5ff');
+            nextBtn.onclick = () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderGames();
+                    renderPagination();
                     window.scrollTo({ top: 0, behavior: 'smooth' });
-                } 
+                }
             };
             paginationContainer.appendChild(nextBtn);
         }
