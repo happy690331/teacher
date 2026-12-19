@@ -12,7 +12,8 @@
     min-height:100vh;font-family:'Nunito',system-ui,sans-serif;overflow:hidden;
   }
   #wrapper{
-    position:relative;width:390px;height:700px;border-radius:20px;overflow:hidden;
+    position:relative;width:390px;max-width:100vw;height:700px;max-height:100vh;
+    aspect-ratio:390 / 700;border-radius:20px;overflow:hidden;
     box-shadow:0 0 0 1px rgba(124,58,237,0.3),0 20px 80px rgba(0,0,0,0.8),0 0 80px rgba(124,58,237,0.15);
   }
   /* Page 1 */
@@ -75,10 +76,10 @@
   #startBtn:not(:disabled){cursor:pointer;opacity:1;animation:pulse-btn 2s ease-in-out infinite;}
   #startBtn:not(:disabled):hover{transform:translateY(-1px);}
   @keyframes pulse-btn{0%,100%{box-shadow:0 4px 16px rgba(124,58,237,0.3);}50%{box-shadow:0 4px 26px rgba(236,72,153,0.5);}}
-  .start-hint{color:#1e293b;font-size:10px;margin-top:7px;text-align:center;}
+  .start-hint{color:#475569;font-size:10px;margin-top:7px;text-align:center;}
   /* Page 2 */
   #p2{position:absolute;inset:0;display:none;}
-  #gc{display:block;border-radius:20px;}
+  #gc{display:block;width:100%;height:100%;border-radius:20px;touch-action:none;cursor:crosshair;}
   #topbar{
     position:absolute;top:0;left:0;right:0;height:58px;
     display:flex;align-items:center;justify-content:space-between;
@@ -95,12 +96,12 @@
     background:rgba(8,5,25,0.75);border:1.5px solid rgba(255,255,255,0.1);
     border-radius:11px;padding:5px 16px;text-align:center;backdrop-filter:blur(8px);
   }
-  .tb-score-label{color:rgba(255,255,255,0.3);font-size:9px;letter-spacing:2px;}
+  .tb-score-label{color:rgba(255,255,255,0.35);font-size:9px;letter-spacing:2px;}
   #scdisp{color:#fbbf24;font-size:20px;font-weight:800;line-height:1.2;}
   .overlay{
     position:absolute;inset:0;background:rgba(4,3,16,0.94);border-radius:20px;
     display:none;flex-direction:column;align-items:center;justify-content:center;
-    padding:28px 22px;gap:14px;backdrop-filter:blur(6px);
+    padding:28px 22px;gap:14px;backdrop-filter:blur(6px);z-index:10;
   }
   .overlay.show{display:flex;}
   .q-badge{
@@ -134,7 +135,7 @@
   .btn-ghost{
     padding:10px 0;width:210px;border-radius:13px;
     border:2px solid rgba(255,255,255,0.1);background:transparent;
-    color:#4b5563;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:'Nunito',sans-serif;
+    color:#64748b;font-size:13px;font-weight:600;cursor:pointer;transition:all 0.2s;font-family:'Nunito',sans-serif;
   }
   .btn-ghost:hover{color:#94a3b8;}
   #pnext{display:none;}
@@ -193,7 +194,7 @@
   <div id="p2">
     <canvas id="gc" width="390" height="700"></canvas>
     <div id="topbar">
-      <button class="tb-btn" onclick="doH()">
+      <button class="tb-btn" onclick="doH()" aria-label="返回選單">
         <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
           <path d="M11 14L6 9l5-5" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
         </svg>
@@ -202,7 +203,7 @@
         <div class="tb-score-label">分數</div>
         <div id="scdisp">0</div>
       </div>
-      <button class="tb-btn" onclick="togglePause()">
+      <button class="tb-btn" onclick="togglePause()" aria-label="暫停或繼續">
         <svg id="pauseIcon" width="18" height="18" viewBox="0 0 18 18" fill="none">
           <rect x="3.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/>
           <rect x="10.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/>
@@ -212,7 +213,7 @@
     <div id="pauseOverlay" class="overlay">
       <div style="font-size:50px;">⏸</div>
       <div style="color:#fff;font-size:24px;font-weight:800;letter-spacing:3px;">已暫停</div>
-      <div id="pauseStat" style="color:#4b5563;font-size:12px;"></div>
+      <div id="pauseStat" style="color:#94a3b8;font-size:12px;"></div>
       <button class="btn-primary" onclick="togglePause()" style="margin-top:6px;">繼續遊戲 ▶</button>
       <button class="btn-secondary" onclick="doRestart()">重新開始 🔄</button>
       <button class="btn-ghost" onclick="doH()">返回選單 ←</button>
@@ -223,6 +224,15 @@
       <div id="popts"></div>
       <div id="pres"></div>
       <button id="pnext" class="btn-primary" onclick="closePop()">繼續遊戲 →</button>
+    </div>
+    <div id="overOverlay" class="overlay">
+      <div style="font-size:52px;">🎯</div>
+      <div style="color:#fff;font-size:26px;font-weight:900;">遊戲結束！</div>
+      <div style="color:#94a3b8;font-size:13px;">最終得分</div>
+      <div id="overScore" style="color:#fbbf24;font-size:56px;font-weight:900;line-height:1;">0</div>
+      <div id="overStat" style="color:#a78bfa;font-size:12px;font-weight:700;">共答題 0 題 🧮</div>
+      <button class="btn-primary" onclick="doRestart()" style="margin-top:6px;">再玩一次 🔄</button>
+      <button class="btn-ghost" onclick="doH()">返回選單</button>
     </div>
   </div>
 </div>
@@ -239,9 +249,9 @@ function togT(el) {
   var t = el.dataset.t, ck = document.getElementById('ck_'+t);
   if (selTypes.has(t)) { selTypes.delete(t); el.classList.remove('sel'); ck.textContent = ''; }
   else                 { selTypes.add(t);    el.classList.add('sel');    ck.textContent = '✓'; }
-  var sc = document.getElementById('selCount');
-  if (selTypes.size > 0) { sc.style.display=''; sc.textContent='已選 '+selTypes.size+' 項'; }
-  else sc.style.display = 'none';
+  var scEl = document.getElementById('selCount');
+  if (selTypes.size > 0) { scEl.style.display=''; scEl.textContent='已選 '+selTypes.size+' 項'; }
+  else scEl.style.display = 'none';
   var b = document.getElementById('startBtn');
   if (selTypes.size > 0) { b.disabled=false; b.textContent='開始遊戲 ▶'; }
   else { b.disabled=true; b.textContent='請先選擇題型'; }
@@ -260,12 +270,21 @@ function goGame() {
   initG(Array.from(selTypes), gD);
 }
 
-// ── 遊戲常數 ──────────────────────────────────────────────
-var W=390, H=700, R=19;
-var ROW_H = Math.round(R * Math.sqrt(3));  // 列高 ≈ 32.9
-var COLS = 9;           // 偶數列格子數
-var SX=195, SY=625, SPD=700;
-var TOP_Y = 68;         // 第 0 列泡泡圓心 Y
+// ── 遊戲常數與精準六角幾何 ────────────────────────────────
+var W = 390, H = 700, R = 19;
+var COLS = 10;                           // 滿列 10 顆 (10 * 38 = 380px)，左右對稱留白 5px
+var GRID_LEFT = (W - COLS * 2 * R) / 2;  // 5px
+var WALL_L = GRID_LEFT;                  // 5px
+var WALL_R = W - GRID_LEFT;              // 385px
+var MIN_X = WALL_L + R;                  // 24px（第 0 欄圓心）
+var MAX_X = WALL_R - R;                  // 366px（第 9 欄圓心）
+var ROW_H = R * Math.sqrt(3);            // 精確六角列高 ≈ 32.909px
+var CEIL_Y = 62;                         // 頂部邊界線（剛好在頂部工具列 58px 下方）
+var TOP_Y = CEIL_Y + R;                  // 81px（第 0 列泡泡圓心 Y）
+var SX = W / 2, SY = 625, SPD = 760;
+var COLLIDE_DIST = R * 1.82;             // 略小於 2R，讓泡泡可順著物理軌跡穿過單顆寬度縫隙
+var STEP_PX = 2.5;                       // 物理與瞄準線共用的微小步進長度
+var DANGER_Y = SY - 52;                  // 警戒線 Y
 
 // 顏色
 var CL=['#EF4444','#F97316','#EAB308','#22C55E','#3B82F6','#A855F7'];
@@ -274,563 +293,906 @@ var DL=['#7F1D1D','#7C2D12','#713F12','#14532D','#1E3A8A','#581C87'];
 
 // 狀態
 var cv, cx;
-var grid = [];   // grid[r][c] = 顏色索引(-1=空)
-var fb = null;   // 飛行泡泡 {x,y,vx,vy,c}
-var cC=0, nC=1;  // 當前/下一顆顏色
-var ang = -Math.PI/2;
-var sc=0, qCt=0;
+var grid = [];            // grid[r][c] = 顏色索引 (-1 = 空)
+var rowParity = 0;        // 0 或 1：控制偶/奇列交錯，頂部新增列時翻轉避免既有泡泡水平跳動
+var fb = null;            // 飛行泡泡 {x,y,vx,vy,c}
+var cC = 0, nC = 1;       // 當前 / 下一顆顏色
+var ang = -Math.PI / 2;
+var sc = 0, qCt = 0;
 var mTypes, mD;
-var isA=false, gOn=false, isPaused=false;
-var pEl=[], particles=[], raf=null, lTs=0, cQ=null, shotN=0, autoNextTimer=null;
+var isA = false, gOn = false, isPaused = false;
+var pEl = [], particles = [], fallingBubbles = [];
+var raf = null, lTs = 0, cQ = null, shotN = 0, autoNextTimer = null;
+var pendingFloatCount = 0;
 
-// ── 格子工具 ──────────────────────────────────────────────
-// 每列格子數：偶數列 COLS，奇數列 COLS-1
-function colsInRow(r) { return r % 2 === 0 ? COLS : COLS-1; }
+// ── 六角格子工具 ──────────────────────────────────────────
+function isOddRow(r) { return ((r + rowParity) & 1) === 1; }
+function colsInRow(r) { return isOddRow(r) ? (COLS - 1) : COLS; }
 
-// 格子中心像素座標
-// 偶數列：x = R + c*(2R)
-// 奇數列：x = 2R + c*(2R)  (整體右移一個 R)
 function cellXY(r, c) {
-  var x = (r % 2 === 0) ? R + c*2*R : 2*R + c*2*R;
+  var x = isOddRow(r)
+    ? (GRID_LEFT + 2 * R + c * 2 * R)
+    : (GRID_LEFT + R + c * 2 * R);
   var y = TOP_Y + r * ROW_H;
-  return { x:x, y:y };
+  return { x: x, y: y };
 }
 
-// 確保格子陣列長度
 function ensureRows(maxR) {
   while (grid.length <= maxR) {
     var nr = grid.length;
     var row = [];
-    for (var i=0; i<colsInRow(nr); i++) row.push(-1);
+    for (var i = 0; i < colsInRow(nr); i++) row.push(-1);
     grid.push(row);
   }
 }
 
-// 六角鄰居
+function trimEmptyBottomRows() {
+  while (grid.length > 0) {
+    var last = grid[grid.length - 1];
+    var hasAny = false;
+    for (var c = 0; c < last.length; c++) {
+      if (last[c] !== -1) { hasAny = true; break; }
+    }
+    if (hasAny) break;
+    grid.pop();
+  }
+}
+
 function neighbors(r, c) {
-  // 偶數列鄰居偏移
-  var even = [[-1,-1],[-1,0],[0,-1],[0,1],[1,-1],[1,0]];
-  // 奇數列鄰居偏移
-  var odd  = [[-1, 0],[-1,1],[0,-1],[0,1],[1, 0],[1,1]];
-  var offs = (r % 2 === 0) ? even : odd;
+  var offs = isOddRow(r)
+    ? [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]]
+    : [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]];
   var res = [];
-  for (var i=0; i<offs.length; i++) {
+  for (var i = 0; i < offs.length; i++) {
     var nr = r + offs[i][0], nc = c + offs[i][1];
-    // 包含尚未建立的新列，避免邊緣碰撞時跳到遠處備援落點。
-    if (nr >= 0 && nc >= 0 && nc < colsInRow(nr))
+    if (nr >= 0 && nc >= 0 && nc < colsInRow(nr)) {
       res.push([nr, nc]);
+    }
   }
   return res;
 }
 
-// 初始格子（8 列隨機）
+function isCellOccupied(r, c) {
+  return r >= 0 && r < grid.length && c >= 0 && c < grid[r].length && grid[r][c] !== -1;
+}
+
+function hasOccupiedNeighbor(r, c) {
+  var nb = neighbors(r, c);
+  for (var i = 0; i < nb.length; i++) {
+    if (isCellOccupied(nb[i][0], nb[i][1])) return true;
+  }
+  return false;
+}
+
 function initGrid() {
   grid = [];
-  for (var r=0; r<8; r++) {
+  rowParity = 0;
+  for (var r = 0; r < 7; r++) {
     var row = [];
-    for (var c=0; c<colsInRow(r); c++) row.push(Math.floor(Math.random()*CL.length));
+    for (var c = 0; c < colsInRow(r); c++) {
+      row.push(Math.floor(Math.random() * CL.length));
+    }
     grid.push(row);
   }
 }
 
-// ── 落點計算（關鍵修正）────────────────────────────────────
-// 傳入撞擊時的飛行泡泡位置 (bx,by)，以及被撞到的格子 [hr,hc]（-1,-1 代表撞頂）
-// 返回應該放置的 [row, col]
-function findLandCell(bx, by, hr, hc) {
-  var candidates = [];
-
-  if (hr === -1) {
-    // 撞頂：在 row=0 找最近空格
-    ensureRows(0);
-    for (var c=0; c<colsInRow(0); c++) {
-      if (grid[0][c] === -1) {
-        var p = cellXY(0, c);
-        candidates.push({ r:0, c:c, d:Math.hypot(bx-p.x, by-p.y) });
-      }
+function activeColors() {
+  var set = {}, list = [];
+  for (var r = 0; r < grid.length; r++) {
+    for (var c = 0; c < grid[r].length; c++) {
+      var v = grid[r][c];
+      if (v !== -1 && !set[v]) { set[v] = 1; list.push(v); }
     }
-    // 若 row0 全滿，找最近空格（任何列）
-    if (!candidates.length) {
-      for (var r2=0; r2<Math.min(grid.length,3); r2++) {
-        for (var c2=0; c2<colsInRow(r2); c2++) {
-          if (grid[r2][c2]===-1) {
-            var p2=cellXY(r2,c2);
-            candidates.push({r:r2,c:c2,d:Math.hypot(bx-p2.x,by-p2.y)});
+  }
+  return list;
+}
+
+function pickBubbleColor() {
+  var act = activeColors();
+  if (act.length > 0) return act[Math.floor(Math.random() * act.length)];
+  return Math.floor(Math.random() * CL.length);
+}
+
+// ── 連續物理步進（飛行泡泡與瞄準線完全共用）────────────────
+// 傳入起點 (x,y)、單位方向 (dx,dy)、步長 stepLen
+// 回傳 { hit, hitType, x, y, dx, dy, hr, hc, bounced }
+function stepBall(x, y, dx, dy, stepLen) {
+  var nx = x + dx * stepLen;
+  var ny = y + dy * stepLen;
+  var ndx = dx, ndy = dy;
+  var bounced = false;
+
+  // 精確牆壁反彈（保留反彈後的剩餘位移，不吃掉距離）
+  if (nx < MIN_X) {
+    nx = MIN_X + (MIN_X - nx);
+    ndx = Math.abs(ndx);
+    bounced = true;
+  } else if (nx > MAX_X) {
+    nx = MAX_X - (nx - MAX_X);
+    ndx = -Math.abs(ndx);
+    bounced = true;
+  }
+
+  // 先檢查與現有泡泡的連續圓形碰撞（取最早撞擊時間 t ∈ [0, 1]）
+  var segX = nx - x, segY = ny - y;
+  var a = segX * segX + segY * segY;
+  var bestT = 2, bestR = -1, bestC = -1;
+
+  for (var r = 0; r < grid.length; r++) {
+    var row = grid[r];
+    if (!row) continue;
+    var rowY = TOP_Y + r * ROW_H;
+    if (Math.abs(rowY - y) > COLLIDE_DIST + stepLen + 2) continue;
+
+    for (var c = 0; c < row.length; c++) {
+      if (row[c] === -1) continue;
+      var pos = cellXY(r, c);
+      if (Math.abs(pos.x - x) > COLLIDE_DIST + stepLen + 2) continue;
+
+      var fx = x - pos.x, fy = y - pos.y;
+      var cVal = fx * fx + fy * fy - COLLIDE_DIST * COLLIDE_DIST;
+      if (cVal <= 0) {
+        bestT = 0; bestR = r; bestC = c;
+        break;
+      }
+      if (a > 1e-9) {
+        var b = 2 * (fx * segX + fy * segY);
+        var disc = b * b - 4 * a * cVal;
+        if (disc >= 0) {
+          var t = (-b - Math.sqrt(disc)) / (2 * a);
+          if (t >= 0 && t <= 1 && t < bestT) {
+            bestT = t; bestR = r; bestC = c;
           }
         }
       }
     }
-  } else {
-    // 撞到泡泡 [hr,hc]：從它的空鄰居中找最近
-    var nb = neighbors(hr, hc);
-    for (var i=0; i<nb.length; i++) {
-      var nr=nb[i][0], nc=nb[i][1];
-      ensureRows(nr);
-      if (grid[nr][nc] === -1) {
-        var p3 = cellXY(nr, nc);
-        candidates.push({ r:nr, c:nc, d:Math.hypot(bx-p3.x, by-p3.y) });
-      }
+    if (bestT === 0) break;
+  }
+
+  // 檢查頂部撞擊時間 tCeil（若同時撞頂與撞泡泡，取較早發生者）
+  var tCeil = 2;
+  if (ny <= TOP_Y) {
+    tCeil = (ny === y) ? 0 : Math.max(0, Math.min(1, (TOP_Y - y) / (ny - y)));
+  }
+
+  if (bestT <= 1 && bestT <= tCeil) {
+    return {
+      hit: true,
+      hitType: 'bubble',
+      x: x + segX * bestT,
+      y: y + segY * bestT,
+      dx: ndx,
+      dy: ndy,
+      hr: bestR,
+      hc: bestC,
+      bounced: bounced
+    };
+  }
+
+  if (tCeil <= 1) {
+    return {
+      hit: true,
+      hitType: 'ceiling',
+      x: Math.max(MIN_X, Math.min(MAX_X, x + segX * tCeil)),
+      y: TOP_Y,
+      dx: ndx,
+      dy: ndy,
+      hr: -1,
+      hc: -1,
+      bounced: bounced
+    };
+  }
+
+  return {
+    hit: false,
+    x: nx,
+    y: ny,
+    dx: ndx,
+    dy: ndy,
+    bounced: bounced
+  };
+}
+
+// ── 精準落點計算（不修改 grid，可供預覽與實際落地共用）────
+function findLandCell(bx, by, hr, hc) {
+  var candidates = [];
+  var seen = {};
+
+  function tryAdd(r, c) {
+    if (r < 0 || c < 0 || c >= colsInRow(r)) return;
+    var key = r + ',' + c;
+    if (seen[key]) return;
+    seen[key] = 1;
+    if (isCellOccupied(r, c)) return;
+    var p = cellXY(r, c);
+    candidates.push({ r: r, c: c, d: Math.hypot(bx - p.x, by - p.y) });
+  }
+
+  if (hr === -1) {
+    // 撞到天花板：優先放第 0 列最近空格
+    for (var c0 = 0; c0 < colsInRow(0); c0++) {
+      tryAdd(0, c0);
     }
-    // 若直接鄰居全滿，繼續找鄰居的鄰居
-    if (!candidates.length) {
-      var visited = {};
-      visited[hr+','+hc] = 1;
-      var queue = nb.slice();
-      for (var qi=0; qi<queue.length && !candidates.length; qi++) {
-        var qr=queue[qi][0], qc=queue[qi][1], qk=qr+','+qc;
-        if (visited[qk]) continue; visited[qk]=1;
-        ensureRows(qr);
-        if (grid[qr][qc]===-1) {
-          var p4=cellXY(qr,qc);
-          candidates.push({r:qr,c:qc,d:Math.hypot(bx-p4.x,by-p4.y)});
-        } else {
-          var nb2=neighbors(qr,qc);
-          for (var j=0; j<nb2.length; j++) {
-            if (!visited[nb2[j][0]+','+nb2[j][1]]) queue.push(nb2[j]);
+  } else {
+    // 撞到泡泡 [hr, hc]：優先檢查被撞泡泡的空鄰居
+    var nb = neighbors(hr, hc);
+    for (var i = 0; i < nb.length; i++) {
+      tryAdd(nb[i][0], nb[i][1]);
+    }
+    // 同時納入撞擊點附近、且與現有泡泡相連（或在第 0 列）的空位，避免雙球夾角誤判
+    var approxR = Math.max(0, Math.round((by - TOP_Y) / ROW_H));
+    for (var rr = Math.max(0, approxR - 1); rr <= approxR + 1; rr++) {
+      for (var cc = 0; cc < colsInRow(rr); cc++) {
+        if (isCellOccupied(rr, cc)) continue;
+        if (rr === 0 || hasOccupiedNeighbor(rr, cc)) {
+          var p = cellXY(rr, cc);
+          if (Math.hypot(bx - p.x, by - p.y) <= R * 2.2) {
+            tryAdd(rr, cc);
           }
         }
       }
     }
   }
 
+  // 若極端情況下附近全滿，向外逐層 BFS 找最近連通空格
   if (!candidates.length) {
-    // 最終備援：在飛行位置附近強制找空格
-    var baseR = Math.max(0, Math.round((by - TOP_Y) / ROW_H));
-    ensureRows(baseR+1);
-    for (var dr=-1; dr<=2; dr++) {
-      var tr = baseR+dr; if (tr<0) continue;
-      for (var tc=0; tc<colsInRow(tr); tc++) {
-        if (grid[tr][tc]===-1) {
-          var pp=cellXY(tr,tc);
-          candidates.push({r:tr,c:tc,d:Math.hypot(bx-pp.x,by-pp.y)});
+    var startR = hr >= 0 ? hr : 0;
+    var startC = hc >= 0 ? hc : Math.max(0, Math.min(colsInRow(0) - 1, Math.round((bx - (GRID_LEFT + R)) / (2 * R))));
+    var vis = {};
+    var queue = [[startR, startC]];
+    vis[startR + ',' + startC] = 1;
+    for (var qi = 0; qi < queue.length && candidates.length < 6; qi++) {
+      var qr = queue[qi][0], qc = queue[qi][1];
+      if (!isCellOccupied(qr, qc)) {
+        tryAdd(qr, qc);
+      } else {
+        var qnb = neighbors(qr, qc);
+        for (var j = 0; j < qnb.length; j++) {
+          var qk = qnb[j][0] + ',' + qnb[j][1];
+          if (!vis[qk]) { vis[qk] = 1; queue.push(qnb[j]); }
         }
       }
-      if (candidates.length) break;
     }
   }
 
   if (!candidates.length) return null;
-  candidates.sort(function(a,b){ return a.d-b.d; });
+  candidates.sort(function(a, b) { return a.d - b.d; });
   return [candidates[0].r, candidates[0].c];
 }
 
-// ── 射擊物理 ──────────────────────────────────────────────
+// ── 計算瞄準軌跡（與真實物理完全一致）─────────────────────
+function traceAim() {
+  var pts = [{ x: SX, y: SY }];
+  var x = SX, y = SY;
+  var dx = Math.cos(ang), dy = Math.sin(ang);
+  var landCell = null;
+  var maxSteps = 2000;
+
+  for (var i = 0; i < maxSteps; i++) {
+    var res = stepBall(x, y, dx, dy, STEP_PX);
+    if (res.bounced) {
+      // 記錄反彈點讓折線更銳利
+      var wallX = res.dx > 0 ? MIN_X : MAX_X;
+      pts.push({ x: wallX, y: (y + res.y) * 0.5 });
+    }
+    x = res.x; y = res.y; dx = res.dx; dy = res.dy;
+    if (res.hit) {
+      pts.push({ x: x, y: y });
+      landCell = findLandCell(x, y, res.hr, res.hc);
+      break;
+    }
+  }
+  if (!landCell) pts.push({ x: x, y: y });
+  return { pts: pts, landCell: landCell };
+}
+
+// ── 射擊與物理更新 ────────────────────────────────────────
 function shoot() {
-  if (fb || isA || isPaused) return;
-  fb = { x:SX, y:SY, vx:Math.cos(ang)*SPD, vy:Math.sin(ang)*SPD, c:cC };
+  if (fb || isA || isPaused || !gOn) return;
+  fb = {
+    x: SX,
+    y: SY,
+    dx: Math.cos(ang),
+    dy: Math.sin(ang),
+    c: cC
+  };
 }
 
 function upd(dt) {
-  // 更新粒子
-  for (var i=particles.length-1; i>=0; i--) {
-    var p=particles[i];
-    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=250*dt; p.l-=dt*1.8;
-    if (p.l<=0) particles.splice(i,1);
+  // 更新爆炸粒子
+  for (var i = particles.length - 1; i >= 0; i--) {
+    var p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.vy += 320 * dt;
+    p.l -= dt * 1.8;
+    if (p.l <= 0) particles.splice(i, 1);
   }
+
+  // 更新掉落的浮空泡泡
+  for (var j = fallingBubbles.length - 1; j >= 0; j--) {
+    var fl = fallingBubbles[j];
+    fl.x += fl.vx * dt;
+    fl.y += fl.vy * dt;
+    fl.vy += 900 * dt;
+    fl.al -= dt * 1.1;
+    if (fl.y > H + R * 2 || fl.al <= 0) fallingBubbles.splice(j, 1);
+  }
+
   if (!fb || isA || isPaused) return;
 
-  // 將高速泡泡拆成小步驟，避免反彈後一次跨過泡泡或縫隙而落到錯誤列。
-  var steps=Math.max(1,Math.ceil((SPD*dt)/(R*0.45))), stepDt=dt/steps;
-  for (var step=0; step<steps; step++) {
+  var totalDist = SPD * dt;
+  var steps = Math.max(1, Math.ceil(totalDist / STEP_PX));
+  var stepLen = totalDist / steps;
+
+  for (var s = 0; s < steps; s++) {
     if (!fb || isA || isPaused) return;
-    fb.x += fb.vx*stepDt; fb.y += fb.vy*stepDt;
+    var res = stepBall(fb.x, fb.y, fb.dx, fb.dy, stepLen);
+    fb.x = res.x;
+    fb.y = res.y;
+    fb.dx = res.dx;
+    fb.dy = res.dy;
 
-    // 左右牆反彈
-    if (fb.x-R < 0)  { fb.x=R;   fb.vx= Math.abs(fb.vx); }
-    if (fb.x+R > W)  { fb.x=W-R; fb.vx=-Math.abs(fb.vx); }
-
-    // 撞頂
-    if (fb.y - R <= TOP_Y) {
-      land(fb.x, TOP_Y+R, -1, -1);
+    if (res.hit) {
+      land(res.x, res.y, res.hr, res.hc);
       return;
     }
-
-    // 撞現有泡泡：同一小步若同時接近多顆，取真正最近的碰撞點。
-    var hit=null, hitD=Infinity;
-    for (var r=0; r<grid.length; r++) {
-      for (var c=0; c<colsInRow(r); c++) {
-        if (grid[r][c] === -1) continue;
-        var pos = cellXY(r,c);
-        var d=Math.hypot(fb.x-pos.x, fb.y-pos.y);
-        if (d < R*1.9 && d < hitD) {
-          hit={r:r,c:c}; hitD=d;
-        }
-      }
+    if (fb.y > H + R) {
+      fb = null;
+      adv();
+      return;
     }
-    if (hit) { land(fb.x, fb.y, hit.r, hit.c); return; }
-
-    // 超出畫面底部
-    if (fb.y > H) { fb=null; adv(); return; }
   }
 }
 
 function land(bx, by, hr, hc) {
-  var col = fb.c; fb = null;
+  var col = fb.c;
+  fb = null;
   var pos = findLandCell(bx, by, hr, hc);
   if (!pos) { adv(); return; }
 
-  var sr=pos[0], sc2=pos[1];
+  var sr = pos[0], sc2 = pos[1];
   ensureRows(sr);
   grid[sr][sc2] = col;
 
-  // 找同色連通
+  // 找同色連通（4 顆以上消除並出數學題）
   var matched = floodFill(sr, sc2, col);
   if (matched.length >= 4) {
-    // 先清除消除格
-    for (var i=0; i<matched.length; i++) grid[matched[i][0]][matched[i][1]] = -1;
-    // 找浮空泡泡並立即清除
-    var floating = findFloating();
-    for (var i=0; i<floating.length; i++) grid[floating[i][0]][floating[i][1]] = -1;
-    // 記錄要動畫的格（含浮空），還原格子以便淡出顯示
-    for (var i=0; i<matched.length; i++) grid[matched[i][0]][matched[i][1]] = col;
-    for (var i=0; i<floating.length; i++) {
-      var fv = grid[floating[i][0]][floating[i][1]];
-      // floating 已被清除，記下原色以動畫
-    }
     pEl = matched.slice();
-    // 粒子
-    for (var i=0; i<matched.length; i++) {
-      var p=cellXY(matched[i][0],matched[i][1]);
-      spawnParticles(p.x,p.y,col);
+    pendingFloatCount = 0;
+    for (var i = 0; i < matched.length; i++) {
+      var p = cellXY(matched[i][0], matched[i][1]);
+      spawnParticles(p.x, p.y, col);
     }
     isA = true;
-    setTimeout(showQ, 350);
+    setTimeout(showQ, 320);
   } else {
-    adv(); chkOver();
+    adv();
+    chkOver();
   }
 }
 
 function adv() {
-  cC = nC; nC = Math.floor(Math.random()*CL.length);
   shotN++;
   if (shotN % 10 === 0) addRow();
+  trimEmptyBottomRows();
+
+  // 若場上全部清空，給予額外加分並補充新泡泡
+  if (activeColors().length === 0) {
+    sc += 500;
+    initGrid();
+  }
+
+  cC = nC;
+  var act = activeColors();
+  if (act.length > 0 && act.indexOf(cC) === -1) cC = pickBubbleColor();
+  nC = pickBubbleColor();
 }
 
+// 正確地從「頂端」新增一排，翻轉 rowParity 讓所有既有泡泡垂直下移不水平跳動
 function addRow() {
+  rowParity = 1 - rowParity;
   var nr = [];
-  for (var c=0; c<colsInRow(grid.length); c++) nr.push(Math.floor(Math.random()*CL.length));
-  grid.push(nr);
+  for (var c = 0; c < colsInRow(0); c++) {
+    nr.push(Math.floor(Math.random() * CL.length));
+  }
+  grid.unshift(nr);
+  trimEmptyBottomRows();
 }
 
 // 同色連通 flood fill
 function floodFill(r, c, col) {
-  var vis={}, q=[[r,c]], res=[];
+  var vis = {}, q = [[r, c]], res = [];
   while (q.length) {
-    var cur=q.shift(), cr=cur[0], cc=cur[1], k=cr+','+cc;
-    if (vis[k]) continue; vis[k]=1;
-    if (cr<0||cr>=grid.length||cc<0||cc>=colsInRow(cr)) continue;
-    if (grid[cr][cc]!==col) continue;
-    res.push([cr,cc]);
-    var nb=neighbors(cr,cc);
-    for (var i=0;i<nb.length;i++) if (!vis[nb[i][0]+','+nb[i][1]]) q.push(nb[i]);
-  }
-  return res;
-}
-
-// 找未連接到頂排的浮空泡泡
-function findFloating() {
-  var conn={}, q=[];
-  for (var c=0; c<colsInRow(0); c++) {
-    if (grid[0] && grid[0][c]!==-1) { q.push([0,c]); conn['0,'+c]=1; }
-  }
-  while (q.length) {
-    var cur=q.shift(), nb=neighbors(cur[0],cur[1]);
-    for (var i=0;i<nb.length;i++) {
-      var nr=nb[i][0],nc=nb[i][1],k=nr+','+nc;
-      if (!conn[k]&&nr<grid.length&&nc<colsInRow(nr)&&grid[nr][nc]!==-1) { conn[k]=1; q.push([nr,nc]); }
+    var cur = q.shift(), cr = cur[0], cc = cur[1], k = cr + ',' + cc;
+    if (vis[k]) continue;
+    vis[k] = 1;
+    if (!isCellOccupied(cr, cc) || grid[cr][cc] !== col) continue;
+    res.push([cr, cc]);
+    var nb = neighbors(cr, cc);
+    for (var i = 0; i < nb.length; i++) {
+      if (!vis[nb[i][0] + ',' + nb[i][1]]) q.push(nb[i]);
     }
   }
-  var res=[];
-  for (var r=0;r<grid.length;r++)
-    for (var c=0;c<colsInRow(r);c++)
-      if (grid[r][c]!==-1&&!conn[r+','+c]) res.push([r,c]);
   return res;
 }
 
-function spawnParticles(x,y,ci) {
-  for (var i=0;i<12;i++) {
-    var a=Math.random()*Math.PI*2, s=60+Math.random()*180;
-    particles.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,c:CL[ci],r:2+Math.random()*3,l:0.7+Math.random()*0.3});
+// 找未連接到頂排 (row 0) 的浮空泡泡
+function findFloating() {
+  var conn = {}, q = [];
+  if (grid.length > 0) {
+    for (var c = 0; c < grid[0].length; c++) {
+      if (grid[0][c] !== -1) { q.push([0, c]); conn['0,' + c] = 1; }
+    }
+  }
+  while (q.length) {
+    var cur = q.shift(), nb = neighbors(cur[0], cur[1]);
+    for (var i = 0; i < nb.length; i++) {
+      var nr = nb[i][0], nc = nb[i][1], k = nr + ',' + nc;
+      if (!conn[k] && isCellOccupied(nr, nc)) {
+        conn[k] = 1;
+        q.push([nr, nc]);
+      }
+    }
+  }
+  var res = [];
+  for (var r = 0; r < grid.length; r++) {
+    for (var c2 = 0; c2 < grid[r].length; c2++) {
+      if (grid[r][c2] !== -1 && !conn[r + ',' + c2]) res.push([r, c2]);
+    }
+  }
+  return res;
+}
+
+function spawnParticles(x, y, ci) {
+  for (var i = 0; i < 12; i++) {
+    var a = Math.random() * Math.PI * 2, s = 60 + Math.random() * 180;
+    particles.push({
+      x: x, y: y,
+      vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+      c: CL[ci], r: 2 + Math.random() * 3, l: 0.7 + Math.random() * 0.3
+    });
   }
 }
 
 function chkOver() {
-  var danger = SY - 55;
-  for (var r=0;r<grid.length;r++)
-    for (var c=0;c<colsInRow(r);c++)
-      if (grid[r][c]!==-1 && cellXY(r,c).y > danger) { endG(); return; }
-}
-
-// ── 繪製 ──────────────────────────────────────────────────
-function drawBubble(x,y,r,ci,al) {
-  if (al===undefined) al=1;
-  cx.save(); cx.globalAlpha=al;
-  var g=cx.createRadialGradient(x-r*.34,y-r*.34,r*.05,x,y,r);
-  g.addColorStop(0,LL[ci]); g.addColorStop(.5,CL[ci]); g.addColorStop(1,DL[ci]);
-  cx.beginPath(); cx.arc(x,y,r-1,0,Math.PI*2); cx.fillStyle=g; cx.fill();
-  cx.beginPath(); cx.arc(x-r*.3,y-r*.32,r*.22,0,Math.PI*2); cx.fillStyle='rgba(255,255,255,0.55)'; cx.fill();
-  cx.beginPath(); cx.arc(x-r*.3,y-r*.32,r*.1, 0,Math.PI*2); cx.fillStyle='rgba(255,255,255,0.9)';  cx.fill();
-  cx.strokeStyle='rgba(0,0,0,0.2)'; cx.lineWidth=1.5;
-  cx.beginPath(); cx.arc(x,y,r-1,0,Math.PI*2); cx.stroke();
-  cx.restore();
-}
-
-function drawBG() {
-  var bg=cx.createLinearGradient(0,0,0,H);
-  bg.addColorStop(0,'#07061a'); bg.addColorStop(1,'#0f0620');
-  cx.fillStyle=bg; cx.fillRect(0,0,W,H);
-  cx.strokeStyle='rgba(255,255,255,0.015)'; cx.lineWidth=1;
-  for (var x=0;x<W;x+=36){cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke();}
-  for (var y=0;y<H;y+=36){cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();}
-  cx.strokeStyle='rgba(236,72,153,0.2)'; cx.setLineDash([4,8]); cx.lineWidth=1.5;
-  cx.beginPath(); cx.moveTo(0,SY-50); cx.lineTo(W,SY-50); cx.stroke();
-  cx.setLineDash([]);
-  var tg=cx.createLinearGradient(0,58,0,TOP_Y);
-  tg.addColorStop(0,'rgba(124,58,237,0.4)'); tg.addColorStop(1,'transparent');
-  cx.fillStyle=tg; cx.fillRect(0,58,W,TOP_Y-58);
-}
-
-function drawAim() {
-  if (fb||isA||isPaused) return;
-  cx.save(); cx.strokeStyle='rgba(255,255,255,0.22)'; cx.lineWidth=2; cx.setLineDash([6,10]);
-  var x=SX,y=SY,dx=Math.cos(ang),dy=Math.sin(ang);
-  cx.beginPath(); cx.moveTo(x,y);
-  for (var b=0;b<4;b++){
-    var tT=(TOP_Y-y)/dy, tW=dx>0?(W-R-x)/dx:(R-x)/dx;
-    if (tT<=tW){x+=dx*tT;y=TOP_Y;cx.lineTo(x,y);break;}
-    else{x+=dx*tW;y+=dy*tW;cx.lineTo(x,y);dx=-dx;}
-  }
-  cx.stroke(); cx.setLineDash([]); cx.restore();
-}
-
-function drawShooter() {
-  cx.save();
-  var sg=cx.createRadialGradient(SX,SY,4,SX,SY,34);
-  sg.addColorStop(0,'#1a0e3e'); sg.addColorStop(1,'#08041a');
-  cx.beginPath(); cx.arc(SX,SY,34,0,Math.PI*2); cx.fillStyle=sg; cx.fill();
-  cx.strokeStyle='rgba(124,58,237,0.8)'; cx.lineWidth=2.5;
-  cx.beginPath(); cx.arc(SX,SY,34,0,Math.PI*2); cx.stroke();
-  cx.strokeStyle='rgba(124,58,237,0.2)'; cx.lineWidth=8;
-  cx.beginPath(); cx.arc(SX,SY,38,0,Math.PI*2); cx.stroke();
-  drawBubble(SX,SY,R,cC);
-  cx.translate(SX,SY); cx.rotate(ang);
-  cx.beginPath(); cx.moveTo(26,0); cx.lineTo(36,-5); cx.lineTo(36,5); cx.closePath();
-  cx.fillStyle='rgba(255,255,255,0.55)'; cx.fill();
-  cx.restore();
-  cx.save();
-  cx.fillStyle='rgba(0,0,0,0.5)';
-  cx.beginPath(); cx.arc(W-52,H-50,26,0,Math.PI*2); cx.fill();
-  cx.strokeStyle='rgba(255,255,255,0.15)'; cx.lineWidth=1.5; cx.stroke();
-  drawBubble(W-52,H-50,R-4,nC);
-  cx.fillStyle='rgba(255,255,255,0.3)'; cx.font='9px Nunito,system-ui'; cx.textAlign='center';
-  cx.fillText('下一顆',W-52,H-18);
-  cx.restore();
-}
-
-function drawGrid() {
-  var fadeSet={};
-  for (var i=0;i<pEl.length;i++) fadeSet[pEl[i][0]+','+pEl[i][1]]=1;
-  for (var r=0;r<grid.length;r++) {
-    if (!grid[r]) continue;
-    for (var c=0;c<colsInRow(r);c++) {
-      if (grid[r][c]===-1) continue;
-      var pos=cellXY(r,c);
-      drawBubble(pos.x,pos.y,R,grid[r][c],fadeSet[r+','+c]?0.25:1);
+  for (var r = 0; r < grid.length; r++) {
+    for (var c = 0; c < grid[r].length; c++) {
+      if (grid[r][c] !== -1 && cellXY(r, c).y + R > DANGER_Y) {
+        endG();
+        return;
+      }
     }
   }
 }
 
+// ── 繪製 ──────────────────────────────────────────────────
+function drawBubble(x, y, r, ci, al) {
+  if (al === undefined) al = 1;
+  cx.save();
+  cx.globalAlpha = al;
+  var g = cx.createRadialGradient(x - r * 0.34, y - r * 0.34, r * 0.05, x, y, r);
+  g.addColorStop(0, LL[ci]);
+  g.addColorStop(0.5, CL[ci]);
+  g.addColorStop(1, DL[ci]);
+  cx.beginPath(); cx.arc(x, y, r - 1, 0, Math.PI * 2); cx.fillStyle = g; cx.fill();
+  cx.beginPath(); cx.arc(x - r * 0.3, y - r * 0.32, r * 0.22, 0, Math.PI * 2); cx.fillStyle = 'rgba(255,255,255,0.55)'; cx.fill();
+  cx.beginPath(); cx.arc(x - r * 0.3, y - r * 0.32, r * 0.1, 0, Math.PI * 2); cx.fillStyle = 'rgba(255,255,255,0.9)'; cx.fill();
+  cx.strokeStyle = 'rgba(0,0,0,0.22)'; cx.lineWidth = 1.5;
+  cx.beginPath(); cx.arc(x, y, r - 1, 0, Math.PI * 2); cx.stroke();
+  cx.restore();
+}
+
+function drawBG() {
+  var bg = cx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#07061a');
+  bg.addColorStop(1, '#0f0620');
+  cx.fillStyle = bg;
+  cx.fillRect(0, 0, W, H);
+
+  // 背景淡網格
+  cx.strokeStyle = 'rgba(255,255,255,0.015)';
+  cx.lineWidth = 1;
+  for (var x = 0; x < W; x += 36) { cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, H); cx.stroke(); }
+  for (var y = 0; y < H; y += 36) { cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+
+  // 左右反彈牆邊界指示
+  cx.strokeStyle = 'rgba(124,58,237,0.22)';
+  cx.lineWidth = 1.5;
+  cx.beginPath(); cx.moveTo(WALL_L, CEIL_Y); cx.lineTo(WALL_L, DANGER_Y); cx.stroke();
+  cx.beginPath(); cx.moveTo(WALL_R, CEIL_Y); cx.lineTo(WALL_R, DANGER_Y); cx.stroke();
+
+  // 天花板邊界線
+  var tg = cx.createLinearGradient(0, CEIL_Y, 0, CEIL_Y + 14);
+  tg.addColorStop(0, 'rgba(124,58,237,0.45)');
+  tg.addColorStop(1, 'transparent');
+  cx.fillStyle = tg;
+  cx.fillRect(WALL_L, CEIL_Y, WALL_R - WALL_L, 14);
+  cx.strokeStyle = 'rgba(167,139,250,0.45)';
+  cx.lineWidth = 2;
+  cx.beginPath(); cx.moveTo(WALL_L, CEIL_Y); cx.lineTo(WALL_R, CEIL_Y); cx.stroke();
+
+  // 警戒線
+  cx.strokeStyle = 'rgba(236,72,153,0.28)';
+  cx.setLineDash([4, 8]);
+  cx.lineWidth = 1.5;
+  cx.beginPath(); cx.moveTo(WALL_L, DANGER_Y); cx.lineTo(WALL_R, DANGER_Y); cx.stroke();
+  cx.setLineDash([]);
+}
+
+function drawAim() {
+  if (fb || isA || isPaused || !gOn) return;
+  var tr = traceAim();
+  if (tr.pts.length < 2) return;
+
+  cx.save();
+  cx.strokeStyle = 'rgba(255,255,255,0.3)';
+  cx.lineWidth = 2;
+  cx.setLineDash([6, 9]);
+  cx.beginPath();
+  cx.moveTo(tr.pts[0].x, tr.pts[0].y);
+  for (var i = 1; i < tr.pts.length; i++) {
+    cx.lineTo(tr.pts[i].x, tr.pts[i].y);
+  }
+  cx.stroke();
+  cx.setLineDash([]);
+
+  // 顯示精準落點預覽虛影環
+  if (tr.landCell) {
+    var lp = cellXY(tr.landCell[0], tr.landCell[1]);
+    cx.beginPath();
+    cx.arc(lp.x, lp.y, R - 2, 0, Math.PI * 2);
+    cx.fillStyle = CL[cC];
+    cx.globalAlpha = 0.16;
+    cx.fill();
+    cx.globalAlpha = 0.55;
+    cx.strokeStyle = LL[cC];
+    cx.lineWidth = 1.8;
+    cx.setLineDash([4, 4]);
+    cx.stroke();
+    cx.setLineDash([]);
+  }
+  cx.restore();
+}
+
+function drawShooter() {
+  cx.save();
+  var sg = cx.createRadialGradient(SX, SY, 4, SX, SY, 34);
+  sg.addColorStop(0, '#1a0e3e');
+  sg.addColorStop(1, '#08041a');
+  cx.beginPath(); cx.arc(SX, SY, 34, 0, Math.PI * 2); cx.fillStyle = sg; cx.fill();
+  cx.strokeStyle = 'rgba(124,58,237,0.8)'; cx.lineWidth = 2.5;
+  cx.beginPath(); cx.arc(SX, SY, 34, 0, Math.PI * 2); cx.stroke();
+  cx.strokeStyle = 'rgba(124,58,237,0.2)'; cx.lineWidth = 8;
+  cx.beginPath(); cx.arc(SX, SY, 38, 0, Math.PI * 2); cx.stroke();
+
+  if (!fb) drawBubble(SX, SY, R, cC);
+
+  cx.translate(SX, SY);
+  cx.rotate(ang);
+  cx.beginPath(); cx.moveTo(26, 0); cx.lineTo(36, -5); cx.lineTo(36, 5); cx.closePath();
+  cx.fillStyle = 'rgba(255,255,255,0.6)'; cx.fill();
+  cx.restore();
+
+  // 下一顆預覽
+  cx.save();
+  cx.fillStyle = 'rgba(0,0,0,0.5)';
+  cx.beginPath(); cx.arc(W - 52, H - 50, 26, 0, Math.PI * 2); cx.fill();
+  cx.strokeStyle = 'rgba(255,255,255,0.15)'; cx.lineWidth = 1.5; cx.stroke();
+  drawBubble(W - 52, H - 50, R - 4, nC);
+  cx.fillStyle = 'rgba(255,255,255,0.4)'; cx.font = '9px Nunito,system-ui'; cx.textAlign = 'center';
+  cx.fillText('下一顆', W - 52, H - 18);
+
+  // 距離下排下移剩餘球數提示
+  var leftShots = 10 - (shotN % 10);
+  cx.fillStyle = 'rgba(255,255,255,0.35)';
+  cx.font = 'bold 10px Nunito,system-ui';
+  cx.textAlign = 'left';
+  cx.fillText('下移倒數 ' + leftShots + ' 球', 16, H - 18);
+  cx.restore();
+}
+
+function drawGrid() {
+  var fadeSet = {};
+  for (var i = 0; i < pEl.length; i++) fadeSet[pEl[i][0] + ',' + pEl[i][1]] = 1;
+  for (var r = 0; r < grid.length; r++) {
+    if (!grid[r]) continue;
+    for (var c = 0; c < grid[r].length; c++) {
+      if (grid[r][c] === -1) continue;
+      var pos = cellXY(r, c);
+      drawBubble(pos.x, pos.y, R, grid[r][c], fadeSet[r + ',' + c] ? 0.25 : 1);
+    }
+  }
+}
+
+function drawFallingBubbles() {
+  for (var i = 0; i < fallingBubbles.length; i++) {
+    var fl = fallingBubbles[i];
+    drawBubble(fl.x, fl.y, R, fl.c, Math.max(0, fl.al));
+  }
+}
+
 function drawParticles() {
-  for (var i=0;i<particles.length;i++) {
-    var p=particles[i];
-    cx.save(); cx.globalAlpha=Math.max(0,p.l);
-    cx.beginPath(); cx.arc(p.x,p.y,p.r,0,Math.PI*2); cx.fillStyle=p.c; cx.fill();
+  for (var i = 0; i < particles.length; i++) {
+    var p = particles[i];
+    cx.save(); cx.globalAlpha = Math.max(0, p.l);
+    cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, Math.PI * 2); cx.fillStyle = p.c; cx.fill();
     cx.restore();
   }
 }
 
 function drawHUD() {
   cx.save();
-  var label=mD==='easy'?'🌱 簡單':mD==='medium'?'🔥 中等':'⚡ 困難';
-  cx.fillStyle='rgba(255,255,255,0.2)'; cx.font='bold 11px Nunito,system-ui'; cx.textAlign='center';
-  cx.fillText(label+'  ·  答題 '+qCt+' 題',W/2,H-10);
+  var label = mD === 'easy' ? '🌱 簡單' : mD === 'medium' ? '🔥 中等' : '⚡ 困難';
+  cx.fillStyle = 'rgba(255,255,255,0.28)';
+  cx.font = 'bold 11px Nunito,system-ui';
+  cx.textAlign = 'center';
+  cx.fillText(label + '  ·  答題 ' + qCt + ' 題', W / 2, H - 8);
   cx.restore();
 }
 
 function render() {
-  cx.clearRect(0,0,W,H);
-  drawBG(); drawGrid(); drawParticles(); drawAim(); drawShooter();
-  if (fb) drawBubble(fb.x,fb.y,R,fb.c);
+  cx.clearRect(0, 0, W, H);
+  drawBG();
+  drawGrid();
+  drawFallingBubbles();
+  drawParticles();
+  drawAim();
+  drawShooter();
+  if (fb) drawBubble(fb.x, fb.y, R, fb.c);
   drawHUD();
-  document.getElementById('scdisp').textContent=sc;
+  document.getElementById('scdisp').textContent = sc;
 }
 
 function loop(ts) {
-  if (!gOn||isPaused) return;
-  var dt=Math.min((ts-lTs)/1000,0.05); lTs=ts;
-  upd(dt); render();
-  raf=requestAnimationFrame(loop);
+  if (!gOn || isPaused) return;
+  var dt = Math.min((ts - lTs) / 1000, 0.05);
+  lTs = ts;
+  upd(dt);
+  render();
+  raf = requestAnimationFrame(loop);
 }
 
-// ── 題目 ──────────────────────────────────────────────────
-function rnd(lo,hi){ return lo+Math.floor(Math.random()*(hi-lo+1)); }
+// ── 題目系統 ──────────────────────────────────────────────
+function rnd(lo, hi) { return lo + Math.floor(Math.random() * (hi - lo + 1)); }
 function genQ() {
-  var t=mTypes[Math.floor(Math.random()*mTypes.length)];
-  var bigLo=mD==='easy'?1:mD==='medium'?10:50;
-  var bigHi=mD==='easy'?9:99;
-  var BADGE={addition:'加法練習 ➕',subtraction:'減法練習 ➖',multiplication:'乘法練習 ✖️',division:'除法練習 ➗'};
-  var q,ans;
-  if (t==='addition')       { var b=rnd(1,9),maxA=Math.min(bigHi,99-b),minA=Math.min(bigLo,maxA),a=rnd(minA,maxA); q=a+' + '+b+' = ?'; ans=a+b; }
-  else if (t==='subtraction') { var a=rnd(bigLo,bigHi),b=rnd(1,Math.min(9,a)); q=a+' − '+b+' = ?'; ans=a-b; }
-  else if (t==='multiplication') { var b=rnd(1,9),maxA=Math.min(bigHi,Math.floor(99/b)),minA=Math.min(bigLo,maxA),a=rnd(minA,maxA); q=a+' × '+b+' = ?'; ans=a*b; }
-  else { var q2=rnd(bigLo,bigHi),d=rnd(1,9); q=(q2*d)+' ÷ '+d+' = ?'; ans=q2; }
-  var spread=mD==='easy'?3:mD==='medium'?10:35;
-  var opts={}; opts[ans]=1;
-  for (var tries=0; Object.keys(opts).length<4&&tries<400; tries++){
-    var delta=1+Math.floor(Math.random()*spread);
-    var v=Math.random()<0.5?Math.min(99,ans+delta):Math.max(1,ans-delta);
-    if (v!==ans) opts[v]=1;
+  var t = mTypes[Math.floor(Math.random() * mTypes.length)];
+  var bigLo = mD === 'easy' ? 1 : mD === 'medium' ? 10 : 50;
+  var bigHi = mD === 'easy' ? 9 : 99;
+  var BADGE = {
+    addition: '加法練習 ➕',
+    subtraction: '減法練習 ➖',
+    multiplication: '乘法練習 ✖️',
+    division: '除法練習 ➗'
+  };
+  var q, ans;
+  if (t === 'addition') {
+    var b = rnd(1, 9), maxA = Math.min(bigHi, 99 - b), minA = Math.min(bigLo, maxA), a = rnd(minA, maxA);
+    q = a + ' + ' + b + ' = ?'; ans = a + b;
+  } else if (t === 'subtraction') {
+    var a2 = rnd(bigLo, bigHi), b2 = rnd(1, Math.min(9, a2));
+    q = a2 + ' − ' + b2 + ' = ?'; ans = a2 - b2;
+  } else if (t === 'multiplication') {
+    var b3 = rnd(1, 9), maxA3 = Math.min(bigHi, Math.floor(99 / b3)), minA3 = Math.min(bigLo, maxA3), a3 = rnd(minA3, maxA3);
+    q = a3 + ' × ' + b3 + ' = ?'; ans = a3 * b3;
+  } else {
+    var q2 = rnd(bigLo, bigHi), d = rnd(1, 9);
+    q = (q2 * d) + ' ÷ ' + d + ' = ?'; ans = q2;
   }
-  return {q:q,ans:ans,opts:Object.keys(opts).map(Number).sort(function(){return Math.random()-.5;}),badge:BADGE[t]};
+  var spread = mD === 'easy' ? 3 : mD === 'medium' ? 10 : 35;
+  var opts = {}; opts[ans] = 1;
+  for (var tries = 0; Object.keys(opts).length < 4 && tries < 400; tries++) {
+    var delta = 1 + Math.floor(Math.random() * spread);
+    var v = Math.random() < 0.5 ? Math.min(99, ans + delta) : Math.max(1, ans - delta);
+    if (v !== ans) opts[v] = 1;
+  }
+  return {
+    q: q,
+    ans: ans,
+    opts: Object.keys(opts).map(Number).sort(function() { return Math.random() - 0.5; }),
+    badge: BADGE[t]
+  };
 }
 
 function showQ() {
-  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer=null; }
-  cQ=genQ();
-  document.getElementById('pbadge').textContent=cQ.badge;
-  document.getElementById('ptext').textContent=cQ.q;
-  document.getElementById('pres').style.display='none';
-  document.getElementById('pnext').style.display='none';
-  var oc=document.getElementById('popts'); oc.innerHTML='';
-  for (var i=0;i<cQ.opts.length;i++){
-    (function(opt){
-      var btn=document.createElement('button'); btn.className='qo'; btn.textContent=opt;
-      btn.addEventListener('click',function(){ ansQ(opt,btn); }); oc.appendChild(btn);
+  if (!gOn) return;
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  cQ = genQ();
+  document.getElementById('pbadge').textContent = cQ.badge;
+  document.getElementById('ptext').textContent = cQ.q;
+  document.getElementById('pres').style.display = 'none';
+  document.getElementById('pnext').style.display = 'none';
+  var oc = document.getElementById('popts');
+  oc.innerHTML = '';
+  for (var i = 0; i < cQ.opts.length; i++) {
+    (function(opt) {
+      var btn = document.createElement('button');
+      btn.className = 'qo';
+      btn.textContent = opt;
+      btn.addEventListener('click', function() { ansQ(opt, btn); });
+      oc.appendChild(btn);
     })(cQ.opts[i]);
   }
   document.getElementById('pop').classList.add('show');
 }
 
-function ansQ(val,btn) {
-  document.querySelectorAll('.qo').forEach(function(b){ b.style.pointerEvents='none'; });
-  var ok=val===cQ.ans;
+function ansQ(val, btn) {
+  document.querySelectorAll('.qo').forEach(function(b) { b.style.pointerEvents = 'none'; });
+  var ok = val === cQ.ans;
+  var rEl = document.getElementById('pres');
   if (ok) {
     btn.classList.add('ok');
-    var pts=pEl.length*100*(mD==='easy'?1:mD==='medium'?2:3);
-    sc+=pts; qCt++;
-    var r=document.getElementById('pres'); r.style.color='#4ade80'; r.innerHTML='🎉 答對了！ +'+pts+' 分';
-    document.getElementById('pnext').style.display='none';
-    var answeredQuestion=cQ;
-    autoNextTimer=setTimeout(function(){
-      if (isA && cQ===answeredQuestion) closePop();
-    },1000);
+    var pts = pEl.length * 100 * (mD === 'easy' ? 1 : mD === 'medium' ? 2 : 3);
+    sc += pts; qCt++;
+    rEl.style.color = '#4ade80';
+    rEl.innerHTML = '🎉 答對了！ +' + pts + ' 分';
+    rEl.style.display = 'block';
+    document.getElementById('pnext').style.display = 'none';
+    var answeredQuestion = cQ;
+    autoNextTimer = setTimeout(function() {
+      if (isA && cQ === answeredQuestion) closePop();
+    }, 650);
   } else {
     btn.classList.add('no');
-    document.querySelectorAll('.qo').forEach(function(b){ if (+b.textContent===cQ.ans) b.classList.add('ok'); });
-    sc=Math.max(0,sc-20); qCt++;
-    var r=document.getElementById('pres'); r.style.color='#f87171'; r.innerHTML='❌ 答錯了，正確答案是 '+cQ.ans;
+    document.querySelectorAll('.qo').forEach(function(b) {
+      if (+b.textContent === cQ.ans) b.classList.add('ok');
+    });
+    sc = Math.max(0, sc - 20); qCt++;
+    rEl.style.color = '#f87171';
+    rEl.innerHTML = '❌ 答錯了，正確答案是 ' + cQ.ans;
+    rEl.style.display = 'block';
+    document.getElementById('pnext').style.display = 'block';
   }
-  document.getElementById('pres').style.display='block';
-  document.getElementById('pnext').style.display='block';
 }
 
 function closePop() {
-  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer=null; }
+  if (!isA) return;
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
   document.getElementById('pop').classList.remove('show');
+
   // 清除消除格
-  for (var i=0;i<pEl.length;i++) {
-    var r=pEl[i][0],c=pEl[i][1];
-    if (r<grid.length && c<colsInRow(r)) grid[r][c]=-1;
+  for (var i = 0; i < pEl.length; i++) {
+    var r = pEl[i][0], c = pEl[i][1];
+    if (isCellOccupied(r, c)) grid[r][c] = -1;
   }
-  // 再次清除浮空
-  var fl=findFloating();
-  for (var i=0;i<fl.length;i++) grid[fl[i][0]][fl[i][1]]=-1;
-  pEl=[]; isA=false; adv(); chkOver();
+
+  // 清除浮空泡泡並產生重力掉落動畫與加分
+  var fl = findFloating();
+  for (var j = 0; j < fl.length; j++) {
+    var fr = fl[j][0], fc = fl[j][1];
+    var fcol = grid[fr][fc];
+    grid[fr][fc] = -1;
+    var fpos = cellXY(fr, fc);
+    fallingBubbles.push({
+      x: fpos.x, y: fpos.y,
+      vx: (Math.random() - 0.5) * 90,
+      vy: -60 - Math.random() * 80,
+      c: fcol, al: 1
+    });
+  }
+  if (fl.length > 0) sc += fl.length * 50;
+
+  trimEmptyBottomRows();
+  pEl = [];
+  isA = false;
+  adv();
+  chkOver();
 }
 
 function endG() {
-  gOn=false; isPaused=false;
-  var pp=document.getElementById('pop');
-  pp.innerHTML=
-    '<div style="font-size:52px;">🎯</div>'+
-    '<div style="color:#fff;font-size:26px;font-weight:900;">遊戲結束！</div>'+
-    '<div style="color:#475569;font-size:13px;">最終得分</div>'+
-    '<div style="color:#fbbf24;font-size:56px;font-weight:900;line-height:1;">'+sc+'</div>'+
-    '<div style="color:#7c3aed;font-size:12px;font-weight:700;">共答題 '+qCt+' 題 🧮</div>'+
-    '<button class="btn-primary" onclick="doRestart()" style="margin-top:6px;">再玩一次 🔄</button>'+
-    '<button class="btn-ghost" onclick="doH()">返回選單</button>';
-  pp.classList.add('show');
+  gOn = false;
+  isPaused = false;
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  document.getElementById('overScore').textContent = sc;
+  document.getElementById('overStat').textContent = '共答題 ' + qCt + ' 題 🧮';
+  document.getElementById('overOverlay').classList.add('show');
 }
 
 function togglePause() {
-  if (!gOn) return; isPaused=!isPaused;
-  var icon=document.getElementById('pauseIcon');
+  if (!gOn) return;
+  isPaused = !isPaused;
+  var icon = document.getElementById('pauseIcon');
   if (isPaused) {
     document.getElementById('pauseOverlay').classList.add('show');
-    document.getElementById('pauseStat').textContent='目前分數 '+sc+' 分 · 已答 '+qCt+' 題';
-    icon.innerHTML='<polygon points="4,2 15,9 15,9 4,16" fill="#94a3b8"/>';
+    document.getElementById('pauseStat').textContent = '目前分數 ' + sc + ' 分 · 已答 ' + qCt + ' 題';
+    icon.innerHTML = '<polygon points="4,2 15,9 15,9 4,16" fill="#94a3b8"/>';
   } else {
     document.getElementById('pauseOverlay').classList.remove('show');
-    icon.innerHTML='<rect x="3.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/><rect x="10.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/>';
-    lTs=performance.now(); if (raf) cancelAnimationFrame(raf); raf=requestAnimationFrame(loop);
+    icon.innerHTML = '<rect x="3.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/><rect x="10.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/>';
+    lTs = performance.now();
+    if (raf) cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(loop);
   }
 }
+
 function doRestart() {
-  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer=null; }
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
   document.getElementById('pauseOverlay').classList.remove('show');
   document.getElementById('pop').classList.remove('show');
-  initG(mTypes,mD);
-}
-function doH() {
-  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer=null; }
-  gOn=false; isPaused=false;
-  if (raf){ cancelAnimationFrame(raf); raf=null; }
-  document.getElementById('pauseOverlay').classList.remove('show');
-  document.getElementById('pop').classList.remove('show');
-  document.getElementById('p2').style.display='none';
-  document.getElementById('p1').style.display='flex';
+  document.getElementById('overOverlay').classList.remove('show');
+  initG(mTypes, mD);
 }
 
-// ── 初始化 ────────────────────────────────────────────────
-function initG(types,diff) {
-  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer=null; }
-  cv=document.getElementById('gc'); cx=cv.getContext('2d');
-  mTypes=types; mD=diff;
-  initGrid();
-  sc=0; qCt=0; particles=[]; isA=false; fb=null; pEl=[];
-  shotN=0; isPaused=false;
-  cC=Math.floor(Math.random()*CL.length);
-  nC=Math.floor(Math.random()*CL.length);
-  gOn=true; ang=-Math.PI/2;
+function doH() {
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  gOn = false; isPaused = false;
+  if (raf) { cancelAnimationFrame(raf); raf = null; }
   document.getElementById('pauseOverlay').classList.remove('show');
   document.getElementById('pop').classList.remove('show');
-  document.getElementById('pauseIcon').innerHTML=
-    '<rect x="3.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/>'+
+  document.getElementById('overOverlay').classList.remove('show');
+  document.getElementById('p2').style.display = 'none';
+  document.getElementById('p1').style.display = 'flex';
+}
+
+// ── 初始化與指標座標轉換 ──────────────────────────────────
+function initG(types, diff) {
+  if (autoNextTimer) { clearTimeout(autoNextTimer); autoNextTimer = null; }
+  cv = document.getElementById('gc');
+  cx = cv.getContext('2d');
+  mTypes = types; mD = diff;
+  initGrid();
+  sc = 0; qCt = 0; particles = []; fallingBubbles = [];
+  isA = false; fb = null; pEl = [];
+  shotN = 0; isPaused = false;
+  cC = pickBubbleColor();
+  nC = pickBubbleColor();
+  gOn = true; ang = -Math.PI / 2;
+
+  document.getElementById('pauseOverlay').classList.remove('show');
+  document.getElementById('pop').classList.remove('show');
+  document.getElementById('overOverlay').classList.remove('show');
+  document.getElementById('pauseIcon').innerHTML =
+    '<rect x="3.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/>' +
     '<rect x="10.5" y="2.5" width="4" height="13" rx="1.5" fill="#94a3b8"/>';
 
-  function updateAng(mx,my) {
-    var a=Math.atan2(my-SY,mx-SX);
-    ang=Math.max(-Math.PI+.12,Math.min(-.12,a));
+  function getPos(clientX, clientY) {
+    var rect = cv.getBoundingClientRect();
+    return {
+      x: (clientX - rect.left) * (W / rect.width),
+      y: (clientY - rect.top) * (H / rect.height)
+    };
   }
-  cv.onmousemove=function(e){
-    if (!gOn||isA||fb||isPaused) return;
-    var rect=cv.getBoundingClientRect(); updateAng(e.clientX-rect.left,e.clientY-rect.top);
+
+  function updateAng(mx, my) {
+    var dx = mx - SX;
+    // 防止手指/滑鼠移到發射台下方時角度從左邊瞬間跳到右邊
+    var dy = Math.min(my - SY, -12);
+    var a = Math.atan2(dy, dx);
+    ang = Math.max(-Math.PI + 0.14, Math.min(-0.14, a));
+  }
+
+  cv.onmousemove = function(e) {
+    if (!gOn || isA || isPaused) return;
+    var p = getPos(e.clientX, e.clientY);
+    updateAng(p.x, p.y);
   };
-  cv.ontouchmove=function(e){
-    e.preventDefault(); if (!gOn||isA||fb||isPaused) return;
-    var rect=cv.getBoundingClientRect(),t=e.touches[0]; updateAng(t.clientX-rect.left,t.clientY-rect.top);
+  cv.ontouchmove = function(e) {
+    e.preventDefault();
+    if (!gOn || isA || isPaused) return;
+    var t = e.touches[0];
+    var p = getPos(t.clientX, t.clientY);
+    updateAng(p.x, p.y);
   };
-  cv.onclick=function(e){
-    var rect=cv.getBoundingClientRect(); if (e.clientY-rect.top<58) return;
-    if (!gOn||isA||fb||isPaused) return; shoot();
+  cv.onclick = function(e) {
+    var p = getPos(e.clientX, e.clientY);
+    if (p.y < 58) return;
+    if (!gOn || isA || fb || isPaused) return;
+    updateAng(p.x, p.y);
+    shoot();
   };
-  cv.ontouchend=function(e){
-    e.preventDefault(); if (!gOn||isA||fb||isPaused) return;
-    var rect=cv.getBoundingClientRect(),t=e.changedTouches[0];
-    if (t.clientY-rect.top<58) return;
-    updateAng(t.clientX-rect.left,t.clientY-rect.top); shoot();
+  cv.ontouchend = function(e) {
+    e.preventDefault();
+    if (!gOn || isA || fb || isPaused) return;
+    var t = e.changedTouches[0];
+    var p = getPos(t.clientX, t.clientY);
+    if (p.y < 58) return;
+    updateAng(p.x, p.y);
+    shoot();
   };
-  lTs=performance.now(); if (raf) cancelAnimationFrame(raf);
-  raf=requestAnimationFrame(loop);
+
+  lTs = performance.now();
+  if (raf) cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(loop);
 }
 </script>
 </body>
