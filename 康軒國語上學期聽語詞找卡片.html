@@ -1,0 +1,2273 @@
+<!doctype html>
+<html lang="zh-TW" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>康軒國語上學期聽語詞找卡片</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&amp;display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Noto Sans TC', sans-serif; }
+    body { box-sizing: border-box; }
+
+    @keyframes bounce-in {
+      0% { transform: scale(0); opacity: 0; }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-8px); }
+      40%, 80% { transform: translateX(8px); }
+    }
+
+    @keyframes float {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-10px); }
+    }
+
+    @keyframes celebrate {
+      0% { transform: scale(1) rotate(0deg); }
+      25% { transform: scale(1.1) rotate(-5deg); }
+      50% { transform: scale(1.2) rotate(5deg); }
+      75% { transform: scale(1.1) rotate(-3deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+
+    @keyframes slideIn {
+      from {
+        opacity: 0;
+        transform: scale(0.95);
+      }
+      to {
+        opacity: 1;
+        transform: scale(1);
+      }
+    }
+
+    .bounce-in { animation: bounce-in 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55); }
+    .shake { animation: shake 0.5s ease-in-out; }
+    .float { animation: float 3s ease-in-out infinite; }
+    .celebrate { animation: celebrate 0.6s ease-in-out; }
+    .slide-in { animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1); }
+
+    .card-grid {
+      display: grid;
+      gap: 16px;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      width: 100%;
+      padding: 0 16px;
+      max-width: 100%;
+      align-content: center;
+      justify-content: center;
+    }
+
+    .word-card {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+      cursor: pointer;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      aspect-ratio: 3/4;
+      min-height: 120px;
+      min-width: 90px;
+      container-type: size;
+      overflow: hidden;
+    }
+
+    .dynamic-word-text {
+      font-size: clamp(2.2rem, 36cqmin, 6.5rem);
+      letter-spacing: 0.08em;
+      white-space: nowrap;
+      line-height: 1.1;
+    }
+
+    .dynamic-word-text.word-len-4 {
+      font-size: clamp(1.75rem, 22cqh, 4.5rem);
+      letter-spacing: 0.05em;
+    }
+
+    .dynamic-word-text.word-len-5 {
+      font-size: clamp(1.4rem, 17cqh, 3.6rem);
+      letter-spacing: 0.03em;
+    }
+
+    .dynamic-word-text.word-len-long {
+      font-size: clamp(1.1rem, 13cqh, 2.8rem);
+      letter-spacing: 0.02em;
+    }
+
+    .word-card:hover:not(.correct):not(.wrong) {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 12px 24px -8px rgba(251, 146, 60, 0.4);
+    }
+
+    .word-card.correct {
+      background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%) !important;
+      transform: scale(1.05);
+      pointer-events: none;
+    }
+
+    .word-card.correct .dynamic-word-text {
+      color: #ffffff !important;
+    }
+
+    .word-card.wrong {
+      background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%) !important;
+    }
+
+    .word-card.wrong .dynamic-word-text {
+      color: #ffffff !important;
+    }
+
+    .play-btn {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .play-btn::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      background: rgba(255,255,255,0.3);
+      border-radius: 50%;
+      transform: translate(-50%, -50%) scale(0);
+      transition: transform 0.5s;
+    }
+
+    .play-btn:active::before {
+      transform: translate(-50%, -50%) scale(2);
+    }
+
+    .progress-bar {
+      background: linear-gradient(90deg, #f97316 0%, #fb923c 50%, #fdba74 100%);
+      background-size: 200% 100%;
+      animation: shimmer 2s infinite;
+    }
+
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    .confetti {
+      position: fixed;
+      pointer-events: none;
+      z-index: 1000;
+    }
+  </style>
+ </head>
+ <body class="h-full bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-50">
+  <div id="app" class="h-full overflow-auto">
+   <!-- Page 1: Select Grade & Chapters -->
+   <div id="page1" class="min-h-full flex flex-col items-center justify-center p-6">
+    <div class="w-full max-w-3xl">
+     <div class="text-center mb-8">
+      <div class="inline-block p-4 bg-gradient-to-br from-orange-400 to-amber-500 rounded-3xl shadow-xl mb-4 float"><span class="text-5xl">📚</span>
+      </div>
+      <h1 id="main-title" class="text-3xl md:text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-600 mb-2">康軒國語上學期聽語詞找卡片</h1>
+      <p class="text-orange-700/80 text-lg">先選擇年級，再挑選課文開始挑戰！</p>
+     </div>
+
+     <div class="bg-white/85 backdrop-blur-sm rounded-3xl shadow-2xl p-6 border border-orange-100">
+      <!-- Step 1: Grade Dropdown -->
+      <div class="mb-6">
+       <label for="grade-select" class="block text-orange-800 font-bold text-lg mb-3">
+        <span class="mr-2">🎓</span>第一步：請選擇年級
+       </label>
+       <select id="grade-select" class="w-full rounded-2xl border-2 border-orange-300 bg-orange-50/50 px-4 py-3.5 text-lg font-bold text-orange-900 outline-none focus:border-orange-500 focus:ring-4 focus:ring-orange-100 transition-all cursor-pointer">
+        <option value="">-- 請先選擇年級 --</option>
+       </select>
+      </div>
+
+      <!-- Step 2: Lesson Selection (shown after grade is selected) -->
+      <div id="chapters-section" class="hidden">
+       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+        <label class="text-orange-800 font-bold text-lg">
+         <span class="mr-2">📖</span>第二步：請選擇課文（可複選）
+        </label>
+        <div class="flex gap-2">
+         <button type="button" id="select-all-chapters" class="px-3 py-1.5 text-sm font-bold rounded-xl bg-orange-100 hover:bg-orange-200 text-orange-700 transition-colors">全選本年級</button>
+         <button type="button" id="clear-all-chapters" class="px-3 py-1.5 text-sm font-bold rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 transition-colors">清除選擇</button>
+        </div>
+       </div>
+       <div id="chapters-container" class="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
+        <!-- Chapters will be generated here -->
+       </div>
+      </div>
+
+      <!-- Empty state before grade selection -->
+      <div id="grade-placeholder" class="mb-6 p-8 rounded-2xl border-2 border-dashed border-orange-200 bg-orange-50/40 text-center">
+       <div class="text-4xl mb-2">👆</div>
+       <p class="text-orange-700 font-medium">請先從上方下拉選單選擇年級，即可顯示該年級的全部課文名稱</p>
+      </div>
+
+      <!-- Summary -->
+      <div class="mb-4 p-4 bg-orange-50 rounded-2xl border border-orange-200">
+       <p class="text-orange-800 font-medium"><span class="mr-2">✓</span>已選擇：<span id="selected-summary" class="text-orange-600 font-bold">尚未選擇年級</span></p>
+       <p id="total-words-count" class="text-orange-700 text-sm mt-1">共 0 個語詞</p>
+       <p id="min-words-hint" class="text-amber-700 text-xs mt-1 hidden">※ 遊戲至少需要 2 個語詞，請多勾選一課！</p>
+      </div>
+
+      <button id="next-to-page2" class="w-full py-4 px-8 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xl font-bold rounded-2xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none" disabled> 下一步 <span class="ml-2">→</span> </button>
+     </div>
+    </div>
+   </div>
+
+   <!-- Page 2: Select Card Count and Question Count -->
+   <div id="page2" class="min-h-full flex flex-col items-center justify-center p-6 hidden">
+    <div class="w-full max-w-2xl">
+     <div class="text-center mb-8">
+      <div class="inline-block p-4 bg-gradient-to-br from-orange-400 to-amber-500 rounded-3xl shadow-xl mb-4"><span class="text-5xl">🎴</span>
+      </div>
+      <h2 class="text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-600 mb-2">遊戲設定</h2>
+      <p id="available-count" class="text-orange-700/80 text-lg"></p>
+     </div>
+     <div class="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-6 border border-orange-100 space-y-8">
+      <!-- Difficulty Selection -->
+      <div>
+       <h3 class="text-xl font-bold text-orange-800 mb-4 flex items-center"><span class="mr-2">⭐</span>選擇遊戲難度</h3>
+       <div id="difficulty-options" class="grid grid-cols-3 gap-3">
+        <button class="diff-option py-4 px-2 border-2 rounded-2xl text-center transition-all duration-300 border-green-500 bg-green-100 ring-4 ring-green-200" data-diff="1">
+         <span class="text-xl font-bold text-green-700 block mb-1">低</span>
+         <span class="text-xs text-green-600 font-medium">唸讀 1 個語詞</span>
+        </button>
+        <button class="diff-option py-4 px-2 border-2 border-yellow-200 bg-yellow-50 hover:bg-yellow-100 hover:border-yellow-400 rounded-2xl text-center transition-all duration-300" data-diff="2">
+         <span class="text-xl font-bold text-yellow-700 block mb-1">中</span>
+         <span class="text-xs text-yellow-600 font-medium">唸讀 2 個語詞</span>
+        </button>
+        <button class="diff-option py-4 px-2 border-2 border-red-200 bg-red-50 hover:bg-red-100 hover:border-red-400 rounded-2xl text-center transition-all duration-300" data-diff="3">
+         <span class="text-xl font-bold text-red-700 block mb-1">高</span>
+         <span class="text-xs text-red-600 font-medium">唸讀 3 個語詞</span>
+        </button>
+       </div>
+      </div>
+
+      <!-- Card Count Selection -->
+      <div>
+       <h3 class="text-xl font-bold text-orange-800 mb-4 flex items-center"><span class="mr-2">🎴</span>選擇畫面卡片數量</h3>
+       <div id="count-options" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Question Count Selection -->
+      <div>
+       <h3 class="text-xl font-bold text-orange-800 mb-4 flex items-center"><span class="mr-2">❓</span>選擇總題目數量</h3>
+       <div id="question-count-options" class="grid grid-cols-2 md:grid-cols-5 gap-3"></div>
+      </div>
+
+      <!-- Voice Selection -->
+      <div>
+       <h3 class="text-xl font-bold text-orange-800 mb-4 flex items-center"><span class="mr-2">🔊</span>選擇語音</h3>
+       <select id="voice-select" class="w-full rounded-2xl border-2 border-orange-200 bg-white px-4 py-3 text-lg text-gray-700 outline-none focus:border-orange-400 focus:ring-4 focus:ring-orange-100">
+        <option value="auto">自動選擇台灣中文語音</option>
+       </select>
+       <p class="text-sm text-orange-700/70 mt-2">優先使用台灣中文語音；不同瀏覽器可提供的語音選項會不同。</p>
+      </div>
+
+      <div class="flex gap-4">
+       <button id="back-to-page1" class="flex-1 py-4 px-6 bg-gray-100 hover:bg-gray-200 text-gray-700 text-lg font-bold rounded-2xl transition-all duration-300"> <span class="mr-2">←</span> 返回 </button>
+       <button id="start-game" class="flex-1 py-4 px-6 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-lg font-bold rounded-2xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none" disabled> 開始遊戲 <span class="ml-2">🎮</span> </button>
+      </div>
+     </div>
+    </div>
+   </div>
+
+   <!-- Page 3: Game -->
+   <div id="page3" class="h-full flex flex-col p-4 hidden overflow-hidden">
+    <!-- Header Bar -->
+    <div class="flex-shrink-0 bg-white/90 backdrop-blur-sm rounded-2xl shadow-lg p-3 mb-4 border border-orange-100 overflow-x-auto">
+     <div class="flex items-center justify-between gap-3 whitespace-nowrap">
+      <div class="flex items-center gap-2 flex-shrink-0">
+       <span class="text-xl">🎯</span>
+       <span id="progress-text" class="text-orange-800 font-bold text-sm">第 1 題 / 共 4 題</span>
+      </div>
+      <div class="h-2 bg-orange-100 rounded-full overflow-hidden w-20 flex-shrink-0">
+       <div id="progress-bar" class="h-full progress-bar rounded-full transition-all duration-500" style="width: 0%"></div>
+      </div>
+      <button id="play-sound-btn" class="play-btn w-14 h-14 bg-gradient-to-br from-orange-400 to-amber-500 hover:from-orange-500 hover:to-amber-600 rounded-full shadow-lg flex items-center justify-center transform hover:scale-105 active:scale-95 transition-all duration-300 flex-shrink-0" title="重新播放語音">
+       <span class="text-xl">🔊</span>
+      </button>
+      <div class="flex items-center gap-1 flex-shrink-0">
+       <label class="text-orange-700 font-medium text-xs">語速</label>
+       <input type="range" id="speed-slider" min="0.1" max="1.6" step="0.1" value="0.7" class="h-2 bg-orange-200 rounded-lg appearance-none cursor-pointer w-14" style="accent-color: #fb923c;">
+       <span id="speed-display" class="text-orange-700 font-bold text-sm w-7 text-center">0.7x</span>
+      </div>
+      <div class="text-center flex-shrink-0">
+       <div id="elapsed-time" class="text-orange-700 font-bold text-sm">00:00</div>
+       <p class="text-orange-600 text-xs leading-tight">已用時間</p>
+      </div>
+      <button id="restart-btn" class="py-2 px-3 bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium text-xs rounded-xl transition-all flex-shrink-0"> 🔄 重新設置 </button>
+     </div>
+    </div>
+
+    <!-- Cards Container -->
+    <div class="flex-1 flex items-center justify-center overflow-auto">
+     <div id="cards-container" class="card-grid"></div>
+    </div>
+
+    <!-- Feedback Overlay -->
+    <div id="feedback-overlay" class="fixed inset-0 flex items-center justify-center pointer-events-none z-50 hidden">
+     <div id="feedback-icon" class="text-9xl bounce-in"></div>
+    </div>
+   </div>
+
+   <!-- Page 4: Complete -->
+   <div id="page4" class="min-h-full flex flex-col items-center justify-center p-6 hidden">
+    <div class="text-center">
+     <div class="inline-block p-6 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-full shadow-2xl mb-6 celebrate"><span class="text-7xl">🏆</span>
+     </div>
+     <h2 class="text-4xl font-black text-transparent bg-clip-text bg-gradient-to-r from-orange-600 to-amber-600 mb-4">太棒了！</h2>
+     <p class="text-orange-700 text-xl mb-6">你完成了所有題目！</p>
+
+     <!-- 比賽成績看板 -->
+     <div class="bg-white/90 backdrop-blur-sm rounded-3xl shadow-xl p-6 mb-8 border border-orange-100 flex justify-center gap-6">
+      <div class="text-center p-4 bg-orange-50 rounded-2xl w-32 border border-orange-100 shadow-inner">
+       <div class="text-sm text-orange-600 font-bold mb-1">⏱️ 完成時間</div>
+       <div id="final-time" class="text-3xl font-black text-orange-600">00:00</div>
+      </div>
+      <div class="text-center p-4 bg-red-50 rounded-2xl w-32 border border-red-100 shadow-inner">
+       <div class="text-sm text-red-600 font-bold mb-1">❌ 答錯次數</div>
+       <div id="final-mistakes" class="text-3xl font-black text-red-500">0</div>
+      </div>
+     </div>
+
+     <div class="flex gap-4 justify-center">
+      <button id="play-again-btn" class="py-4 px-8 bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white text-xl font-bold rounded-2xl shadow-lg hover:shadow-xl transform hover:-translate-y-1 transition-all duration-300"> 🔄 再玩一次 </button>
+      <button id="new-words-btn" class="py-4 px-8 bg-white hover:bg-gray-50 text-orange-600 text-xl font-bold rounded-2xl shadow-lg border-2 border-orange-200 hover:border-orange-300 transition-all duration-300"> 📝 換新語詞 </button>
+     </div>
+    </div>
+   </div>
+  </div>
+
+  <script>
+    // Default configuration
+    const defaultConfig = {
+      game_title: '康軒國語上學期聽語詞找卡片'
+    };
+
+    // 康軒國語 1～6 年級上學期語詞資料
+    const gradesData = [
+  {
+    "grade": "G1",
+    "label": "一年級上學期",
+    "lessons": [
+      {
+        "id": "G1_L1",
+        "name": "第一課　拍拍手",
+        "words": [
+          "拍手"
+        ]
+      },
+      {
+        "id": "G1_L2",
+        "name": "第二課　這是誰的",
+        "words": [
+          "一個"
+        ]
+      },
+      {
+        "id": "G1_L3",
+        "name": "第三課　秋千",
+        "words": [
+          "秋千",
+          "高山",
+          "大海",
+          "好朋友",
+          "我們",
+          "一起"
+        ]
+      },
+      {
+        "id": "G1_L4",
+        "name": "第四課　大個子，小個子",
+        "words": [
+          "個子",
+          "上課",
+          "青蛙",
+          "開心"
+        ]
+      },
+      {
+        "id": "G1_L5",
+        "name": "第五課　比一比",
+        "words": [
+          "門外",
+          "什麼",
+          "不同",
+          "早上",
+          "晚上",
+          "王子",
+          "主人"
+        ]
+      },
+      {
+        "id": "G1_L6",
+        "name": "第六課　小路",
+        "words": [
+          "小路",
+          "白花",
+          "紅花",
+          "一頭"
+        ]
+      }
+    ]
+  },
+  {
+    "grade": "G2",
+    "label": "二年級上學期",
+    "lessons": [
+      {
+        "id": "G2_L1",
+        "name": "第一課　新學年新希望",
+        "words": [
+          "學年",
+          "希望",
+          "位子",
+          "課本",
+          "淡淡",
+          "書香",
+          "老師",
+          "以前",
+          "大聲",
+          "成為",
+          "故事",
+          "用力",
+          "現在"
+        ]
+      },
+      {
+        "id": "G2_L2",
+        "name": "第二課　一起做早餐",
+        "words": [
+          "早餐",
+          "全家",
+          "番茄",
+          "輪子",
+          "起司",
+          "吐司",
+          "四四方方",
+          "城堡",
+          "接著",
+          "番茄醬",
+          "笑臉"
+        ]
+      },
+      {
+        "id": "G2_L3",
+        "name": "第三課　走過小巷",
+        "words": [
+          "叔叔",
+          "捧花",
+          "蝴蝶",
+          "新娘",
+          "彩筆",
+          "打扮",
+          "模樣",
+          "美麗"
+        ]
+      },
+      {
+        "id": "G2_L4",
+        "name": "第四課　運動會",
+        "words": [
+          "運動會",
+          "熱鬧",
+          "大會舞",
+          "笑容",
+          "跑步",
+          "比賽",
+          "汗水",
+          "協力",
+          "拔河",
+          "力氣",
+          "最後"
+        ]
+      },
+      {
+        "id": "G2_L5",
+        "name": "第五課　坐竹籃船",
+        "words": [
+          "家鄉",
+          "越南",
+          "暑假",
+          "碗公",
+          "划船",
+          "轉動",
+          "一邊",
+          "叫好",
+          "原本",
+          "近海",
+          "捕魚",
+          "活動",
+          "認識"
+        ]
+      },
+      {
+        "id": "G2_L6",
+        "name": "第六課　小鎮的柿餅節",
+        "words": [
+          "小鎮",
+          "柿餅節",
+          "新埔",
+          "因此",
+          "走進",
+          "金黃色",
+          "可愛",
+          "風乾",
+          "遊客",
+          "親朋好友",
+          "如意"
+        ]
+      },
+      {
+        "id": "G2_L7",
+        "name": "第七課　國王的新衣裳",
+        "words": [
+          "衣裳",
+          "簡單",
+          "聰明",
+          "大臣",
+          "不敢",
+          "東西",
+          "慌張",
+          "一直",
+          "大街",
+          "滿街",
+          "左思右想"
+        ]
+      },
+      {
+        "id": "G2_L8",
+        "name": "第八課　「聰明」的小熊",
+        "words": [
+          "口渴",
+          "烏鴉",
+          "瓶子",
+          "方法",
+          "森林",
+          "動物",
+          "旅行",
+          "中午",
+          "許多",
+          "石頭",
+          "難道",
+          "但是"
+        ]
+      },
+      {
+        "id": "G2_L9",
+        "name": "第九課　大象有多重？",
+        "words": [
+          "大象",
+          "曹操",
+          "粗大",
+          "柱子",
+          "部分",
+          "搖頭",
+          "曹沖",
+          "首先",
+          "下沉",
+          "多少",
+          "然後",
+          "年紀",
+          "竟然"
+        ]
+      },
+      {
+        "id": "G2_L10",
+        "name": "第十課　新年快樂",
+        "words": [
+          "雪梨",
+          "冬天",
+          "臺灣",
+          "季節",
+          "相反",
+          "煙火",
+          "等待",
+          "綻放",
+          "雖然",
+          "春節",
+          "年貨",
+          "期待",
+          "年夜飯"
+        ]
+      },
+      {
+        "id": "G2_L11",
+        "name": "第十一課　遠方來的黑皮",
+        "words": [
+          "黑皮",
+          "面具",
+          "舞者",
+          "海洋",
+          "寒冷",
+          "北方",
+          "沙子",
+          "著急",
+          "衣服",
+          "翅膀",
+          "充滿",
+          "思念"
+        ]
+      },
+      {
+        "id": "G2_L12",
+        "name": "第十二課　我愛冬天",
+        "words": [
+          "牠們",
+          "圓鼓鼓",
+          "熱絡",
+          "聊天",
+          "欣喜",
+          "發現",
+          "居然",
+          "冒煙",
+          "笑咪咪",
+          "幸福",
+          "團聚",
+          "愉快",
+          "火鍋",
+          "美妙"
+        ]
+      }
+    ]
+  },
+  {
+    "grade": "G3",
+    "label": "三年級上學期",
+    "lessons": [
+      {
+        "id": "G3_L1",
+        "name": "第一課　字的小旅行",
+        "words": [
+          "航行",
+          "忌妒",
+          "消失"
+        ]
+      },
+      {
+        "id": "G3_L2",
+        "name": "第二課　妙故事點點名",
+        "words": [
+          "歪打正著",
+          "窗戶",
+          "霧裡看花",
+          "點名",
+          "黑板",
+          "答案",
+          "專心",
+          "收穫",
+          "比賽",
+          "晃動",
+          "已經",
+          "手忙腳亂",
+          "雨傘",
+          "飛也似的",
+          "喊叫"
+        ]
+      },
+      {
+        "id": "G3_L3",
+        "name": "第三課　繞口令村",
+        "words": [
+          "由於",
+          "暴風雨",
+          "迷失",
+          "上岸",
+          "老闆",
+          "飛機",
+          "用料",
+          "實在",
+          "獅子",
+          "繞口令",
+          "停留",
+          "參觀"
+        ]
+      },
+      {
+        "id": "G3_L4",
+        "name": "第四課　小丑魚和海葵",
+        "words": [
+          "海葵",
+          "小丑魚",
+          "擺動",
+          "露出",
+          "不懷好意",
+          "觸手",
+          "欺負",
+          "感動",
+          "遇到",
+          "危險"
+        ]
+      },
+      {
+        "id": "G3_L5",
+        "name": "第五課　飛舞的絲帶",
+        "words": [
+          "練習",
+          "努力",
+          "指導",
+          "利用",
+          "壓住",
+          "秒針",
+          "整排",
+          "絲帶",
+          "鬆了一口氣",
+          "必定",
+          "通通",
+          "操場",
+          "翩翩起舞"
+        ]
+      },
+      {
+        "id": "G3_L6",
+        "name": "第六課　小女生",
+        "words": [
+          "非常",
+          "喵喵",
+          "關門",
+          "洗澡",
+          "哪怕",
+          "奮力",
+          "回應",
+          "平時",
+          "毛茸茸",
+          "肚子",
+          "柔細",
+          "一副",
+          "黏人",
+          "膠水"
+        ]
+      },
+      {
+        "id": "G3_L7",
+        "name": "閱讀階梯一　丸子與我",
+        "words": [
+          "治療犬",
+          "撫摸",
+          "難關",
+          "夢鄉",
+          "康復",
+          "退休"
+        ]
+      },
+      {
+        "id": "G3_L8",
+        "name": "第七課　淡水小鎮",
+        "words": [
+          "傳統",
+          "商行",
+          "古老",
+          "阿婆",
+          "鐵蛋",
+          "蒼老",
+          "山坡",
+          "回憶",
+          "夕陽",
+          "搖盪"
+        ]
+      },
+      {
+        "id": "G3_L9",
+        "name": "第八課　安平古堡參觀記",
+        "words": [
+          "教育",
+          "博物館",
+          "史料",
+          "模型",
+          "荷蘭",
+          "鄭成功",
+          "打敗",
+          "駐守",
+          "守護",
+          "勇敢",
+          "士兵",
+          "附近",
+          "瞭望臺",
+          "屋頂",
+          "地標"
+        ]
+      },
+      {
+        "id": "G3_L10",
+        "name": "第九課　馬太鞍的巴拉告",
+        "words": [
+          "花蓮",
+          "馬太鞍",
+          "溼地",
+          "阿美族",
+          "特別",
+          "方式",
+          "打造",
+          "植物",
+          "釣魚",
+          "智慧",
+          "生態"
+        ]
+      },
+      {
+        "id": "G3_L11",
+        "name": "第十課　狐狸的故事",
+        "words": [
+          "萬里",
+          "狐狸",
+          "兄弟",
+          "祕密",
+          "葡萄",
+          "放棄",
+          "烏鴉",
+          "妙計",
+          "強壯"
+        ]
+      },
+      {
+        "id": "G3_L12",
+        "name": "第十一課　巨人的花園",
+        "words": [
+          "歌曲",
+          "愉悅",
+          "拜訪",
+          "免得",
+          "離開",
+          "顯得",
+          "漫長",
+          "乾枯",
+          "恍然大悟",
+          "拆除",
+          "盛開"
+        ]
+      },
+      {
+        "id": "G3_L13",
+        "name": "第十二課　模仿貓",
+        "words": [
+          "農場",
+          "羨慕",
+          "模仿",
+          "啼聲",
+          "雞冠",
+          "沙啞",
+          "優雅",
+          "脖子",
+          "眼淚",
+          "松鼠",
+          "牙齒",
+          "羽毛",
+          "容易",
+          "發揮",
+          "掌聲"
+        ]
+      },
+      {
+        "id": "G3_L14",
+        "name": "閱讀階梯二　拜訪火燒島",
+        "words": [
+          "魯賓遜漂流記",
+          "金銀島",
+          "潛水人的天堂",
+          "浮潛",
+          "興致盎然",
+          "星斗",
+          "大開眼界"
+        ]
+      }
+    ]
+  },
+  {
+    "grade": "G4",
+    "label": "四年級上學期",
+    "lessons": [
+      {
+        "id": "G4_L1",
+        "name": "第一課　水陸小高手",
+        "words": [
+          "游泳",
+          "一般",
+          "多采多姿",
+          "滑行",
+          "遨遊",
+          "緩緩",
+          "陀螺",
+          "轉身",
+          "水陸",
+          "煩惱"
+        ]
+      },
+      {
+        "id": "G4_L2",
+        "name": "第二課　放學後",
+        "words": [
+          "招招手",
+          "食糧",
+          "姐姐",
+          "爭吵",
+          "警察",
+          "小偷",
+          "跳繩",
+          "依依不捨",
+          "結束",
+          "暫停",
+          "幸福"
+        ]
+      },
+      {
+        "id": "G4_L3",
+        "name": "第三課　我的籃球夢",
+        "words": [
+          "邀約",
+          "遙不可及",
+          "熟能生巧",
+          "反彈",
+          "不曾",
+          "指揮",
+          "此起彼落",
+          "喧鬧",
+          "優美",
+          "弧線"
+        ]
+      },
+      {
+        "id": "G4_L4",
+        "name": "第四課　永遠的馬偕",
+        "words": [
+          "馬偕",
+          "醫院",
+          "生命",
+          "奉獻",
+          "醫療",
+          "衛生",
+          "藥品",
+          "治病",
+          "翻山越嶺",
+          "捐錢",
+          "食宿",
+          "學堂",
+          "濃濃"
+        ]
+      },
+      {
+        "id": "G4_L5",
+        "name": "第五課　假如給我三天光明",
+        "words": [
+          "海倫‧凱勒",
+          "學業",
+          "勵志",
+          "寧靜",
+          "視力",
+          "注意",
+          "單憑",
+          "蓓蕾",
+          "任何",
+          "地毯",
+          "舒適",
+          "五彩繽紛",
+          "盡力"
+        ]
+      },
+      {
+        "id": "G4_L6",
+        "name": "第六課　攀登生命的高峰",
+        "words": [
+          "江秀真",
+          "開朗",
+          "珠穆朗瑪峰",
+          "母親",
+          "冷酷",
+          "磨練",
+          "攀登",
+          "訓練",
+          "谷底"
+        ]
+      },
+      {
+        "id": "G4_L7",
+        "name": "第七課　美味的一堂課",
+        "words": [
+          "咖哩",
+          "印度",
+          "甩餅",
+          "食材",
+          "醬料",
+          "義大利",
+          "麵條",
+          "濃郁",
+          "壽司",
+          "未知"
+        ]
+      },
+      {
+        "id": "G4_L8",
+        "name": "第八課　建築界的長頸鹿",
+        "words": [
+          "居高臨下",
+          "大樓",
+          "長頸鹿",
+          "代表",
+          "經濟",
+          "阻尼器",
+          "地震",
+          "東京晴空塔",
+          "通訊",
+          "吉隆坡",
+          "連通橋"
+        ]
+      },
+      {
+        "id": "G4_L9",
+        "name": "第九課　請到我的家鄉來",
+        "words": [
+          "泰國",
+          "華麗",
+          "和尚",
+          "逛逛",
+          "埃及",
+          "尼羅河",
+          "地勢",
+          "低窪",
+          "築堤",
+          "防潮",
+          "鬱金香",
+          "划船"
+        ]
+      },
+      {
+        "id": "G4_L10",
+        "name": "第十課　奇幻旋律",
+        "words": [
+          "奇幻",
+          "旋律",
+          "一瞬間",
+          "體驗",
+          "芝麻",
+          "大盜",
+          "邁開",
+          "臉龐",
+          "榮華富貴"
+        ]
+      },
+      {
+        "id": "G4_L11",
+        "name": "第十一課　兔子先生等等我",
+        "words": [
+          "背心",
+          "懷錶",
+          "上鎖",
+          "鑰匙",
+          "果汁",
+          "標示",
+          "迫不及待",
+          "口袋",
+          "盒子",
+          "扇子",
+          "遲到"
+        ]
+      },
+      {
+        "id": "G4_L12",
+        "name": "第十二課　老鞋匠和小精靈",
+        "words": [
+          "妻子",
+          "耐心",
+          "皮革",
+          "雙倍",
+          "謎團",
+          "鐘聲",
+          "小精靈",
+          "鐵鎚",
+          "嘖嘖稱奇",
+          "手舞足蹈",
+          "蹦蹦跳跳",
+          "內心"
+        ]
+      }
+    ]
+  },
+  {
+    "grade": "G5",
+    "label": "五年級上學期",
+    "lessons": [
+      {
+        "id": "G5_L1",
+        "name": "第一課　蚊帳大使",
+        "words": [
+          "蚊帳",
+          "非洲",
+          "瘧疾",
+          "募集",
+          "捐贈",
+          "獎狀",
+          "收藏",
+          "雜誌",
+          "基金會",
+          "全力以赴"
+        ]
+      },
+      {
+        "id": "G5_L2",
+        "name": "第二課　從空中看臺灣",
+        "words": [
+          "德國",
+          "似乎",
+          "血液",
+          "拍攝",
+          "颱風",
+          "記錄",
+          "哀愁",
+          "山巒",
+          "縱谷",
+          "臍帶",
+          "人禍",
+          "殘破",
+          "檳榔",
+          "降低",
+          "汙水",
+          "不斷"
+        ]
+      },
+      {
+        "id": "G5_L3",
+        "name": "第三課　攀岩高手",
+        "words": [
+          "陡峭",
+          "強勁",
+          "高聳",
+          "充飢",
+          "隱形",
+          "尖銳",
+          "冷箭",
+          "堅韌",
+          "虯鬚",
+          "繁茂",
+          "休止",
+          "蔓生",
+          "藉由",
+          "豐富",
+          "挫折"
+        ]
+      },
+      {
+        "id": "G5_L4",
+        "name": "第四課　恆久的美",
+        "words": [
+          "恆久",
+          "黃澄澄",
+          "稻穗",
+          "養活",
+          "來源",
+          "藝術家",
+          "樸實",
+          "撿拾",
+          "頭巾",
+          "腰痠背痛",
+          "樸素",
+          "尊嚴",
+          "任勞任怨",
+          "慷慨",
+          "滋潤"
+        ]
+      },
+      {
+        "id": "G5_L5",
+        "name": "第五課　它抓得住你——商標的故事",
+        "words": [
+          "商譽",
+          "服務",
+          "關聯",
+          "核准",
+          "申請",
+          "智慧財產局",
+          "黑松",
+          "註冊",
+          "企業",
+          "堅毅不拔",
+          "歷經",
+          "英文",
+          "銷售",
+          "霸主",
+          "項目"
+        ]
+      },
+      {
+        "id": "G5_L6",
+        "name": "第六課　故事「動」起來",
+        "words": [
+          "娛樂",
+          "汽船",
+          "口哨",
+          "經典",
+          "框架",
+          "劇情",
+          "父母",
+          "負責",
+          "判斷力",
+          "共鳴",
+          "脫穎而出",
+          "榮獲",
+          "細膩",
+          "效果",
+          "團隊",
+          "精益求精",
+          "樣貌",
+          "感官",
+          "增加"
+        ]
+      },
+      {
+        "id": "G5_L7",
+        "name": "第七課　為生命找出口",
+        "words": [
+          "逆風",
+          "可憐",
+          "物競天擇",
+          "好逸惡勞",
+          "鄰居",
+          "脈絡",
+          "精緻",
+          "脆弱",
+          "噴嚏",
+          "忙碌",
+          "興味盎然",
+          "精疲力盡"
+        ]
+      },
+      {
+        "id": "G5_L8",
+        "name": "第八課　最勇敢的女孩",
+        "words": [
+          "巴基斯坦",
+          "女性",
+          "恐怖",
+          "組織",
+          "霸占",
+          "廣播",
+          "控制",
+          "受傷",
+          "攻擊",
+          "受教權",
+          "威脅",
+          "康復",
+          "武器",
+          "震撼",
+          "恐懼"
+        ]
+      },
+      {
+        "id": "G5_L9",
+        "name": "第九課　在挫折中成長",
+        "words": [
+          "維持",
+          "奮戰",
+          "崎嶇",
+          "拳擊",
+          "癌症",
+          "銅牌",
+          "屢屢",
+          "減少",
+          "給予",
+          "幼芽",
+          "椰子",
+          "即使",
+          "腐爛",
+          "衝擊",
+          "鍛造",
+          "鍛鍊"
+        ]
+      },
+      {
+        "id": "G5_L10",
+        "name": "第十課　山中寄情",
+        "words": [
+          "唐朝",
+          "恬淡",
+          "日暮",
+          "柴扉",
+          "完畢",
+          "簡陋",
+          "傍晚",
+          "確定",
+          "閒適",
+          "幽人",
+          "官職",
+          "吟唱",
+          "空曠"
+        ]
+      },
+      {
+        "id": "G5_L11",
+        "name": "第十一課　與達駭黑熊走入山林",
+        "words": [
+          "達駭",
+          "疤痕",
+          "鐵罐",
+          "咚咚",
+          "碰運氣",
+          "傾盆",
+          "營火",
+          "崇拜",
+          "棄置",
+          "奄奄一息",
+          "小心翼翼",
+          "祈禱",
+          "吼聲",
+          "喉嚨"
+        ]
+      },
+      {
+        "id": "G5_L12",
+        "name": "第十二課　荒島上的國王",
+        "words": [
+          "劇烈",
+          "暈船",
+          "黃昏",
+          "船艙",
+          "途中",
+          "野獸",
+          "渾身",
+          "擱淺",
+          "礁岩",
+          "木筏",
+          "倒塌",
+          "烤爐",
+          "躍躍欲試"
+        ]
+      }
+    ]
+  },
+  {
+    "grade": "G6",
+    "label": "六年級上學期",
+    "lessons": [
+      {
+        "id": "G6_L1",
+        "name": "第一課　跑道",
+        "words": [
+          "壓軸",
+          "爭奪",
+          "委屈",
+          "偏心",
+          "搬運",
+          "芥蒂",
+          "壓抑",
+          "拒絕",
+          "尷尬",
+          "後悔",
+          "拱手讓人",
+          "距離",
+          "默默",
+          "鬥志",
+          "扭曲",
+          "猛然"
+        ]
+      },
+      {
+        "id": "G6_L2",
+        "name": "第二課　朱子治家格言選",
+        "words": [
+          "綢繆",
+          "掘井",
+          "纏繞",
+          "束縛",
+          "瓦缶",
+          "珍饈",
+          "陶器",
+          "施惠",
+          "預留",
+          "樂極生悲"
+        ]
+      },
+      {
+        "id": "G6_L3",
+        "name": "第三課　談遇見更好的自己",
+        "words": [
+          "卓越",
+          "培養",
+          "總裁",
+          "瑣事",
+          "方仲永",
+          "耕田",
+          "賺錢",
+          "無異",
+          "惋惜",
+          "欠缺",
+          "砥礪",
+          "驕傲自滿",
+          "耕耘",
+          "茁壯"
+        ]
+      },
+      {
+        "id": "G6_L4",
+        "name": "第四課　臺灣美食詩選",
+        "words": [
+          "鼎邊趖",
+          "颳風",
+          "廚師",
+          "晒乾",
+          "竹筍",
+          "醃製",
+          "攪拌",
+          "油炸",
+          "晶瑩",
+          "饗宴",
+          "彰化",
+          "豬肉"
+        ]
+      },
+      {
+        "id": "G6_L5",
+        "name": "第五課　最好的味覺禮物",
+        "words": [
+          "泡沫",
+          "下午茶",
+          "粉身碎骨",
+          "退避三舍",
+          "熬煮",
+          "砂糖",
+          "混合",
+          "焦糖",
+          "熱騰騰",
+          "啜飲",
+          "流淌",
+          "豐沛"
+        ]
+      },
+      {
+        "id": "G6_L6",
+        "name": "第六課　珍珠奶茶",
+        "words": [
+          "風靡",
+          "烹茶",
+          "樹薯",
+          "粉末",
+          "增添",
+          "擴展",
+          "聯袂",
+          "黏稠",
+          "平衡",
+          "徜徉",
+          "披薩",
+          "煉乳"
+        ]
+      },
+      {
+        "id": "G6_L7",
+        "name": "第七課　大小剛好的鞋子",
+        "words": [
+          "仰光",
+          "緬甸",
+          "腳踝",
+          "呢絨",
+          "下襬",
+          "恣意",
+          "批判",
+          "行徑",
+          "謹記",
+          "恰恰",
+          "乏人問津",
+          "放之四海而皆準",
+          "嗤之以鼻"
+        ]
+      },
+      {
+        "id": "G6_L8",
+        "name": "第八課　狐假虎威",
+        "words": [
+          "戰國策",
+          "劉向",
+          "編纂",
+          "寓言",
+          "鷸蚌相爭",
+          "記述",
+          "顯赫",
+          "畏懼",
+          "詢問",
+          "諷刺",
+          "蒙蔽",
+          "不妨",
+          "虛張聲勢",
+          "誘導"
+        ]
+      },
+      {
+        "id": "G6_L9",
+        "name": "第九課　空城計",
+        "words": [
+          "街亭",
+          "司馬懿",
+          "旗幟",
+          "崗位",
+          "百姓",
+          "倘若",
+          "書僮",
+          "撤退",
+          "諸葛亮",
+          "謹慎",
+          "丞相"
+        ]
+      },
+      {
+        "id": "G6_L10",
+        "name": "第十課　耶誕節",
+        "words": [
+          "耶誕節",
+          "郊外",
+          "慈祥",
+          "劈啪",
+          "零用錢",
+          "厭倦",
+          "辯護",
+          "自私自利",
+          "貧窮",
+          "關係",
+          "稍微",
+          "罕見",
+          "暖烘烘",
+          "衷心",
+          "鋼琴"
+        ]
+      },
+      {
+        "id": "G6_L11",
+        "name": "第十一課　下午茶風波",
+        "words": [
+          "恢復",
+          "活潑",
+          "草莓",
+          "客廳",
+          "前額",
+          "灌醉",
+          "原諒",
+          "雙脣",
+          "乞求",
+          "神采煥發",
+          "雪橇",
+          "迴盪"
+        ]
+      },
+      {
+        "id": "G6_L12",
+        "name": "第十二課　橘子",
+        "words": [
+          "車廂",
+          "臉頰",
+          "包袱",
+          "凍瘡",
+          "狼狽",
+          "疲憊",
+          "淒厲",
+          "隧道",
+          "卯足全力",
+          "全神貫注",
+          "岔路",
+          "欄柵",
+          "矮小",
+          "陰暗",
+          "蒼茫",
+          "鬱悶"
+        ]
+      }
+    ]
+  }
+];
+
+    // Game state
+    let selectedGradeCode = '';
+    let selectedChapters = new Set(); // stores lesson id strings (e.g. 'G3_L1')
+    let allWords = [];
+    let selectedWords = [];
+    let currentTargetWords = [];
+    let currentSequenceIndex = 0;
+    let answeredCorrectly = new Set();
+    let questionsAnswered = 0;
+    let totalAttempts = 0;
+    let wrongAttempts = 0;
+
+    let selectedCardCount = 0;
+    let selectedQuestionCount = 0;
+    let selectedDifficulty = 1;
+
+    // DOM Elements
+    const page1 = document.getElementById('page1');
+    const page2 = document.getElementById('page2');
+    const page3 = document.getElementById('page3');
+    const page4 = document.getElementById('page4');
+    const gradeSelect = document.getElementById('grade-select');
+    const chaptersSection = document.getElementById('chapters-section');
+    const gradePlaceholder = document.getElementById('grade-placeholder');
+    const chaptersContainer = document.getElementById('chapters-container');
+    const selectedSummary = document.getElementById('selected-summary');
+    const totalWordsCount = document.getElementById('total-words-count');
+    const minWordsHint = document.getElementById('min-words-hint');
+    const countOptions = document.getElementById('count-options');
+    const questionCountOptions = document.getElementById('question-count-options');
+    const cardsContainer = document.getElementById('cards-container');
+    const progressText = document.getElementById('progress-text');
+    const progressBar = document.getElementById('progress-bar');
+    const feedbackOverlay = document.getElementById('feedback-overlay');
+    const feedbackIcon = document.getElementById('feedback-icon');
+    const availableCount = document.getElementById('available-count');
+    const mainTitle = document.getElementById('main-title');
+    const voiceSelect = document.getElementById('voice-select');
+
+    let currentSpeed = 0.7;
+    let availableVoices = [];
+    let selectedVoiceName = 'auto';
+    let gameStartTime = null;
+    let gameTimer = null;
+    let gamePaused = false;
+
+    function getCurrentGradeObj() {
+      return gradesData.find(g => g.grade === selectedGradeCode) || null;
+    }
+
+    // Populate Grade Dropdown
+    function populateGradeDropdown() {
+      gradeSelect.innerHTML = '<option value="">-- 請先選擇年級 --</option>';
+      gradesData.forEach(g => {
+        const totalW = g.lessons.reduce((sum, l) => sum + l.words.length, 0);
+        const opt = document.createElement('option');
+        opt.value = g.grade;
+        opt.textContent = `${g.label}（共 ${g.lessons.length} 課 / ${totalW} 個語詞）`;
+        gradeSelect.appendChild(opt);
+      });
+    }
+
+    // Generate chapter buttons for the currently selected grade
+    function generateChapterButtons() {
+      const gradeObj = getCurrentGradeObj();
+      chaptersContainer.innerHTML = '';
+
+      if (!gradeObj) {
+        chaptersSection.classList.add('hidden');
+        gradePlaceholder.classList.remove('hidden');
+        return;
+      }
+
+      chaptersSection.classList.remove('hidden');
+      gradePlaceholder.classList.add('hidden');
+
+      gradeObj.lessons.forEach((chapter, index) => {
+        const btn = document.createElement('button');
+        const isSelected = selectedChapters.has(chapter.id);
+        btn.type = 'button';
+        const baseClasses = 'chapter-btn p-4 rounded-2xl text-center transition-all duration-300 border-2 flex flex-col items-center justify-center';
+        const selectedClasses = isSelected
+          ? 'border-orange-500 bg-orange-100 ring-4 ring-orange-200 shadow-lg'
+          : 'border-orange-200 bg-white hover:border-orange-400 hover:bg-orange-50';
+        btn.className = `${baseClasses} ${selectedClasses}`;
+
+        const parts = chapter.name.split('　');
+        const label = parts[0] || `第${index + 1}課`;
+        const title = parts.slice(1).join('　') || chapter.name;
+
+        btn.innerHTML = `
+          <span class="text-xs font-bold text-orange-500 mb-1">${label}</span>
+          <span class="text-base font-bold text-orange-900 leading-snug mb-1.5">${title}</span>
+          <span class="text-xs px-2 py-0.5 rounded-full ${isSelected ? 'bg-orange-500 text-white' : 'bg-orange-100 text-orange-700'}">${chapter.words.length} 個語詞</span>
+        `;
+        btn.dataset.chapterId = chapter.id;
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          toggleChapter(chapter.id);
+        });
+        chaptersContainer.appendChild(btn);
+      });
+    }
+
+    // Toggle chapter selection
+    function toggleChapter(chapterId) {
+      if (selectedChapters.has(chapterId)) {
+        selectedChapters.delete(chapterId);
+      } else {
+        selectedChapters.add(chapterId);
+      }
+      updateChapterDisplay();
+      generateChapterButtons();
+    }
+
+    // Update chapter display summary
+    function updateChapterDisplay() {
+      const gradeObj = getCurrentGradeObj();
+      const nextBtn = document.getElementById('next-to-page2');
+
+      if (!gradeObj) {
+        selectedSummary.textContent = '尚未選擇年級';
+        totalWordsCount.textContent = '共 0 個語詞';
+        minWordsHint.classList.add('hidden');
+        nextBtn.disabled = true;
+        return;
+      }
+
+      if (selectedChapters.size === 0) {
+        selectedSummary.textContent = `${gradeObj.label}（尚未選擇課文）`;
+        totalWordsCount.textContent = '共 0 個語詞';
+        minWordsHint.classList.add('hidden');
+        nextBtn.disabled = true;
+        return;
+      }
+
+      const chosenLessons = gradeObj.lessons.filter(l => selectedChapters.has(l.id));
+      const chapterNames = chosenLessons.map(l => l.name.split('　')[0]).join('、');
+      selectedSummary.textContent = `${gradeObj.label}：${chapterNames}`;
+
+      const uniqueWords = new Set();
+      chosenLessons.forEach(l => l.words.forEach(w => uniqueWords.add(w)));
+      const totalWords = uniqueWords.size;
+      totalWordsCount.textContent = `共 ${totalWords} 個語詞`;
+
+      if (totalWords < 2) {
+        minWordsHint.classList.remove('hidden');
+        nextBtn.disabled = true;
+      } else {
+        minWordsHint.classList.add('hidden');
+        nextBtn.disabled = false;
+      }
+    }
+
+    // Show page
+    function showPage(pageNum) {
+      [page1, page2, page3, page4].forEach((p, i) => {
+        p.classList.toggle('hidden', i !== pageNum - 1);
+      });
+    }
+
+    // 選擇難度
+    function selectDifficulty(diff) {
+      selectedDifficulty = diff;
+      document.querySelectorAll('.diff-option').forEach(btn => {
+        const d = parseInt(btn.dataset.diff, 10);
+        const isSelected = d === diff;
+        const isDisabled = d > allWords.length;
+        btn.disabled = isDisabled;
+        btn.classList.toggle('opacity-40', isDisabled);
+        btn.classList.toggle('cursor-not-allowed', isDisabled);
+
+        if (d === 1) {
+          btn.className = `diff-option py-4 px-2 border-2 rounded-2xl text-center transition-all duration-300 ${isSelected ? 'border-green-500 bg-green-100 ring-4 ring-green-200' : 'border-green-200 bg-green-50 hover:bg-green-100 hover:border-green-400'}`;
+        } else if (d === 2) {
+          btn.className = `diff-option py-4 px-2 border-2 rounded-2xl text-center transition-all duration-300 ${isSelected ? 'border-yellow-500 bg-yellow-100 ring-4 ring-yellow-200' : 'border-yellow-200 bg-yellow-50 hover:bg-yellow-100 hover:border-yellow-400'}`;
+        } else if (d === 3) {
+          btn.className = `diff-option py-4 px-2 border-2 rounded-2xl text-center transition-all duration-300 ${isSelected ? 'border-red-500 bg-red-100 ring-4 ring-red-200' : 'border-red-200 bg-red-50 hover:bg-red-100 hover:border-red-400'}`;
+        }
+        if (isDisabled) {
+          btn.classList.add('opacity-40', 'cursor-not-allowed');
+        }
+      });
+
+      const minCards = Math.max(2, selectedDifficulty);
+      if (selectedCardCount < minCards && selectedCardCount !== 0) {
+        selectCardCount(Math.min(minCards, allWords.length));
+      }
+      generateCountOptions(allWords.length, minCards);
+      checkPageReadiness();
+    }
+
+    // 產生卡片數量選項
+    function generateCountOptions(maxCount, minCards = 2) {
+      countOptions.innerHTML = '';
+      const options = [];
+
+      for (let i = minCards; i <= Math.min(10, maxCount); i++) {
+        options.push(i);
+      }
+
+      if (options.length === 0) {
+        options.push(Math.max(1, Math.min(maxCount, minCards)));
+      }
+
+      options.forEach(count => {
+        const btn = document.createElement('button');
+        btn.className = 'count-option py-4 px-3 bg-orange-50 hover:bg-orange-100 border-2 border-orange-200 hover:border-orange-400 rounded-2xl text-center transition-all duration-300';
+        btn.innerHTML = `
+          <span class="text-2xl block mb-1">🎴</span>
+          <span class="text-xl font-bold text-orange-700">${count}</span>
+        `;
+        btn.dataset.count = count;
+        btn.addEventListener('click', () => selectCardCount(count));
+
+        if (selectedCardCount === count) {
+          btn.classList.add('border-orange-500', 'bg-orange-100', 'ring-4', 'ring-orange-200');
+        }
+        countOptions.appendChild(btn);
+      });
+    }
+
+    // Generate question count options
+    function generateQuestionCountOptions(maxCount) {
+      questionCountOptions.innerHTML = '';
+      const options = [];
+
+      for (let i = 2; i <= Math.min(10, maxCount); i++) {
+        options.push(i);
+      }
+
+      options.forEach(count => {
+        const btn = document.createElement('button');
+        btn.className = 'question-option py-4 px-3 bg-blue-50 hover:bg-blue-100 border-2 border-blue-200 hover:border-blue-400 rounded-2xl text-center transition-all duration-300';
+        btn.innerHTML = `
+          <span class="text-2xl block mb-1">❓</span>
+          <span class="text-xl font-bold text-blue-700">${count}</span>
+        `;
+        btn.dataset.count = count;
+        btn.addEventListener('click', () => selectQuestionCount(count));
+        questionCountOptions.appendChild(btn);
+      });
+    }
+
+    // Select card count
+    function selectCardCount(count) {
+      selectedCardCount = count;
+      document.querySelectorAll('.count-option').forEach(btn => {
+        const isSelected = parseInt(btn.dataset.count, 10) === count;
+        btn.classList.toggle('border-orange-500', isSelected);
+        btn.classList.toggle('bg-orange-100', isSelected);
+        btn.classList.toggle('ring-4', isSelected);
+        btn.classList.toggle('ring-orange-200', isSelected);
+      });
+      checkPageReadiness();
+    }
+
+    // Select question count
+    function selectQuestionCount(count) {
+      selectedQuestionCount = count;
+      document.querySelectorAll('.question-option').forEach(btn => {
+        const isSelected = parseInt(btn.dataset.count, 10) === count;
+        btn.classList.toggle('border-blue-500', isSelected);
+        btn.classList.toggle('bg-blue-100', isSelected);
+        btn.classList.toggle('ring-4', isSelected);
+        btn.classList.toggle('ring-blue-200', isSelected);
+      });
+      checkPageReadiness();
+    }
+
+    // Check if both options are selected
+    function checkPageReadiness() {
+      document.getElementById('start-game').disabled = selectedCardCount === 0 || selectedQuestionCount === 0;
+    }
+
+    // Shuffle array
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function getWordLengthClass(word) {
+      const len = Array.from(word).length;
+      if (len >= 6) return 'word-len-long';
+      if (len === 5) return 'word-len-5';
+      if (len === 4) return 'word-len-4';
+      return '';
+    }
+
+    // 產生畫面中的卡片
+    function generateCards() {
+      cardsContainer.innerHTML = '';
+
+      let cardsToShow = [...currentTargetWords];
+      let distractors = selectedWords.filter(w => !currentTargetWords.includes(w));
+      distractors = shuffleArray(distractors);
+
+      while (cardsToShow.length < selectedCardCount && distractors.length > 0) {
+        cardsToShow.push(distractors.pop());
+      }
+
+      cardsToShow = shuffleArray(cardsToShow);
+
+      cardsToShow.forEach((word, index) => {
+        const card = document.createElement('div');
+        const lenClass = getWordLengthClass(word);
+        card.className = 'word-card p-4 rounded-2xl shadow-lg border-2 slide-in bg-gradient-to-br from-white to-orange-50 border-orange-200 hover:border-orange-400';
+        card.innerHTML = `<span class="dynamic-word-text ${lenClass} font-bold text-orange-800">${word}</span>`;
+        card.dataset.word = word;
+        card.style.animationDelay = `${index * 0.05}s`;
+
+        card.addEventListener('click', () => handleCardClick(word, card));
+        cardsContainer.appendChild(card);
+      });
+
+      setTimeout(() => speakWords(), 600);
+    }
+
+    // 選取下一題的目標語詞
+    function selectNextTarget() {
+      if (questionsAnswered >= selectedQuestionCount) {
+        showCompletePage();
+        return false;
+      }
+
+      currentTargetWords = [];
+      let untested = selectedWords.filter(w => !answeredCorrectly.has(w));
+      const wordsToPick = Math.min(selectedDifficulty, selectedWords.length);
+
+      for (let i = 0; i < wordsToPick; i++) {
+        if (untested.length === 0) {
+          untested = selectedWords.filter(w => !currentTargetWords.includes(w));
+        }
+        const idx = Math.floor(Math.random() * untested.length);
+        const word = untested.splice(idx, 1)[0];
+        currentTargetWords.push(word);
+        answeredCorrectly.add(word);
+      }
+
+      currentSequenceIndex = 0;
+      return true;
+    }
+
+    // Update progress display
+    function updateProgress() {
+      const total = selectedQuestionCount;
+      progressText.textContent = `第 ${questionsAnswered + 1} 題 / 共 ${total} 題`;
+      progressBar.style.width = `${(questionsAnswered / total) * 100}%`;
+    }
+
+    // 依序唸出陣列中的語詞
+    function speakWords() {
+      if (!currentTargetWords || currentTargetWords.length === 0) return;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+
+        const textToSpeak = currentTargetWords.join('，');
+        const utterance = new SpeechSynthesisUtterance(textToSpeak);
+        utterance.lang = 'zh-TW';
+        utterance.rate = currentSpeed;
+        utterance.pitch = 1;
+
+        const voices = availableVoices.length ? availableVoices : window.speechSynthesis.getVoices();
+        const preferredNames = /hsiao|yating|hanhan|zhiwei|台灣|臺灣|taiwan|國語|mandarin/i;
+        const chineseVoice = selectedVoiceName !== 'auto'
+          ? voices.find(v => v.name === selectedVoiceName)
+          : voices.slice().sort((a, b) => {
+              const aScore = (a.lang.toLowerCase().startsWith('zh-tw') ? 20 : 0) + (preferredNames.test(a.name) ? 10 : 0);
+              const bScore = (b.lang.toLowerCase().startsWith('zh-tw') ? 20 : 0) + (preferredNames.test(b.name) ? 10 : 0);
+              return bScore - aScore;
+            }).find(v => v.lang.includes('zh') || v.lang.includes('cmn'));
+
+        if (chineseVoice) {
+          utterance.voice = chineseVoice;
+          utterance.lang = chineseVoice.lang;
+        }
+
+        window.speechSynthesis.speak(utterance);
+      }
+    }
+
+    // Play success sound
+    function playSuccessSound() {
+      try {
+        const audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioContext.currentTime;
+
+        const osc1 = audioContext.createOscillator();
+        const osc2 = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        osc1.connect(gain);
+        osc2.connect(gain);
+        gain.connect(audioContext.destination);
+
+        osc1.frequency.value = 523.25; // C5
+        osc1.start(now);
+        osc1.stop(now + 0.1);
+
+        osc2.frequency.value = 659.25; // E5
+        osc2.start(now + 0.15);
+        osc2.stop(now + 0.25);
+
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.setValueAtTime(0, now + 0.3);
+      } catch (e) {
+        console.error('Failed to play sound:', e);
+      }
+    }
+
+    // Show feedback overlay
+    function showFeedback(isCorrect) {
+      feedbackIcon.textContent = isCorrect ? '⭕' : '❌';
+      feedbackIcon.className = 'text-9xl bounce-in';
+      feedbackOverlay.classList.remove('hidden');
+
+      setTimeout(() => {
+        feedbackOverlay.classList.add('hidden');
+      }, 400);
+    }
+
+    // Create confetti
+    function createConfetti() {
+      const colors = ['#f97316', '#fbbf24', '#22c55e', '#3b82f6', '#ec4899'];
+      for (let i = 0; i < 50; i++) {
+        const confetti = document.createElement('div');
+        confetti.className = 'confetti';
+        confetti.style.cssText = `
+          position: fixed;
+          width: 10px;
+          height: 10px;
+          background: ${colors[Math.floor(Math.random() * colors.length)]};
+          left: ${Math.random() * 100}vw;
+          top: -10px;
+          border-radius: ${Math.random() > 0.5 ? '50%' : '0'};
+          animation: fall ${2 + Math.random() * 2}s linear forwards;
+        `;
+        document.body.appendChild(confetti);
+
+        setTimeout(() => confetti.remove(), 4000);
+      }
+
+      if (!document.getElementById('confetti-style')) {
+        const style = document.createElement('style');
+        style.id = 'confetti-style';
+        style.textContent = `
+          @keyframes fall {
+            to {
+              transform: translateY(100vh) rotate(720deg);
+              opacity: 0;
+            }
+          }
+        `;
+        document.head.appendChild(style);
+      }
+    }
+
+    // 處理卡片點擊
+    function handleCardClick(word, card) {
+      if (card.classList.contains('correct')) return;
+
+      totalAttempts++;
+      const expectedWord = currentTargetWords[currentSequenceIndex];
+
+      if (word === expectedWord) {
+        showFeedback(true);
+        card.classList.add('correct');
+        currentSequenceIndex++;
+
+        if (currentSequenceIndex >= currentTargetWords.length) {
+          playSuccessSound();
+          questionsAnswered++;
+
+          setTimeout(() => {
+            if (questionsAnswered >= selectedQuestionCount) {
+              showCompletePage();
+            } else {
+              selectNextTarget();
+              updateProgress();
+              generateCards();
+            }
+          }, 600);
+        }
+      } else {
+        wrongAttempts++;
+        showFeedback(false);
+        card.classList.add('wrong', 'shake');
+
+        currentSequenceIndex = 0;
+        document.querySelectorAll('.word-card.correct').forEach(c => {
+          c.classList.remove('correct');
+        });
+
+        setTimeout(() => {
+          card.classList.remove('wrong', 'shake');
+        }, 500);
+      }
+    }
+
+    // Show complete page
+    function showCompletePage() {
+      gamePaused = true;
+      clearInterval(gameTimer);
+
+      const elapsedMs = Date.now() - gameStartTime;
+      const elapsedSeconds = Math.floor(elapsedMs / 1000);
+      const minutes = Math.floor(elapsedSeconds / 60);
+      const seconds = elapsedSeconds % 60;
+      const timeStr = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+
+      document.getElementById('final-time').textContent = timeStr;
+      document.getElementById('final-mistakes').textContent = wrongAttempts;
+
+      showPage(4);
+      createConfetti();
+    }
+
+    // Start game
+    function startGame() {
+      selectedWords = shuffleArray(allWords);
+      questionsAnswered = 0;
+      answeredCorrectly = new Set();
+      totalAttempts = 0;
+      wrongAttempts = 0;
+      gameStartTime = Date.now();
+      gamePaused = false;
+
+      selectNextTarget();
+      updateProgress();
+      generateCards();
+      startTimer();
+      showPage(3);
+    }
+
+    // Reset game
+    function resetGame() {
+      startGame();
+    }
+
+    // Event Listeners
+    gradeSelect.addEventListener('change', (e) => {
+      selectedGradeCode = e.target.value;
+      selectedChapters = new Set();
+      generateChapterButtons();
+      updateChapterDisplay();
+    });
+
+    document.getElementById('select-all-chapters').addEventListener('click', () => {
+      const gradeObj = getCurrentGradeObj();
+      if (!gradeObj) return;
+      gradeObj.lessons.forEach(l => selectedChapters.add(l.id));
+      generateChapterButtons();
+      updateChapterDisplay();
+    });
+
+    document.getElementById('clear-all-chapters').addEventListener('click', () => {
+      selectedChapters = new Set();
+      generateChapterButtons();
+      updateChapterDisplay();
+    });
+
+    document.getElementById('next-to-page2').addEventListener('click', () => {
+      const gradeObj = getCurrentGradeObj();
+      if (!gradeObj) return;
+
+      const uniqueWords = [];
+      const seen = new Set();
+      gradeObj.lessons.forEach(chapter => {
+        if (selectedChapters.has(chapter.id)) {
+          chapter.words.forEach(w => {
+            if (!seen.has(w)) {
+              seen.add(w);
+              uniqueWords.push(w);
+            }
+          });
+        }
+      });
+      allWords = uniqueWords;
+
+      availableCount.textContent = `${gradeObj.label}｜共有 ${allWords.length} 個語詞可選`;
+
+      if (selectedDifficulty > allWords.length) {
+        selectedDifficulty = Math.min(1, allWords.length);
+      }
+      const minCards = Math.max(2, selectedDifficulty);
+      generateCountOptions(allWords.length, minCards);
+      generateQuestionCountOptions(allWords.length);
+      selectedCardCount = 0;
+      selectedQuestionCount = 0;
+
+      selectDifficulty(selectedDifficulty);
+
+      document.getElementById('start-game').disabled = true;
+      showPage(2);
+    });
+
+    document.querySelectorAll('.diff-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (!btn.disabled) {
+          selectDifficulty(parseInt(btn.dataset.diff, 10));
+        }
+      });
+    });
+
+    document.getElementById('back-to-page1').addEventListener('click', () => {
+      showPage(1);
+    });
+
+    document.getElementById('start-game').addEventListener('click', startGame);
+
+    document.getElementById('play-sound-btn').addEventListener('click', () => {
+      const btn = document.getElementById('play-sound-btn');
+      btn.classList.add('scale-90');
+      setTimeout(() => btn.classList.remove('scale-90'), 150);
+      speakWords();
+    });
+
+    document.getElementById('speed-slider').addEventListener('input', (e) => {
+      currentSpeed = parseFloat(e.target.value);
+      document.getElementById('speed-display').textContent = currentSpeed.toFixed(1) + 'x';
+    });
+
+    document.getElementById('restart-btn').addEventListener('click', () => {
+      gamePaused = true;
+      clearInterval(gameTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      showPage(2);
+    });
+
+    document.getElementById('play-again-btn').addEventListener('click', resetGame);
+
+    document.getElementById('new-words-btn').addEventListener('click', () => {
+      gamePaused = true;
+      clearInterval(gameTimer);
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      selectedChapters = new Set();
+      updateChapterDisplay();
+      generateChapterButtons();
+      showPage(1);
+    });
+
+    // Start timer function
+    function startTimer() {
+      if (gameTimer) clearInterval(gameTimer);
+
+      gameTimer = setInterval(() => {
+        if (!gamePaused) {
+          const elapsedMs = Date.now() - gameStartTime;
+          const elapsedSeconds = Math.floor(elapsedMs / 1000);
+          const minutes = Math.floor(elapsedSeconds / 60);
+          const seconds = elapsedSeconds % 60;
+          document.getElementById('elapsed-time').textContent =
+            `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+      }, 100);
+    }
+
+    // Load and let players choose a natural Taiwan Chinese voice when available
+    function populateVoiceOptions() {
+      if (!('speechSynthesis' in window) || !voiceSelect) return;
+      const voices = window.speechSynthesis.getVoices();
+      availableVoices = voices.filter(v => /zh|cmn|nan|hak/i.test(v.lang) || /台灣|臺灣|taiwan|mandarin|國語|hsiao|yating|hanhan|zhiwei/i.test(v.name));
+      availableVoices.sort((a, b) => {
+        const aScore = a.lang.toLowerCase().startsWith('zh-tw') ? 0 : 1;
+        const bScore = b.lang.toLowerCase().startsWith('zh-tw') ? 0 : 1;
+        return aScore - bScore || a.name.localeCompare(b.name);
+      });
+      const previous = selectedVoiceName;
+      voiceSelect.innerHTML = '<option value="auto">自動選擇台灣中文語音</option>' + availableVoices.map(v => `<option value="${v.name.replace(/&/g, '&amp;').replace(/"/g, '&quot;')}">${v.name}（${v.lang}）</option>`).join('');
+      if (availableVoices.some(v => v.name === previous)) voiceSelect.value = previous;
+      else voiceSelect.value = 'auto';
+    }
+
+    voiceSelect.addEventListener('change', () => {
+      selectedVoiceName = voiceSelect.value || 'auto';
+      localStorage.setItem('guoyuVoiceName', selectedVoiceName);
+    });
+    selectedVoiceName = localStorage.getItem('guoyuVoiceName') || 'auto';
+
+    if ('speechSynthesis' in window) {
+      populateVoiceOptions();
+      window.speechSynthesis.onvoiceschanged = populateVoiceOptions;
+    }
+
+    // Initialize UI
+    populateGradeDropdown();
+    generateChapterButtons();
+    updateChapterDisplay();
+  </script>
+ </body>
+</html>
