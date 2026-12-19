@@ -71,6 +71,11 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.jpg"
   },
   {
+    "name": "康軒國語上學期語詞填空防禦戰",
+    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.html",
+    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.jpg"
+  },
+  {
     "name": "康軒國語上學期語詞打磚塊",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E6%89%93%E7%A3%9A%E5%A1%8A.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E6%89%93%E7%A3%9A%E5%A1%8A.jpg"
@@ -79,11 +84,6 @@ window.GAME_CATALOG = [
     "name": "康軒國語上學期語詞格鬥",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E6%A0%BC%E9%AC%A5.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E6%A0%BC%E9%AC%A5.jpg"
-  },
-  {
-    "name": "康軒國語六下語詞填空防禦戰",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.jpg"
   },
   {
     "name": "康軒國語六下語詞解釋貪食蛇",
