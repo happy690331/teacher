@@ -1,0 +1,618 @@
+<!doctype html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>康軒國語上學期生字轉轉轉</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      min-height: 100%;
+      margin: 0;
+    }
+
+    body {
+      padding: 16px 20px 32px;
+      font-family: 'Microsoft JhengHei', '微軟正黑體', 'Noto Sans TC', sans-serif;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: #333;
+    }
+
+    .game-container {
+      max-width: 920px;
+      margin: 0 auto;
+      background: white;
+      border-radius: 24px;
+      padding: 24px 32px 32px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.22);
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 18px;
+    }
+
+    .title {
+      font-size: 2.1rem;
+      color: #2d3748;
+      margin: 0 0 10px 0;
+      font-weight: bold;
+      line-height: 1.3;
+    }
+
+    .game-lesson-badge {
+      display: inline-block;
+      background: #edf2f7;
+      color: #4a5568;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+
+    .stage-info {
+      background: #e2e8f0;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 1.15rem;
+      color: #2d3748;
+      font-weight: 600;
+    }
+
+    .game-area {
+      background: #f7fafc;
+      border-radius: 16px;
+      padding: 30px;
+      margin: 20px 0;
+      min-height: 280px;
+      position: relative;
+      border: 3px dashed #cbd5e0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    .components-stage {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 48px;
+      max-width: 640px;
+      transition: gap 0.35s ease;
+    }
+
+    .components-stage.closer {
+      gap: 18px;
+    }
+
+    .component {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 96px;
+      min-height: 96px;
+      font-size: 4.5rem;
+      font-weight: bold;
+      color: #2b6cb0;
+      cursor: pointer;
+      transition: transform 0.3s ease, color 0.3s ease;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.12);
+      user-select: none;
+    }
+
+    .component.rotating {
+      animation: rotate 3s linear infinite;
+    }
+
+    .component:hover {
+      color: #1a365d;
+    }
+
+    @keyframes rotate {
+      from {
+        transform: rotate(0deg);
+      }
+      to {
+        transform: rotate(360deg);
+      }
+    }
+
+    .answer-display {
+      text-align: center;
+      font-size: 7rem;
+      font-weight: bold;
+      color: #38a169;
+      margin: 10px 0;
+      text-shadow: 2px 3px 6px rgba(0, 0, 0, 0.12);
+      animation: popIn 0.3s ease;
+    }
+
+    @keyframes popIn {
+      0% { transform: scale(0.6); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin: 20px 0 8px;
+    }
+
+    .btn {
+      background: linear-gradient(135deg, #4299e1, #3182ce);
+      color: white;
+      border: none;
+      padding: 13px 26px;
+      font-size: 1.15rem;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-weight: bold;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+      font-family: inherit;
+    }
+
+    .btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+    }
+
+    .btn:disabled {
+      background: #a0aec0;
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+
+    .next-btn {
+      background: linear-gradient(135deg, #48bb78, #38a169);
+    }
+
+    .menu-back-btn {
+      background: linear-gradient(135deg, #fd6e6a, #ec008c);
+    }
+
+    .question-counter {
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #4a5568;
+      padding: 11px 18px;
+      background: #e2e8f0;
+      border-radius: 12px;
+      display: inline-block;
+    }
+
+    .feedback {
+      margin: 18px 0 4px;
+      padding: 14px 18px;
+      border-radius: 12px;
+      font-size: 1.25rem;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .feedback.correct {
+      background: #c6f6d5;
+      color: #22543d;
+      border: 2px solid #38a169;
+    }
+
+    /* Menu Screen Styles */
+    .menu-screen {
+      text-align: center;
+      padding: 12px 4px 8px;
+    }
+
+    .menu-title {
+      font-size: 2.4rem;
+      color: #2d3748;
+      margin: 0 0 8px 0;
+      font-weight: bold;
+    }
+
+    .menu-subtitle {
+      font-size: 1.15rem;
+      color: #718096;
+      margin-bottom: 22px;
+    }
+
+    .section-label {
+      text-align: left;
+      font-size: 1.05rem;
+      font-weight: bold;
+      color: #4a5568;
+      margin: 14px 0 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .grade-tabs {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+
+    .grade-btn {
+      border: 2px solid #cbd5e0;
+      background: #f7fafc;
+      color: #4a5568;
+      padding: 12px 8px;
+      border-radius: 14px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      font-family: inherit;
+    }
+
+    .grade-btn:hover {
+      border-color: #667eea;
+      color: #4c51bf;
+      transform: translateY(-2px);
+    }
+
+    .grade-btn.active {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 4px 14px rgba(102, 126, 234, 0.4);
+    }
+
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px;
+      margin: 12px 0 8px;
+    }
+
+    .lesson-btn {
+      color: white;
+      border: none;
+      padding: 16px 14px;
+      border-radius: 16px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      font-weight: bold;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 102px;
+      text-align: center;
+      font-family: inherit;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+    }
+
+    .lesson-btn:hover {
+      transform: translateY(-3px) scale(1.02);
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.24);
+    }
+
+    .lesson-num {
+      font-size: 1.15rem;
+      opacity: 0.95;
+    }
+
+    .lesson-name {
+      font-size: 1.12rem;
+      line-height: 1.3;
+    }
+
+    .lesson-count {
+      font-size: 0.85rem;
+      background: rgba(255, 255, 255, 0.22);
+      padding: 2px 10px;
+      border-radius: 999px;
+      margin-top: 2px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (max-width: 640px) {
+      body {
+        padding: 10px;
+      }
+      .game-container {
+        padding: 18px 16px 24px;
+      }
+      .menu-title {
+        font-size: 1.75rem;
+      }
+      .title {
+        font-size: 1.55rem;
+      }
+      .grade-tabs {
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .lesson-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .component {
+        font-size: 3.4rem;
+        min-width: 72px;
+        min-height: 72px;
+      }
+      .components-stage {
+        gap: 28px;
+      }
+      .answer-display {
+        font-size: 5.5rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-container">
+    <!-- Menu Screen -->
+    <div id="menuScreen" class="menu-screen">
+      <header class="header">
+        <h1 class="menu-title">🧩 康軒國語上學期生字轉轉轉</h1>
+        <div class="menu-subtitle">請先選擇年級，再選擇要練習的課次</div>
+      </header>
+
+      <div class="section-label">📚 選擇年級</div>
+      <div class="grade-tabs" id="gradeTabs"></div>
+
+      <div class="section-label" id="lessonSectionLabel">📖 選擇課次</div>
+      <div class="lesson-grid" id="lessonGrid"></div>
+    </div>
+
+    <!-- Game Screen -->
+    <div id="gameScreen" class="hidden">
+      <header class="header">
+        <h1 class="title" id="gameTitle">🧩 康軒國語上學期生字轉轉轉</h1>
+        <div class="game-lesson-badge" id="lessonBadge"></div>
+        <div class="stage-info" id="stageInfo">
+          第一階段：觀察散落的部件，猜猜看是什麼字？
+        </div>
+      </header>
+
+      <div class="game-area" id="gameArea"></div>
+
+      <div class="controls">
+        <div class="question-counter" id="questionCounter">第 1 題 / 共 10 題</div>
+        <button class="btn" id="prevBtn" onclick="prevQuestion()">上一題</button>
+        <button class="btn" id="hintBtn" onclick="nextHint()">提示</button>
+        <button class="btn next-btn" id="nextBtn" onclick="nextQuestion()">下一題</button>
+        <button class="btn menu-back-btn" onclick="backToMenu()">回到選單</button>
+      </div>
+
+      <div class="feedback" id="feedback" style="display: none;"></div>
+    </div>
+  </main>
+
+  <script>
+    const GRADES_DATA = [{"grade":1,"label":"一年級上學期","shortLabel":"一上","lessons":[{"key":"國字真簡單","label":"國字真簡單","name":"國字真簡單","questions":[{"answer":"一","components":["一"]},{"answer":"二","components":["二"]},{"answer":"三","components":["三"]},{"answer":"四","components":["四"]},{"answer":"五","components":["五"]},{"answer":"六","components":["六"]},{"answer":"七","components":["七"]},{"answer":"八","components":["八"]},{"answer":"九","components":["九"]},{"answer":"十","components":["十"]}]},{"key":"一","label":"第 1 課","name":"拍拍手","questions":[{"answer":"拍","components":["扌","白"]},{"answer":"手","components":["手"]},{"answer":"左","components":["左"]},{"answer":"右","components":["右"]},{"answer":"你","components":["亻","尔"]},{"answer":"他","components":["亻","也"]},{"answer":"也","components":["也"]},{"answer":"上","components":["上"]},{"answer":"下","components":["下"]}]},{"key":"二","label":"第 2 課","name":"這是誰的","questions":[{"answer":"這","components":["辶","言"]},{"answer":"是","components":["日","疋"]},{"answer":"誰","components":["言","隹"]},{"answer":"的","components":["白","勺"]},{"answer":"我","components":["我"]},{"answer":"分","components":["八","刀"]},{"answer":"好","components":["女","子"]},{"answer":"了","components":["了"]},{"answer":"啊","components":["口","阿"]},{"answer":"多","components":["夕","夕"]},{"answer":"個","components":["亻","固"]}]},{"key":"三","label":"第 3 課","name":"秋千","questions":[{"answer":"秋","components":["禾","火"]},{"answer":"千","components":["千"]},{"answer":"和","components":["禾","口"]},{"answer":"玩","components":["王","元"]},{"answer":"陪","components":["阝","立","口"]},{"answer":"高","components":["亠","口","冂","口"]},{"answer":"山","components":["山"]},{"answer":"到","components":["至","刂"]},{"answer":"大","components":["大"]},{"answer":"海","components":["氵","每"]},{"answer":"朋","components":["月","月"]},{"answer":"友","components":["友"]},{"answer":"們","components":["亻","門"]},{"answer":"起","components":["走","己"]}]},{"key":"四","label":"第 4 課","name":"大個子，小個子","questions":[{"answer":"子","components":["子"]},{"answer":"小","components":["小"]},{"answer":"課","components":["言","果"]},{"answer":"兩","components":["兩"]},{"answer":"人","components":["人"]},{"answer":"拉","components":["扌","立"]},{"answer":"看","components":["龵","目"]},{"answer":"找","components":["扌","戈"]},{"answer":"隻","components":["隹","又"]},{"answer":"青","components":["青"]},{"answer":"蛙","components":["虫","圭"]},{"answer":"開","components":["門","开"]},{"answer":"心","components":["心"]}]},{"key":"五","label":"第 5 課","name":"比一比","questions":[{"answer":"比","components":["比"]},{"answer":"門","components":["門"]},{"answer":"裡","components":["衤","里"]},{"answer":"外","components":["夕","卜"]},{"answer":"有","components":["有"]},{"answer":"什","components":["亻","十"]},{"answer":"麼","components":["麻","幺"]},{"answer":"不","components":["不"]},{"answer":"同","components":["冂","口"]},{"answer":"早","components":["日","十"]},{"answer":"晚","components":["日","免"]},{"answer":"王","components":["王"]},{"answer":"主","components":["主"]},{"answer":"又","components":["又"]}]},{"key":"六","label":"第 6 課","name":"小路","questions":[{"answer":"路","components":["足","各"]},{"answer":"長","components":["長"]},{"answer":"白","components":["白"]},{"answer":"花","components":["艹","化"]},{"answer":"紅","components":["糸","工"]},{"answer":"走","components":["走"]},{"answer":"在","components":["在"]},{"answer":"向","components":["向"]},{"answer":"說","components":["言","兌"]},{"answer":"朵","components":["几","木"]},{"answer":"從","components":["從"]},{"answer":"頭","components":["豆","頁"]},{"answer":"那","components":["那"]}]}]},{"grade":2,"label":"二年級上學期","shortLabel":"二上","lessons":[{"key":"一","label":"第 1 課","name":"新學年新希望","questions":[{"answer":"年","components":["年"]},{"answer":"希","components":["希"]},{"answer":"望","components":["亡","月","壬"]},{"answer":"坐","components":["人","人","土"]},{"answer":"位","components":["亻","立"]},{"answer":"本","components":["本"]},{"answer":"淡","components":["氵","炎"]},{"answer":"書","components":["聿","日"]},{"answer":"老","components":["耂","匕"]},{"answer":"師","components":["師"]},{"answer":"以","components":["以"]},{"answer":"為","components":["為"]},{"answer":"故","components":["古","攵"]},{"answer":"用","components":["用"]},{"answer":"力","components":["力"]},{"answer":"只","components":["口","八"]},{"answer":"現","components":["王","見"]},{"answer":"還","components":["辶","睘"]},{"answer":"聲","components":["殸","耳"]},{"answer":"矮","components":["矢","委"]}]},{"key":"二","label":"第 2 課","name":"一起做早餐","questions":[{"answer":"全","components":["入","王"]},{"answer":"蛋","components":["疋","虫"]},{"answer":"煎","components":["前","灬"]},{"answer":"圓","components":["囗","員"]},{"answer":"番","components":["釆","田"]},{"answer":"茄","components":["艹","加"]},{"answer":"切","components":["七","刀"]},{"answer":"輪","components":["車","侖"]},{"answer":"司","components":["司"]},{"answer":"夾","components":["大","人","人"]},{"answer":"吐","components":["口","土"]},{"answer":"中","components":["中"]},{"answer":"方","components":["方"]},{"answer":"城","components":["土","成"]},{"answer":"堡","components":["保","土"]},{"answer":"接","components":["扌","妾"]},{"answer":"畫","components":["聿","田","一"]},{"answer":"臉","components":["月","僉"]},{"answer":"餐","components":["歹","又","食"]},{"answer":"醬","components":["將","酉"]}]},{"key":"三","label":"第 3 課","name":"走過小巷","questions":[{"answer":"巷","components":["共","巳"]},{"answer":"叔","components":["尗","又"]},{"answer":"貓","components":["豸","苗"]},{"answer":"屋","components":["尸","至"]},{"answer":"捧","components":["扌","奉"]},{"answer":"蝴","components":["虫","胡"]},{"answer":"蝶","components":["虫","枼"]},{"answer":"忙","components":["忄","亡"]},{"answer":"娶","components":["取","女"]},{"answer":"娘","components":["女","良"]},{"answer":"黃","components":["黃"]},{"answer":"筆","components":["竹","聿"]},{"answer":"打","components":["扌","丁"]},{"answer":"扮","components":["扌","分"]},{"answer":"樣","components":["木","羕"]},{"answer":"越","components":["走","戉"]},{"answer":"美","components":["羊","大"]},{"answer":"麗","components":["麗"]},{"answer":"牆","components":["爿","嗇"]},{"answer":"模","components":["木","莫"]}]},{"key":"四","label":"第 4 課","name":"運動會","questions":[{"answer":"運","components":["辶","軍"]},{"answer":"動","components":["重","力"]},{"answer":"飄","components":["票","風"]},{"answer":"熱","components":["埶","灬"]},{"answer":"鬧","components":["鬥","市"]},{"answer":"舞","components":["舞"]},{"answer":"哇","components":["口","圭"]},{"answer":"往","components":["彳","主"]},{"answer":"容","components":["宀","谷"]},{"answer":"步","components":["步"]},{"answer":"汗","components":["氵","干"]},{"answer":"腳","components":["月","卻"]},{"answer":"協","components":["十","力","力","力"]},{"answer":"聲","components":["殸","耳"]},{"answer":"河","components":["氵","可"]},{"answer":"氣","components":["气","米"]},{"answer":"最","components":["最"]},{"answer":"可","components":["丁","口"]},{"answer":"賽","components":["賽"]},{"answer":"拔","components":["扌","犮"]}]},{"key":"五","label":"第 5 課","name":"坐竹籃船","questions":[{"answer":"竹","components":["竹"]},{"answer":"籃","components":["竹","監"]},{"answer":"鄉","components":["乡","郎"]},{"answer":"南","components":["南"]},{"answer":"暑","components":["日","者"]},{"answer":"假","components":["亻","叚"]},{"answer":"帶","components":["帶"]},{"answer":"等","components":["竹","寺"]},{"answer":"跨","components":["足","夸"]},{"answer":"划","components":["戈","刂"]},{"answer":"吹","components":["口","欠"]},{"answer":"邊","components":["辶","臱"]},{"answer":"叫","components":["口","丩"]},{"answer":"原","components":["厂","白","小"]},{"answer":"近","components":["辶","斤"]},{"answer":"捕","components":["扌","甫"]},{"answer":"活","components":["氵","舌"]},{"answer":"識","components":["言","音","戈"]},{"answer":"碗","components":["石","宛"]},{"answer":"轉","components":["車","專"]}]},{"key":"六","label":"第 6 課","name":"小鎮的柿餅節","questions":[{"answer":"鎮","components":["金","真"]},{"answer":"餅","components":["飠","并"]},{"answer":"節","components":["竹","即"]},{"answer":"因","components":["囗","大"]},{"answer":"此","components":["止","匕"]},{"answer":"進","components":["辶","隹"]},{"answer":"排","components":["扌","非"]},{"answer":"遠","components":["辶","袁"]},{"answer":"色","components":["勹","巴"]},{"answer":"愛","components":["爫","冖","心","友"]},{"answer":"月","components":["月"]},{"answer":"乾","components":["十","日","十","乞"]},{"answer":"甜","components":["舌","甘"]},{"answer":"客","components":["宀","各"]},{"answer":"買","components":["罒","貝"]},{"answer":"親","components":["亲","見"]},{"answer":"如","components":["女","口"]},{"answer":"意","components":["音","心"]},{"answer":"柿","components":["木","市"]},{"answer":"埔","components":["土","甫"]}]},{"key":"七","label":"第 7 課","name":"國王的新衣裳","questions":[{"answer":"衣","components":["衣"]},{"answer":"胖","components":["月","半"]},{"answer":"針","components":["金","十"]},{"answer":"簡","components":["竹","間"]},{"answer":"單","components":["單"]},{"answer":"聰","components":["耳","囪","心"]},{"answer":"明","components":["日","月"]},{"answer":"臣","components":["臣"]},{"answer":"敢","components":["丅","耳","攵"]},{"answer":"東","components":["東"]},{"answer":"西","components":["西"]},{"answer":"直","components":["直"]},{"answer":"棒","components":["木","奉"]},{"answer":"街","components":["彳","圭","亍"]},{"answer":"滿","components":["氵","艹","兩"]},{"answer":"眼","components":["目","艮"]},{"answer":"哪","components":["口","那"]},{"answer":"思","components":["田","心"]},{"answer":"裳","components":["⺌","冖","口","衣"]},{"answer":"慌","components":["忄","荒"]}]},{"key":"八","label":"第 8 課","name":"「聰明」的小熊","questions":[{"answer":"渴","components":["氵","曷"]},{"answer":"烏","components":["烏"]},{"answer":"喝","components":["口","曷"]},{"answer":"瓶","components":["并","瓦"]},{"answer":"法","components":["氵","去"]},{"answer":"森","components":["木","林"]},{"answer":"林","components":["木","木"]},{"answer":"物","components":["牛","勿"]},{"answer":"旅","components":["旅"]},{"answer":"行","components":["行"]},{"answer":"午","components":["午"]},{"answer":"裝","components":["壯","衣"]},{"answer":"許","components":["言","午"]},{"answer":"石","components":["石"]},{"answer":"難","components":["難"]},{"answer":"忘","components":["亡","心"]},{"answer":"哈","components":["口","合"]},{"answer":"但","components":["亻","旦"]},{"answer":"熊","components":["能","灬"]},{"answer":"鴉","components":["牙","鳥"]}]},{"key":"九","label":"第 9 課","name":"大象有多重？","questions":[{"answer":"象","components":["象"]},{"answer":"操","components":["扌","品","木"]},{"answer":"粗","components":["米","且"]},{"answer":"腿","components":["月","退"]},{"answer":"柱","components":["木","主"]},{"answer":"砍","components":["石","欠"]},{"answer":"幾","components":["幾"]},{"answer":"部","components":["立","口","阝"]},{"answer":"搖","components":["扌","爫","缶"]},{"answer":"沖","components":["氵","中"]},{"answer":"首","components":["首"]},{"answer":"牽","components":["牽"]},{"answer":"沉","components":["氵","冘"]},{"answer":"少","components":["少"]},{"answer":"沿","components":["氵","儿","口"]},{"answer":"然","components":["勹","冫","犬","灬"]},{"answer":"紀","components":["糸","己"]},{"answer":"竟","components":["音","儿"]},{"answer":"曹","components":["曹"]},{"answer":"秤","components":["禾","平"]}]},{"key":"十","label":"第 10 課","name":"新年快樂","questions":[{"answer":"雪","components":["雨","彐"]},{"answer":"梨","components":["利","木"]},{"answer":"夜","components":["夜"]},{"answer":"卻","components":["谷","卩"]},{"answer":"冷","components":["冫","令"]},{"answer":"冬","components":["夂","⺀"]},{"answer":"臺","components":["吉","冖","至"]},{"answer":"季","components":["禾","子"]},{"answer":"相","components":["木","目"]},{"answer":"反","components":["厂","又"]},{"answer":"煙","components":["火","垔"]},{"answer":"火","components":["火"]},{"answer":"待","components":["彳","寺"]},{"answer":"雖","components":["虽","隹"]},{"answer":"春","components":["春"]},{"answer":"貨","components":["化","貝"]},{"answer":"期","components":["其","月"]},{"answer":"飯","components":["飠","反"]},{"answer":"灣","components":["氵","彎"]},{"answer":"綻","components":["糸","定"]}]},{"key":"十一","label":"第 11 課","name":"遠方來的黑皮","questions":[{"answer":"皮","components":["皮"]},{"answer":"具","components":["具"]},{"answer":"飛","components":["飛"]},{"answer":"者","components":["耂","日"]},{"answer":"洋","components":["氵","羊"]},{"answer":"寒","components":["寒"]},{"answer":"北","components":["北"]},{"answer":"嘴","components":["口","觜"]},{"answer":"伸","components":["亻","申"]},{"answer":"飽","components":["飠","包"]},{"answer":"沙","components":["氵","少"]},{"answer":"急","components":["刍","心"]},{"answer":"服","components":["月","卩","又"]},{"answer":"站","components":["立","占"]},{"answer":"翅","components":["支","羽"]},{"answer":"膀","components":["月","旁"]},{"answer":"充","components":["亠","厶","儿"]},{"answer":"念","components":["今","心"]},{"answer":"戴","components":["戴"]},{"answer":"扁","components":["戶","冊"]}]},{"key":"十二","label":"第 12 課","name":"我愛冬天","questions":[{"answer":"灰","components":["灰"]},{"answer":"涼","components":["氵","京"]},{"answer":"牠","components":["牛","也"]},{"answer":"鼓","components":["壴","支"]},{"answer":"絡","components":["糸","各"]},{"answer":"欣","components":["斤","欠"]},{"answer":"發","components":["癶","弓","殳"]},{"answer":"居","components":["尸","古"]},{"answer":"冒","components":["冒"]},{"answer":"冰","components":["冫","水"]},{"answer":"圍","components":["囗","韋"]},{"answer":"咪","components":["口","米"]},{"answer":"幸","components":["幸"]},{"answer":"團","components":["囗","專"]},{"answer":"聚","components":["取","人","亻","人"]},{"answer":"愉","components":["忄","俞"]},{"answer":"鍋","components":["金","咼"]},{"answer":"妙","components":["女","少"]},{"answer":"聊","components":["耳","卯"]}]}]},{"grade":3,"label":"三年級上學期","shortLabel":"三上","lessons":[{"key":"一","label":"第 1 課","name":"字的小旅行","questions":[{"answer":"字","components":["宀","子"]},{"answer":"舟","components":["舟"]},{"answer":"灑","components":["氵","麗"]},{"answer":"載","components":["載"]},{"answer":"航","components":["舟","亢"]},{"answer":"忌","components":["己","心"]},{"answer":"妒","components":["女","戶"]},{"answer":"失","components":["失"]},{"answer":"讓","components":["言","襄"]}]},{"key":"二","label":"第 2 課","name":"妙故事點點名","questions":[{"answer":"窗","components":["穴","囪"]},{"answer":"戶","components":["戶"]},{"answer":"名","components":["夕","口"]},{"answer":"板","components":["木","反"]},{"answer":"答","components":["竹","合"]},{"answer":"案","components":["安","木"]},{"answer":"專","components":["專"]},{"answer":"穫","components":["禾","艹","隹","又"]},{"answer":"賽","components":["賽"]},{"answer":"已","components":["已"]},{"answer":"傘","components":["傘"]},{"answer":"似","components":["亻","以"]},{"answer":"追","components":["追"]},{"answer":"喊","components":["口","咸"]},{"answer":"歪","components":["不","正"]},{"answer":"霧","components":["雨","務"]},{"answer":"晃","components":["日","光"]},{"answer":"亂","components":["亂"]}]},{"key":"三","label":"第 3 課","name":"繞口令村","questions":[{"answer":"由","components":["由"]},{"answer":"暴","components":["日","共","氺"]},{"answer":"迷","components":["辶","米"]},{"answer":"岸","components":["山","厈"]},{"answer":"撞","components":["扌","童"]},{"answer":"扶","components":["扌","夫"]},{"answer":"店","components":["广","占"]},{"answer":"闆","components":["門","品"]},{"answer":"機","components":["木","幾"]},{"answer":"料","components":["米","斗"]},{"answer":"實","components":["宀","貫"]},{"answer":"繞","components":["糸","堯"]},{"answer":"留","components":["留"]},{"answer":"觀","components":["艹","口","口","隹","見"]},{"answer":"獅","components":["犭","師"]}]},{"key":"四","label":"第 4 課","name":"小丑魚和海葵","questions":[{"answer":"擺","components":["扌","罷"]},{"answer":"露","components":["雨","路"]},{"answer":"懷","components":["忄","褱"]},{"answer":"準","components":["淮","十"]},{"answer":"射","components":["身","寸"]},{"answer":"刺","components":["朿","刂"]},{"answer":"痛","components":["疒","甬"]},{"answer":"使","components":["亻","吏"]},{"answer":"毒","components":["毒"]},{"answer":"欺","components":["其","欠"]},{"answer":"負","components":["勹","貝"]},{"answer":"感","components":["咸","心"]},{"answer":"遇","components":["辶","禺"]},{"answer":"危","components":["危"]},{"answer":"葵","components":["艹","癸"]},{"answer":"丑","components":["丑"]},{"answer":"觸","components":["角","蜀"]}]},{"key":"五","label":"第 5 課","name":"飛舞的絲帶","questions":[{"answer":"球","components":["王","求"]},{"answer":"練","components":["糸","柬"]},{"answer":"習","components":["羽","白"]},{"answer":"努","components":["奴","力"]},{"answer":"總","components":["糸","悤"]},{"answer":"段","components":["段"]},{"answer":"利","components":["禾","刂"]},{"answer":"壓","components":["厭","土"]},{"answer":"秒","components":["禾","少"]},{"answer":"整","components":["敕","正"]},{"answer":"該","components":["言","亥"]},{"answer":"必","components":["必"]},{"answer":"通","components":["辶","甬"]},{"answer":"場","components":["土","昜"]},{"answer":"導","components":["道","寸"]},{"answer":"貴","components":["貴"]},{"answer":"絲","components":["糸","糸"]},{"answer":"綁","components":["糸","邦"]},{"answer":"鬆","components":["髟","松"]},{"answer":"翩","components":["扁","羽"]}]},{"key":"六","label":"第 6 課","name":"小女生","questions":[{"answer":"非","components":["非"]},{"answer":"關","components":["關"]},{"answer":"澡","components":["氵","品","木"]},{"answer":"怕","components":["忄","白"]},{"answer":"奮","components":["大","隹","田"]},{"answer":"應","components":["广","亻","隹","心"]},{"answer":"平","components":["平"]},{"answer":"毛","components":["毛"]},{"answer":"肚","components":["月","土"]},{"answer":"蓋","components":["艹","盍"]},{"answer":"柔","components":["矛","木"]},{"answer":"揉","components":["扌","柔"]},{"answer":"副","components":["畐","刂"]},{"answer":"膠","components":["月","翏"]},{"answer":"喵","components":["口","苗"]},{"answer":"茸","components":["艹","耳"]},{"answer":"黏","components":["黍","占"]}]},{"key":"七","label":"第 7 課","name":"淡水小鎮","questions":[{"answer":"統","components":["糸","充"]},{"answer":"商","components":["亠","丷","冏"]},{"answer":"古","components":["十","口"]},{"answer":"阿","components":["阝","可"]},{"answer":"婆","components":["波","女"]},{"answer":"鐵","components":["鐵"]},{"answer":"硬","components":["石","更"]},{"answer":"愈","components":["俞","心"]},{"answer":"蒼","components":["艹","倉"]},{"answer":"坡","components":["土","皮"]},{"answer":"憶","components":["忄","意"]},{"answer":"夕","components":["夕"]},{"answer":"盪","components":["湯","皿"]},{"answer":"網","components":["糸","罔"]},{"answer":"嚼","components":["口","爵"]}]},{"key":"八","label":"第 8 課","name":"安平古堡參觀記","questions":[{"answer":"育","components":["亠","厶","月"]},{"answer":"博","components":["十","尃"]},{"answer":"史","components":["史"]},{"answer":"型","components":["刑","土"]},{"answer":"功","components":["工","力"]},{"answer":"敗","components":["貝","攵"]},{"answer":"守","components":["宀","寸"]},{"answer":"護","components":["言","艹","隹","又"]},{"answer":"勇","components":["甬","力"]},{"answer":"兵","components":["丘","八"]},{"answer":"附","components":["阝","付"]},{"answer":"瞭","components":["目","尞"]},{"answer":"頂","components":["丁","頁"]},{"answer":"標","components":["木","票"]},{"answer":"荷","components":["艹","何"]},{"answer":"蘭","components":["艹","闌"]},{"answer":"鄭","components":["奠","阝"]},{"answer":"駐","components":["馬","主"]},{"answer":"炮","components":["火","包"]}]},{"key":"九","label":"第 9 課","name":"馬太鞍的巴拉告","questions":[{"answer":"蓮","components":["艹","連"]},{"answer":"溼","components":["氵","一","幺","幺","土"]},{"answer":"族","components":["族"]},{"answer":"別","components":["口","力","刂"]},{"answer":"式","components":["弋","工"]},{"answer":"造","components":["辶","告"]},{"answer":"語","components":["言","吾"]},{"answer":"層","components":["尸","曾"]},{"answer":"植","components":["木","直"]},{"answer":"或","components":["或"]},{"answer":"釣","components":["金","勺"]},{"answer":"智","components":["知","日"]},{"answer":"慧","components":["彗","心"]},{"answer":"態","components":["能","心"]},{"answer":"鞍","components":["革","安"]},{"answer":"蝦","components":["虫","叚"]}]},{"key":"十","label":"第 10 課","name":"狐狸的故事","questions":[{"answer":"里","components":["里"]},{"answer":"狐","components":["犭","瓜"]},{"answer":"兄","components":["口","儿"]},{"answer":"密","components":["宓","山"]},{"answer":"呀","components":["口","牙"]},{"answer":"踢","components":["足","易"]},{"answer":"泥","components":["氵","尼"]},{"answer":"棄","components":["棄"]},{"answer":"酸","components":["酉","夋"]},{"answer":"鴉","components":["牙","鳥"]},{"answer":"肉","components":["肉"]},{"answer":"塊","components":["土","鬼"]},{"answer":"計","components":["言","十"]},{"answer":"壯","components":["爿","士"]},{"answer":"萬","components":["艹","禺"]},{"answer":"狸","components":["犭","里"]},{"answer":"葡","components":["艹","匍"]},{"answer":"萄","components":["艹","匋"]}]},{"key":"十一","label":"第 11 課","name":"巨人的花園","questions":[{"answer":"曲","components":["曲"]},{"answer":"悅","components":["忄","兌"]},{"answer":"拜","components":["拜"]},{"answer":"訪","components":["言","方"]},{"answer":"免","components":["免"]},{"answer":"離","components":["离","隹"]},{"answer":"漫","components":["氵","曼"]},{"answer":"盼","components":["目","分"]},{"answer":"枯","components":["木","古"]},{"answer":"鑽","components":["金","贊"]},{"answer":"悟","components":["忄","吾"]},{"answer":"拆","components":["扌","斥"]},{"answer":"盛","components":["成","皿"]},{"answer":"隨","components":["阝","遀"]},{"answer":"築","components":["筑","木"]},{"answer":"顯","components":["日","幺","幺","灬","頁"]},{"answer":"恍","components":["忄","光"]},{"answer":"極","components":["木","亟"]}]},{"key":"十二","label":"第 12 課","name":"模仿貓","questions":[{"answer":"農","components":["曲","辰"]},{"answer":"羨","components":["羊","氵","欠"]},{"answer":"慕","components":["莫","心"]},{"answer":"仿","components":["亻","方"]},{"answer":"冠","components":["冖","元","寸"]},{"answer":"優","components":["亻","憂"]},{"answer":"雅","components":["牙","隹"]},{"answer":"救","components":["求","攵"]},{"answer":"淚","components":["氵","戾"]},{"answer":"松","components":["木","公"]},{"answer":"咬","components":["口","交"]},{"answer":"羽","components":["羽"]},{"answer":"易","components":["日","勿"]},{"answer":"揮","components":["扌","軍"]},{"answer":"啼","components":["口","帝"]},{"answer":"啞","components":["口","亞"]},{"answer":"脖","components":["月","孛"]},{"answer":"齒","components":["齒"]},{"answer":"髒","components":["骨","葬"]},{"answer":"掌","components":["⺌","冖","口","手"]}]}]},{"grade":4,"label":"四年級上學期","shortLabel":"四上","lessons":[{"key":"一","label":"第 1 課","name":"水陸小高手","questions":[{"answer":"泳","components":["氵","永"]},{"answer":"串","components":["串"]},{"answer":"般","components":["舟","殳"]},{"answer":"姿","components":["次","女"]},{"answer":"溜","components":["氵","留"]},{"answer":"耳","components":["耳"]},{"answer":"鷹","components":["广","亻","隹","鳥"]},{"answer":"滑","components":["氵","骨"]},{"answer":"遨","components":["辶","敖"]},{"answer":"緩","components":["糸","爰"]},{"answer":"陀","components":["阝","它"]},{"answer":"螺","components":["虫","累"]},{"answer":"轉","components":["車","專"]},{"answer":"躍","components":["足","翟"]},{"answer":"煩","components":["火","頁"]}]},{"key":"二","label":"第 2 課","name":"放學後","questions":[{"answer":"招","components":["扌","召"]},{"answer":"湯","components":["氵","昜"]},{"answer":"拋","components":["扌","九","力"]},{"answer":"糧","components":["米","量"]},{"answer":"姐","components":["女","且"]},{"answer":"爭","components":["爭"]},{"answer":"警","components":["敬","言"]},{"answer":"偷","components":["亻","俞"]},{"answer":"則","components":["貝","刂"]},{"answer":"繩","components":["糸","黽"]},{"answer":"依","components":["亻","衣"]},{"answer":"捨","components":["扌","舍"]},{"answer":"束","components":["束"]},{"answer":"暫","components":["斬","日"]},{"answer":"幸","components":["幸"]}]},{"key":"三","label":"第 3 課","name":"我的籃球夢","questions":[{"answer":"社","components":["礻","土"]},{"answer":"邀","components":["辶","敫"]},{"answer":"與","components":["與"]},{"answer":"遙","components":["辶","爫","缶"]},{"answer":"投","components":["扌","殳"]},{"answer":"熟","components":["孰","灬"]},{"answer":"巧","components":["工","丂"]},{"answer":"彈","components":["弓","單"]},{"answer":"曾","components":["曾"]},{"answer":"揮","components":["扌","軍"]},{"answer":"彼","components":["彳","皮"]},{"answer":"秒","components":["禾","少"]},{"answer":"喧","components":["口","宣"]},{"answer":"優","components":["亻","憂"]},{"answer":"弧","components":["弓","瓜"]}]},{"key":"四","label":"第 4 課","name":"永遠的馬偕","questions":[{"answer":"偕","components":["亻","皆"]},{"answer":"醫","components":["殹","酉"]},{"answer":"命","components":["亼","叩"]},{"answer":"奉","components":["奉"]},{"answer":"獻","components":["鬳","犬"]},{"answer":"療","components":["疒","尞"]},{"answer":"衛","components":["彳","韋","亍"]},{"answer":"藥","components":["艹","樂"]},{"answer":"治","components":["氵","台"]},{"answer":"翻","components":["番","羽"]},{"answer":"嶺","components":["山","領"]},{"answer":"捐","components":["扌","肙"]},{"answer":"宿","components":["宀","佰"]},{"answer":"堂","components":["⺌","冖","口","土"]},{"answer":"濃","components":["氵","農"]}]},{"key":"五","label":"第 5 課","name":"假如給我三天光明","questions":[{"answer":"凱","components":["豈","几"]},{"answer":"勒","components":["革","力"]},{"answer":"業","components":["業"]},{"answer":"勵","components":["厲","力"]},{"answer":"寧","components":["寍","丁"]},{"answer":"視","components":["礻","見"]},{"answer":"注","components":["氵","主"]},{"answer":"憑","components":["馮","心"]},{"answer":"蓓","components":["艹","倍"]},{"answer":"蕾","components":["艹","雷"]},{"answer":"何","components":["亻","可"]},{"answer":"毯","components":["毛","炎"]},{"answer":"適","components":["辶","啇"]},{"answer":"繽","components":["糸","賓"]},{"answer":"盡","components":["盡"]}]},{"key":"六","label":"第 6 課","name":"攀登生命的高峰","questions":[{"answer":"秀","components":["禾","乃"]},{"answer":"稱","components":["禾","爯"]},{"answer":"朗","components":["朗"]},{"answer":"登","components":["癶","豆"]},{"answer":"穆","components":["禾","白","小","彡"]},{"answer":"瑪","components":["王","馬"]},{"answer":"峰","components":["山","夆"]},{"answer":"母","components":["母"]},{"answer":"酷","components":["酉","告"]},{"answer":"磨","components":["麻","石"]},{"answer":"攀","components":["樊","手"]},{"answer":"氧","components":["气","羊"]},{"answer":"訓","components":["言","川"]},{"answer":"谷","components":["谷"]},{"answer":"響","components":["鄉","音"]}]},{"key":"七","label":"第 7 課","name":"美味的一堂課","questions":[{"answer":"薄","components":["艹","溥"]},{"answer":"烙","components":["火","各"]},{"answer":"沾","components":["氵","占"]},{"answer":"咖","components":["口","加"]},{"answer":"哩","components":["口","里"]},{"answer":"印","components":["印"]},{"answer":"甩","components":["甩"]},{"answer":"材","components":["木","才"]},{"answer":"醬","components":["將","酉"]},{"answer":"義","components":["羊","我"]},{"answer":"麵","components":["麥","面"]},{"answer":"郁","components":["有","阝"]},{"answer":"壽","components":["壽"]},{"answer":"醋","components":["酉","昔"]},{"answer":"未","components":["未"]}]},{"key":"八","label":"第 8 課","name":"建築界的長頸鹿","questions":[{"answer":"臨","components":["臨"]},{"answer":"樓","components":["木","婁"]},{"answer":"頸","components":["巠","頁"]},{"answer":"代","components":["亻","弋"]},{"answer":"濟","components":["氵","齊"]},{"answer":"阻","components":["阝","且"]},{"answer":"尼","components":["尸","匕"]},{"answer":"器","components":["口","口","犬","口","口"]},{"answer":"震","components":["雨","辰"]},{"answer":"京","components":["亠","口","小"]},{"answer":"晴","components":["日","青"]},{"answer":"塔","components":["土","荅"]},{"answer":"訊","components":["言","卂"]},{"answer":"吉","components":["士","口"]},{"answer":"橋","components":["木","喬"]}]},{"key":"九","label":"第 9 課","name":"請到我的家鄉來","questions":[{"answer":"佛","components":["亻","弗"]},{"answer":"泰","components":["泰"]},{"answer":"廟","components":["广","朝"]},{"answer":"華","components":["華"]},{"answer":"尚","components":["⺌","冂","口"]},{"answer":"逛","components":["辶","狂"]},{"answer":"埃","components":["土","矣"]},{"answer":"羅","components":["罒","維"]},{"answer":"勢","components":["埶","力"]},{"answer":"窪","components":["穴","洼"]},{"answer":"堤","components":["土","是"]},{"answer":"防","components":["阝","方"]},{"answer":"潮","components":["氵","朝"]},{"answer":"鬱","components":["木","缶","木","冖","鬯","彡"]},{"answer":"划","components":["戈","刂"]}]},{"key":"十","label":"第 10 課","name":"奇幻旋律","questions":[{"answer":"幻","components":["幻"]},{"answer":"旋","components":["旋"]},{"answer":"扁","components":["戶","冊"]},{"answer":"瞬","components":["目","舜"]},{"answer":"驗","components":["馬","僉"]},{"answer":"牙","components":["牙"]},{"answer":"芝","components":["艹","之"]},{"answer":"盜","components":["氵","欠","皿"]},{"answer":"邁","components":["辶","萬"]},{"answer":"困","components":["囗","木"]},{"answer":"龐","components":["广","龍"]},{"answer":"搓","components":["扌","差"]},{"answer":"榮","components":["火","木"]},{"answer":"富","components":["宀","畐"]},{"answer":"遍","components":["辶","扁"]}]},{"key":"十一","label":"第 11 課","name":"兔子先生等等我","questions":[{"answer":"背","components":["北","月"]},{"answer":"錶","components":["金","表"]},{"answer":"掉","components":["扌","卓"]},{"answer":"深","components":["氵","罙"]},{"answer":"鎖","components":["金","小","貝"]},{"answer":"鑰","components":["金","龠"]},{"answer":"匙","components":["是","匕"]},{"answer":"汁","components":["氵","十"]},{"answer":"示","components":["示"]},{"answer":"迫","components":["辶","白"]},{"answer":"袋","components":["代","衣"]},{"answer":"哭","components":["口","口","犬"]},{"answer":"盒","components":["合","皿"]},{"answer":"扇","components":["戶","羽"]},{"answer":"遲","components":["辶","犀"]}]},{"key":"十二","label":"第 12 課","name":"老鞋匠和小精靈","questions":[{"answer":"妻","components":["妻"]},{"answer":"耐","components":["而","寸"]},{"answer":"革","components":["革"]},{"answer":"賣","components":["士","買"]},{"answer":"倍","components":["亻","立","口"]},{"answer":"謎","components":["言","迷"]},{"answer":"鐘","components":["金","童"]},{"answer":"敲","components":["高","攴"]},{"answer":"靈","components":["霝","巫"]},{"answer":"鎚","components":["金","追"]},{"answer":"嘖","components":["口","責"]},{"answer":"足","components":["足"]},{"answer":"蹈","components":["足","舀"]},{"answer":"蹦","components":["足","崩"]},{"answer":"內","components":["內"]}]}]},{"grade":5,"label":"五年級上學期","shortLabel":"五上","lessons":[{"key":"一","label":"第 1 課","name":"蚊帳大使","questions":[{"answer":"蚊","components":["虫","文"]},{"answer":"帳","components":["巾","長"]},{"answer":"洲","components":["氵","州"]},{"answer":"瘧","components":["疒","虐"]},{"answer":"疾","components":["疒","矢"]},{"answer":"死","components":["歹","匕"]},{"answer":"叮","components":["口","丁"]},{"answer":"存","components":["存"]},{"answer":"募","components":["莫","力"]},{"answer":"集","components":["隹","木"]},{"answer":"寄","components":["宀","奇"]},{"answer":"贈","components":["貝","曾"]},{"answer":"獎","components":["將","犬"]},{"answer":"狀","components":["爿","犬"]},{"answer":"藏","components":["艹","臧"]},{"answer":"誌","components":["言","志"]},{"answer":"基","components":["其","土"]},{"answer":"赴","components":["走","卜"]}]},{"key":"二","label":"第 2 課","name":"從空中看臺灣","questions":[{"answer":"德","components":["彳","十","罒","一","心"]},{"answer":"乎","components":["乎"]},{"answer":"血","components":["血"]},{"answer":"攝","components":["扌","聶"]},{"answer":"颱","components":["風","台"]},{"answer":"錄","components":["金","彔"]},{"answer":"哀","components":["衣","口"]},{"answer":"巒","components":["糸","言","糸","山"]},{"answer":"縱","components":["糸","從"]},{"answer":"臍","components":["月","齊"]},{"answer":"禍","components":["礻","咼"]},{"answer":"殘","components":["歹","戔"]},{"answer":"檳","components":["木","賓"]},{"answer":"榔","components":["木","郎"]},{"answer":"降","components":["阝","夅"]},{"answer":"鏟","components":["金","產"]},{"answer":"汙","components":["氵","于"]},{"answer":"斷","components":["斷"]}]},{"key":"三","label":"第 3 課","name":"攀岩高手","questions":[{"answer":"峭","components":["山","肖"]},{"answer":"勁","components":["巠","力"]},{"answer":"聳","components":["從","耳"]},{"answer":"飢","components":["飠","几"]},{"answer":"隱","components":["阝","爫","工","彐","心"]},{"answer":"扯","components":["扌","止"]},{"answer":"銳","components":["金","兌"]},{"answer":"箭","components":["竹","前"]},{"answer":"韌","components":["韋","刃"]},{"answer":"虯","components":["虫","丩"]},{"answer":"鬚","components":["髟","須"]},{"answer":"茂","components":["艹","戊"]},{"answer":"止","components":["止"]},{"answer":"蔓","components":["艹","曼"]},{"answer":"藉","components":["艹","耤"]},{"answer":"豐","components":["豐"]},{"answer":"挫","components":["扌","坐"]},{"answer":"折","components":["扌","斤"]}]},{"key":"四","label":"第 4 課","name":"恆久的美","questions":[{"answer":"恆","components":["忄","亙"]},{"answer":"澄","components":["氵","登"]},{"answer":"穗","components":["禾","惠"]},{"answer":"養","components":["羊","食"]},{"answer":"源","components":["氵","原"]},{"answer":"藝","components":["蓺","云"]},{"answer":"樸","components":["木","菐"]},{"answer":"堆","components":["土","隹"]},{"answer":"撿","components":["扌","僉"]},{"answer":"巾","components":["巾"]},{"answer":"痠","components":["疒","夋"]},{"answer":"素","components":["素"]},{"answer":"尊","components":["酋","寸"]},{"answer":"嚴","components":["嚴"]},{"answer":"勞","components":["火","力"]},{"answer":"怨","components":["夗","心"]},{"answer":"慷","components":["忄","康"]},{"answer":"慨","components":["忄","既"]},{"answer":"滋","components":["氵","兹"]}]},{"key":"五","label":"第 5 課","name":"它抓得住你——商標的故事","questions":[{"answer":"譽","components":["與","言"]},{"answer":"務","components":["矛","攵","力"]},{"answer":"聯","components":["聯"]},{"answer":"核","components":["木","亥"]},{"answer":"申","components":["申"]},{"answer":"局","components":["局"]},{"answer":"松","components":["木","公"]},{"answer":"註","components":["言","主"]},{"answer":"冊","components":["冊"]},{"answer":"企","components":["人","止"]},{"answer":"毅","components":["豙","殳"]},{"answer":"歷","components":["厤","止"]},{"answer":"英","components":["艹","央"]},{"answer":"銷","components":["金","肖"]},{"answer":"售","components":["隹","口"]},{"answer":"勝","components":["月","劵"]},{"answer":"霸","components":["雨","革","月"]},{"answer":"項","components":["工","頁"]}]},{"key":"六","label":"第 6 課","name":"故事「動」起來","questions":[{"answer":"娛","components":["女","吳"]},{"answer":"汽","components":["氵","气"]},{"answer":"哨","components":["口","肖"]},{"answer":"典","components":["典"]},{"answer":"框","components":["木","匡"]},{"answer":"劇","components":["豦","刂"]},{"answer":"父","components":["八","乂"]},{"answer":"責","components":["責"]},{"answer":"判","components":["半","刂"]},{"answer":"鳴","components":["口","鳥"]},{"answer":"穎","components":["匕","禾","頁"]},{"answer":"獲","components":["犭","艹","隹","又"]},{"answer":"佳","components":["亻","圭"]},{"answer":"膩","components":["月","貳"]},{"answer":"效","components":["交","攵"]},{"answer":"隊","components":["阝","八","豕"]},{"answer":"益","components":["益"]},{"answer":"貌","components":["豸","皃"]},{"answer":"官","components":["官"]},{"answer":"增","components":["土","曾"]}]},{"key":"七","label":"第 7 課","name":"為生命找出口","questions":[{"answer":"逆","components":["辶","屰"]},{"answer":"穩","components":["禾","爫","工","彐","心"]},{"answer":"憐","components":["忄","粦"]},{"answer":"競","components":["竞","竞"]},{"answer":"抗","components":["扌","亢"]},{"answer":"逸","components":["辶","兔"]},{"answer":"鄰","components":["粦","阝"]},{"answer":"脈","components":["脈"]},{"answer":"絡","components":["糸","各"]},{"answer":"緻","components":["糸","致"]},{"answer":"弱","components":["弓","冫","弓","冫"]},{"answer":"噴","components":["口","賁"]},{"answer":"嚏","components":["口","疐"]},{"answer":"織","components":["糸","音","戈"]},{"answer":"碌","components":["石","彔"]},{"answer":"盎","components":["央","皿"]},{"answer":"膽","components":["月","詹"]},{"answer":"圈","components":["囗","卷"]},{"answer":"疲","components":["疒","皮"]}]},{"key":"八","label":"第 8 課","name":"最勇敢的女孩","questions":[{"answer":"坦","components":["土","旦"]},{"answer":"性","components":["忄","生"]},{"answer":"恐","components":["巩","心"]},{"answer":"怖","components":["忄","布"]},{"answer":"組","components":["糸","且"]},{"answer":"占","components":["⺊","口"]},{"answer":"播","components":["扌","番"]},{"answer":"控","components":["扌","空"]},{"answer":"制","components":["制"]},{"answer":"傷","components":["傷"]},{"answer":"攻","components":["工","攵"]},{"answer":"擊","components":["車","殳","手"]},{"answer":"權","components":["木","艹","口","口","隹"]},{"answer":"脅","components":["力","力","力","月"]},{"answer":"復","components":["彳","复"]},{"answer":"武","components":["武"]},{"answer":"撼","components":["扌","感"]},{"answer":"懼","components":["忄","瞿"]}]},{"key":"九","label":"第 9 課","name":"在挫折中成長","questions":[{"answer":"維","components":["糸","隹"]},{"answer":"戰","components":["單","戈"]},{"answer":"崎","components":["山","奇"]},{"answer":"嶇","components":["山","區"]},{"answer":"拳","components":["龹","手"]},{"answer":"癌","components":["疒","嵒"]},{"answer":"症","components":["疒","正"]},{"answer":"銅","components":["金","同"]},{"answer":"牌","components":["片","卑"]},{"answer":"屢","components":["尸","婁"]},{"answer":"減","components":["氵","咸"]},{"answer":"予","components":["予"]},{"answer":"幼","components":["幺","力"]},{"answer":"椰","components":["木","耶"]},{"answer":"即","components":["即"]},{"answer":"腐","components":["府","肉"]},{"answer":"衝","components":["彳","重","亍"]},{"answer":"鍛","components":["金","段"]},{"answer":"鍊","components":["金","柬"]}]},{"key":"十","label":"第 10 課","name":"山中寄情","questions":[{"answer":"唐","components":["广","肀","口"]},{"answer":"恬","components":["忄","舌"]},{"answer":"罷","components":["罒","能"]},{"answer":"暮","components":["莫","日"]},{"answer":"掩","components":["扌","奄"]},{"answer":"柴","components":["此","木"]},{"answer":"扉","components":["戶","非"]},{"answer":"歸","components":["歸"]},{"answer":"畢","components":["畢"]},{"answer":"陋","components":["陋"]},{"answer":"傍","components":["亻","旁"]},{"answer":"確","components":["石","隺"]},{"answer":"閒","components":["門","月"]},{"answer":"詠","components":["言","永"]},{"answer":"幽","components":["山","幺","幺"]},{"answer":"眠","components":["目","民"]},{"answer":"職","components":["耳","音","戈"]},{"answer":"吟","components":["口","今"]},{"answer":"曠","components":["日","廣"]}]},{"key":"十一","label":"第 11 課","name":"與達駭黑熊走入山林","questions":[{"answer":"駭","components":["馬","亥"]},{"answer":"疤","components":["疒","巴"]},{"answer":"痕","components":["疒","艮"]},{"answer":"罐","components":["缶","艹","口","口","隹"]},{"answer":"咚","components":["口","冬"]},{"answer":"碰","components":["石","並"]},{"answer":"傾","components":["亻","頃"]},{"answer":"寮","components":["宀","尞"]},{"answer":"營","components":["火","吕"]},{"answer":"殺","components":["殺"]},{"answer":"崇","components":["山","宗"]},{"answer":"置","components":["罒","直"]},{"answer":"奄","components":["大","电"]},{"answer":"翼","components":["羽","異"]},{"answer":"祈","components":["礻","斤"]},{"answer":"禱","components":["礻","壽"]},{"answer":"吼","components":["口","孔"]},{"answer":"喉","components":["口","侯"]},{"answer":"嚨","components":["口","龍"]}]},{"key":"十二","label":"第 12 課","name":"荒島上的國王","questions":[{"answer":"烈","components":["列","灬"]},{"answer":"暈","components":["日","軍"]},{"answer":"昏","components":["氏","日"]},{"answer":"艙","components":["舟","倉"]},{"answer":"途","components":["辶","余"]},{"answer":"捲","components":["扌","卷"]},{"answer":"喪","components":["喪"]},{"answer":"獸","components":["嘼","犬"]},{"answer":"渾","components":["氵","軍"]},{"answer":"擱","components":["扌","閣"]},{"answer":"礁","components":["石","焦"]},{"answer":"筏","components":["竹","伐"]},{"answer":"塌","components":["土","日","羽"]},{"answer":"捏","components":["扌","圼"]},{"answer":"燒","components":["火","堯"]},{"answer":"臼","components":["臼"]},{"answer":"烤","components":["火","考"]},{"answer":"爐","components":["火","盧"]},{"answer":"欲","components":["谷","欠"]}]}]},{"grade":6,"label":"六年級上學期","shortLabel":"六上","lessons":[{"key":"一","label":"第 1 課","name":"跑道","questions":[{"answer":"軸","components":["車","由"]},{"answer":"奪","components":["大","隹","寸"]},{"answer":"屈","components":["尸","出"]},{"answer":"偏","components":["亻","扁"]},{"answer":"搬","components":["扌","般"]},{"answer":"芥","components":["艹","介"]},{"answer":"蒂","components":["艹","帝"]},{"answer":"抑","components":["扌","卬"]},{"answer":"拒","components":["扌","巨"]},{"answer":"尷","components":["尢","監"]},{"answer":"尬","components":["尢","介"]},{"answer":"悔","components":["忄","每"]},{"answer":"拱","components":["扌","共"]},{"answer":"距","components":["足","巨"]},{"answer":"默","components":["黑","犬"]},{"answer":"鬥","components":["鬥"]},{"answer":"扭","components":["扌","丑"]},{"answer":"猛","components":["犭","孟"]},{"answer":"愣","components":["忄","罒","方"]}]},{"key":"二","label":"第 2 課","name":"朱子治家格言選","questions":[{"answer":"粥","components":["弓","米","弓"]},{"answer":"縷","components":["糸","婁"]},{"answer":"碗","components":["石","宛"]},{"answer":"綢","components":["糸","周"]},{"answer":"繆","components":["糸","翏"]},{"answer":"毋","components":["毋"]},{"answer":"掘","components":["扌","屈"]},{"answer":"纏","components":["糸","廛"]},{"answer":"縛","components":["糸","尃"]},{"answer":"瓦","components":["瓦"]},{"answer":"缶","components":["缶"]},{"answer":"蔬","components":["艹","疏"]},{"answer":"饈","components":["飠","羞"]},{"answer":"腹","components":["月","复"]},{"answer":"陶","components":["阝","匋"]},{"answer":"施","components":["施"]},{"answer":"惠","components":["惠"]},{"answer":"勿","components":["勿"]},{"answer":"預","components":["予","頁"]},{"answer":"悲","components":["非","心"]}]},{"key":"三","label":"第 3 課","name":"談遇見更好的自己","questions":[{"answer":"卓","components":["⺊","早"]},{"answer":"培","components":["土","立","口"]},{"answer":"裁","components":["裁"]},{"answer":"瑣","components":["王","小","貝"]},{"answer":"仲","components":["亻","中"]},{"answer":"耕","components":["耒","井"]},{"answer":"賺","components":["貝","兼"]},{"answer":"異","components":["田","共"]},{"answer":"惋","components":["忄","宛"]},{"answer":"欠","components":["欠"]},{"answer":"砥","components":["石","氐"]},{"answer":"礪","components":["石","厲"]},{"answer":"驕","components":["馬","喬"]},{"answer":"傲","components":["亻","敖"]},{"answer":"耘","components":["耒","云"]},{"answer":"隔","components":["阝","鬲"]},{"answer":"茁","components":["艹","出"]}]},{"key":"四","label":"第 4 課","name":"臺灣美食詩選","questions":[{"answer":"鼎","components":["鼎"]},{"answer":"颳","components":["風","舌"]},{"answer":"廚","components":["广","尌"]},{"answer":"淋","components":["氵","林"]},{"answer":"晒","components":["日","西"]},{"answer":"筍","components":["竹","旬"]},{"answer":"丁","components":["丁"]},{"answer":"醃","components":["酉","奄"]},{"answer":"攪","components":["扌","覺"]},{"answer":"炸","components":["火","乍"]},{"answer":"瑩","components":["火","玉"]},{"answer":"饗","components":["鄉","食"]},{"answer":"宴","components":["宀","妟"]},{"answer":"彰","components":["章","彡"]},{"answer":"煮","components":["者","灬"]},{"answer":"豬","components":["豕","者"]}]},{"key":"五","label":"第 5 課","name":"最好的味覺禮物","questions":[{"answer":"削","components":["肖","刂"]},{"answer":"沫","components":["氵","末"]},{"answer":"茶","components":["艹","人","木"]},{"answer":"嗅","components":["口","臭"]},{"answer":"按","components":["扌","安"]},{"answer":"碎","components":["石","卒"]},{"answer":"舍","components":["人","舌"]},{"answer":"熬","components":["敖","灬"]},{"answer":"砂","components":["石","少"]},{"answer":"混","components":["氵","昆"]},{"answer":"焦","components":["隹","灬"]},{"answer":"舀","components":["爫","臼"]},{"answer":"勺","components":["勺"]},{"answer":"熄","components":["火","息"]},{"answer":"騰","components":["月","駦"]},{"answer":"啜","components":["口","叕"]},{"answer":"淌","components":["氵","尚"]},{"answer":"沛","components":["氵","巿"]},{"answer":"舔","components":["舌","忝"]}]},{"key":"六","label":"第 6 課","name":"珍珠奶茶","questions":[{"answer":"靡","components":["麻","非"]},{"answer":"嫁","components":["女","家"]},{"answer":"贊","components":["兟","貝"]},{"answer":"干","components":["干"]},{"answer":"烹","components":["亨","灬"]},{"answer":"薯","components":["艹","署"]},{"answer":"末","components":["末"]},{"answer":"添","components":["氵","忝"]},{"answer":"擴","components":["扌","廣"]},{"answer":"袂","components":["衤","夬"]},{"answer":"稠","components":["禾","周"]},{"answer":"衡","components":["衡"]},{"answer":"徜","components":["彳","尚"]},{"answer":"徉","components":["彳","羊"]},{"answer":"撫","components":["扌","無"]},{"answer":"薩","components":["艹","隡"]},{"answer":"乳","components":["乳"]}]},{"key":"七","label":"第 7 課","name":"大小剛好的鞋子","questions":[{"answer":"仰","components":["亻","卬"]},{"answer":"緬","components":["糸","面"]},{"answer":"甸","components":["勹","田"]},{"answer":"踝","components":["足","果"]},{"answer":"絨","components":["糸","戎"]},{"answer":"濺","components":["氵","賤"]},{"answer":"襬","components":["衤","罷"]},{"answer":"弄","components":["王","廾"]},{"answer":"恣","components":["次","心"]},{"answer":"批","components":["扌","比"]},{"answer":"徑","components":["彳","巠"]},{"answer":"謹","components":["言","堇"]},{"answer":"恰","components":["忄","合"]},{"answer":"乏","components":["乏"]},{"answer":"皆","components":["比","白"]},{"answer":"嗤","components":["口","蚩"]},{"answer":"嗯","components":["口","恩"]}]},{"key":"八","label":"第 8 課","name":"狐假虎威","questions":[{"answer":"策","components":["竹","朿"]},{"answer":"劉","components":["劉"]},{"answer":"纂","components":["⺮","目","大","糸"]},{"answer":"寓","components":["宀","禺"]},{"answer":"鷸","components":["矞","鳥"]},{"answer":"蚌","components":["虫","丰"]},{"answer":"述","components":["辶","朮"]},{"answer":"赫","components":["赤","赤"]},{"answer":"畏","components":["畏"]},{"answer":"詢","components":["言","旬"]},{"answer":"曰","components":["曰"]},{"answer":"吾","components":["五","口"]},{"answer":"遂","components":["辶","八","豕"]},{"answer":"諷","components":["言","風"]},{"answer":"蔽","components":["艹","敝"]},{"answer":"妨","components":["女","方"]},{"answer":"虛","components":["虛"]},{"answer":"誘","components":["言","秀"]}]},{"key":"九","label":"第 9 課","name":"空城計","questions":[{"answer":"亭","components":["亠","口","冖","丁"]},{"answer":"支","components":["十","又"]},{"answer":"縣","components":["縣"]},{"answer":"懿","components":["壹","恣"]},{"answer":"剩","components":["乘","刂"]},{"answer":"魏","components":["委","鬼"]},{"answer":"旗","components":["旗"]},{"answer":"幟","components":["巾","音","戈"]},{"answer":"崗","components":["山","岡"]},{"answer":"姓","components":["女","生"]},{"answer":"倘","components":["亻","尚"]},{"answer":"僮","components":["亻","童"]},{"answer":"薰","components":["艹","熏"]},{"answer":"撤","components":["扌","育","攵"]},{"answer":"諸","components":["言","者"]},{"answer":"葛","components":["艹","曷"]},{"answer":"慎","components":["忄","真"]},{"answer":"丞","components":["丞"]}]},{"key":"十","label":"第 10 課","name":"耶誕節","questions":[{"answer":"耶","components":["耳","阝"]},{"answer":"郊","components":["交","阝"]},{"answer":"慈","components":["兹","心"]},{"answer":"祥","components":["礻","羊"]},{"answer":"劈","components":["辟","刀"]},{"answer":"啪","components":["口","拍"]},{"answer":"零","components":["雨","令"]},{"answer":"厭","components":["厂","猒"]},{"answer":"倦","components":["亻","卷"]},{"answer":"辯","components":["辛","言","辛"]},{"answer":"私","components":["禾","厶"]},{"answer":"貧","components":["分","貝"]},{"answer":"係","components":["亻","系"]},{"answer":"趁","components":["走","人","彡"]},{"answer":"稍","components":["禾","肖"]},{"answer":"罕","components":["冖","八","干"]},{"answer":"烘","components":["火","共"]},{"answer":"衷","components":["衣","中"]},{"answer":"鋼","components":["金","岡"]}]},{"key":"十一","label":"第 11 課","name":"下午茶風波","questions":[{"answer":"楓","components":["木","風"]},{"answer":"恢","components":["忄","灰"]},{"answer":"潑","components":["氵","發"]},{"answer":"莓","components":["艹","每"]},{"answer":"廳","components":["广","聽"]},{"answer":"額","components":["客","頁"]},{"answer":"灌","components":["氵","艹","口","口","隹"]},{"answer":"醉","components":["酉","卒"]},{"answer":"釀","components":["酉","襄"]},{"answer":"替","components":["夫","夫","日"]},{"answer":"諒","components":["言","京"]},{"answer":"脣","components":["辰","月"]},{"answer":"奔","components":["大","卉"]},{"answer":"乞","components":["乞"]},{"answer":"某","components":["甘","木"]},{"answer":"煥","components":["火","奐"]},{"answer":"橇","components":["木","毳"]},{"answer":"鈴","components":["金","令"]},{"answer":"迴","components":["辶","回"]}]},{"key":"十二","label":"第 12 課","name":"橘子","questions":[{"answer":"廂","components":["广","相"]},{"answer":"頰","components":["夾","頁"]},{"answer":"袱","components":["衤","伏"]},{"answer":"瘡","components":["疒","倉"]},{"answer":"狽","components":["犭","貝"]},{"answer":"憊","components":["備","心"]},{"answer":"淒","components":["氵","妻"]},{"answer":"隧","components":["阝","遂"]},{"answer":"卯","components":["卯"]},{"answer":"貫","components":["毌","貝"]},{"answer":"岔","components":["分","山"]},{"answer":"欄","components":["木","闌"]},{"answer":"柵","components":["木","冊"]},{"answer":"矮","components":["矢","委"]},{"answer":"陰","components":["阝","侌"]},{"answer":"扔","components":["扌","乃"]},{"answer":"茫","components":["艹","汒"]},{"answer":"悶","components":["門","心"]}]}]}];
+
+    const LESSON_GRADIENTS = [
+      'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
+      'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
+      'linear-gradient(135deg, #4facfe 0%, #00c6fb 100%)',
+      'linear-gradient(135deg, #28c76f 0%, #1ea896 100%)',
+      'linear-gradient(135deg, #fa709a 0%, #f59e0b 100%)',
+      'linear-gradient(135deg, #30cfd0 0%, #330867 100%)',
+      'linear-gradient(135deg, #6a85b6 0%, #8c52ff 100%)',
+      'linear-gradient(135deg, #ff9a56 0%, #ff6a88 100%)',
+      'linear-gradient(135deg, #3b41c5 0%, #a981bb 100%)',
+      'linear-gradient(135deg, #0ba360 0%, #3cba92 100%)',
+      'linear-gradient(135deg, #ee609c 0%, #b465da 100%)',
+      'linear-gradient(135deg, #3a7bd5 0%, #00d2ff 100%)'
+    ];
+
+    let selectedGrade = 1;
+    let currentLessonObj = null;
+    let questions = [];
+    let currentQuestion = 0;
+    let currentStage = 0;
+    let gameCompleted = false;
+
+    function initMenu() {
+      const gradeTabs = document.getElementById('gradeTabs');
+      gradeTabs.innerHTML = '';
+
+      GRADES_DATA.forEach((g) => {
+        const btn = document.createElement('button');
+        btn.className = 'grade-btn' + (g.grade === selectedGrade ? ' active' : '');
+        btn.textContent = g.label.replace('上學期', '上');
+        btn.onclick = () => selectGrade(g.grade);
+        gradeTabs.appendChild(btn);
+      });
+
+      renderLessons();
+    }
+
+    function selectGrade(gradeNum) {
+      selectedGrade = gradeNum;
+      const buttons = document.querySelectorAll('.grade-btn');
+      buttons.forEach((btn, idx) => {
+        btn.classList.toggle('active', GRADES_DATA[idx].grade === gradeNum);
+      });
+      renderLessons();
+    }
+
+    function renderLessons() {
+      const gradeData = GRADES_DATA.find((g) => g.grade === selectedGrade);
+      if (!gradeData) return;
+
+      document.getElementById('lessonSectionLabel').textContent =
+        `📖 ${gradeData.label} — 選擇課次（共 ${gradeData.lessons.length} 課）`;
+
+      const lessonGrid = document.getElementById('lessonGrid');
+      lessonGrid.innerHTML = '';
+
+      gradeData.lessons.forEach((lesson, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'lesson-btn';
+        btn.style.background = LESSON_GRADIENTS[idx % LESSON_GRADIENTS.length];
+
+        const titleHtml = lesson.label === lesson.name
+          ? `<span class="lesson-num">${lesson.label}</span>`
+          : `<span class="lesson-num">${lesson.label}</span><span class="lesson-name">${lesson.name}</span>`;
+
+        btn.innerHTML = `${titleHtml}<span class="lesson-count">共 ${lesson.questions.length} 個生字</span>`;
+        btn.onclick = () => startLesson(gradeData, lesson);
+        lessonGrid.appendChild(btn);
+      });
+    }
+
+    function startLesson(gradeData, lesson) {
+      currentLessonObj = { gradeLabel: gradeData.label, lesson };
+      questions = shuffleArray(lesson.questions.map((q) => ({
+        answer: q.answer,
+        components: [...q.components]
+      })));
+
+      document.getElementById('gameTitle').textContent = '🧩 康軒國語上學期生字轉轉轉';
+      const badgeText = lesson.label === lesson.name
+        ? `${gradeData.label}・${lesson.label}`
+        : `${gradeData.label}・${lesson.label}《${lesson.name}》`;
+      document.getElementById('lessonBadge').textContent = badgeText;
+
+      document.getElementById('menuScreen').classList.add('hidden');
+      document.getElementById('gameScreen').classList.remove('hidden');
+
+      currentQuestion = 0;
+      currentStage = 0;
+      gameCompleted = false;
+      initGame();
+    }
+
+    function shuffleArray(array) {
+      const shuffled = [...array];
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      return shuffled;
+    }
+
+    function initGame() {
+      currentStage = 0;
+      gameCompleted = false;
+      document.getElementById('feedback').style.display = 'none';
+      document.getElementById('hintBtn').disabled = false;
+      updateStageInfo();
+      updateQuestionCounter();
+      displayComponents();
+    }
+
+    function updateStageInfo() {
+      const question = questions[currentQuestion];
+      const isSingle = question && question.components.length === 1;
+      const stageTexts = isSingle
+        ? [
+            '第一階段：觀察旋轉中的生字，猜猜看是什麼字？',
+            '第二階段：生字停下來了，仔細看一看！',
+            '第三階段：完整答案揭曉！'
+          ]
+        : [
+            '第一階段：觀察散落的部件，猜猜看是什麼字？',
+            '第二階段：部件稍微靠近了一些，再猜猜看！',
+            '第三階段：完整答案揭曉！'
+          ];
+      document.getElementById('stageInfo').textContent = stageTexts[currentStage];
+    }
+
+    function updateQuestionCounter() {
+      document.getElementById('questionCounter').textContent =
+        `第 ${currentQuestion + 1} 題 / 共 ${questions.length} 題`;
+    }
+
+    function displayComponents() {
+      const gameArea = document.getElementById('gameArea');
+      const question = questions[currentQuestion];
+      gameArea.innerHTML = '';
+
+      if (currentStage === 2) {
+        gameArea.innerHTML = `<div class="answer-display">${question.answer}</div>`;
+        return;
+      }
+
+      const stageDiv = document.createElement('div');
+      stageDiv.className = currentStage === 1 ? 'components-stage closer' : 'components-stage';
+
+      question.components.forEach((component, idx) => {
+        const componentDiv = document.createElement('div');
+        componentDiv.className = currentStage === 0 ? 'component rotating' : 'component';
+        componentDiv.textContent = component;
+        if (currentStage === 0) {
+          componentDiv.style.animationDelay = `${-idx * 0.45}s`;
+        }
+        stageDiv.appendChild(componentDiv);
+      });
+
+      gameArea.appendChild(stageDiv);
+    }
+
+    function nextHint() {
+      if (gameCompleted) return;
+
+      if (currentStage < 2) {
+        currentStage++;
+        updateStageInfo();
+        displayComponents();
+
+        if (currentStage === 2) {
+          const q = questions[currentQuestion];
+          const compText = q.components.length > 1 ? `（部件：${q.components.join(' ＋ ')}）` : '';
+          showFeedback(`答案是：${q.answer} ${compText}`, 'correct');
+          gameCompleted = true;
+          document.getElementById('hintBtn').disabled = true;
+        }
+      }
+    }
+
+    function nextQuestion() {
+      currentQuestion = (currentQuestion + 1) % questions.length;
+      initGame();
+    }
+
+    function prevQuestion() {
+      currentQuestion = (currentQuestion - 1 + questions.length) % questions.length;
+      initGame();
+    }
+
+    function backToMenu() {
+      document.getElementById('gameScreen').classList.add('hidden');
+      document.getElementById('menuScreen').classList.remove('hidden');
+      currentLessonObj = null;
+    }
+
+    function showFeedback(message, type) {
+      const feedback = document.getElementById('feedback');
+      feedback.textContent = message;
+      feedback.className = `feedback ${type}`;
+      feedback.style.display = 'block';
+    }
+
+    // 鍵盤快捷操作（老師課堂投影更順手）
+    document.addEventListener('keydown', (e) => {
+      if (document.getElementById('gameScreen').classList.contains('hidden')) return;
+      if (e.key === 'ArrowRight') nextQuestion();
+      else if (e.key === 'ArrowLeft') prevQuestion();
+      else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        if (!gameCompleted) nextHint();
+        else nextQuestion();
+      }
+    });
+
+    initMenu();
+  </script>
+</body>
+</html>
