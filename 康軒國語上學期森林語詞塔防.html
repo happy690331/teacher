@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>森林語詞大冒險：塔防守護戰（康軒國語一～六年級）</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #ffd54f;
+      --gold-dark: #d48c00;
+      --emerald: #2ecc71;
+      --emerald-dark: #1d8a4b;
+      --wood-dark: #2c1e14;
+      --wood-mid: #4a3321;
+      --cream: #fffaf0;
+      --ink: #2a2118;
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(64, 145, 76, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(212, 140, 0, 0.2), transparent 50%),
+        linear-gradient(160deg, #132217 0%, #1c3122 50%, #111c15 100%);
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    .page {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+    }
+    .page.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    /* ================= PAGE 1: SETUP ================= */
+    #setup-page {
+      position: relative;
+      padding: 20px 16px 32px;
+      background:
+        linear-gradient(180deg, rgba(16, 32, 20, 0.72) 0%, rgba(16, 32, 20, 0.88) 100%),
+        url('assets/forest-td/meadow-bg.jpg') center/cover fixed no-repeat;
+    }
+
+    .setup-shell {
+      width: 100%;
+      max-width: 1040px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .hero-banner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 26px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(44, 30, 20, 0.92) 0%, rgba(69, 46, 28, 0.9) 100%);
+      border: 3px solid rgba(255, 213, 79, 0.55);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
+
+    .hero-title-wrap h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3.2vw, 2.3rem);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff5c0 0%, #ffd54f 55%, #f39c12 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+      letter-spacing: 1px;
+    }
+
+    .hero-title-wrap p {
+      margin: 6px 0 0;
+      color: #e9f5db;
+      font-size: 0.98rem;
+      font-weight: 500;
+    }
+
+    .hero-sprites {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .hero-sprites img {
+      height: 68px;
+      width: 68px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+      animation: floatY 3.2s ease-in-out infinite;
+    }
+    .hero-sprites img:nth-child(2) { animation-delay: 0.6s; }
+    .hero-sprites img:nth-child(3) { animation-delay: 1.2s; }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+
+    .panel-card {
+      background: rgba(255, 250, 240, 0.96);
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 20px 22px;
+      border: 3px solid #d7b377;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+    }
+
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #3d2817;
+    }
+
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #f39c12, #d35400);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 900;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+    }
+
+    .grade-tabs {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+      gap: 10px;
+    }
+
+    .grade-tab {
+      position: relative;
+      border: 2px solid #d9c5a3;
+      background: linear-gradient(180deg, #fffdf8 0%, #f5ead6 100%);
+      color: #4a3520;
+      border-radius: 14px;
+      padding: 11px 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.18s ease;
+      box-shadow: 0 3px 0 #cbb28b;
+    }
+
+    .grade-tab:hover {
+      transform: translateY(-2px);
+      border-color: #e67e22;
+    }
+
+    .grade-tab.active {
+      background: linear-gradient(180deg, #2ecc71 0%, #1e8e4e 100%);
+      color: #fff;
+      border-color: #146c3a;
+      box-shadow: 0 4px 0 #125c31, 0 0 14px rgba(46, 204, 113, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .grade-tab .g-name {
+      display: block;
+      font-size: 1rem;
+      font-weight: 900;
+    }
+
+    .grade-tab .g-meta {
+      display: block;
+      font-size: 0.76rem;
+      opacity: 0.85;
+      margin-top: 2px;
+    }
+
+    .quick-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .mini-btn {
+      border: 2px solid #c9ad82;
+      background: #fff7e6;
+      color: #5c3d1e;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mini-btn:hover {
+      background: #ffe8b8;
+      border-color: #e67e22;
+    }
+
+    .lesson-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+
+    .lesson-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 2px solid #dfd0b8;
+      background: #ffffff;
+      color: #3a2a1c;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+    }
+
+    .lesson-card:hover {
+      border-color: #2ecc71;
+      background: #f4fdf7;
+      transform: translateY(-1px);
+    }
+
+    .lesson-card.selected {
+      background: linear-gradient(135deg, #e8fff0 0%, #c8f7d9 100%);
+      border-color: #1e9e54;
+      box-shadow: 0 3px 10px rgba(30, 158, 84, 0.22);
+    }
+
+    .lesson-card .l-title {
+      font-size: 0.94rem;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .lesson-card .l-count {
+      flex-shrink: 0;
+      font-size: 0.78rem;
+      font-weight: 900;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #f1e6d2;
+      color: #6b4e2e;
+    }
+
+    .lesson-card.selected .l-count {
+      background: #1e9e54;
+      color: #fff;
+    }
+
+    .vocab-preview-box {
+      background: #f7efe0;
+      border: 2px dashed #d3b88c;
+      border-radius: 16px;
+      padding: 12px 14px;
+      min-height: 76px;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+
+    .vocab-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .vocab-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid #d5bc92;
+      color: #3d2817;
+      font-size: 0.88rem;
+      font-weight: 700;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    .empty-hint {
+      color: #8c7355;
+      font-size: 0.92rem;
+      text-align: center;
+      padding: 12px 0;
+      font-weight: 500;
+    }
+
+    .setup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 6px;
+    }
+
+    .selection-summary {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #4a3520;
+    }
+    .selection-summary strong {
+      color: #1b8a47;
+      font-size: 1.12rem;
+    }
+
+    .btn-3d {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      color: #fff;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-start {
+      background: linear-gradient(180deg, #34d678 0%, #1c9950 100%);
+      box-shadow: 0 5px 0 #116b36, 0 8px 20px rgba(28, 153, 80, 0.45);
+      padding: 14px 36px;
+      font-size: 1.15rem;
+    }
+    .btn-start:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-start:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #116b36;
+    }
+    .btn-start:disabled {
+      background: #9ea8a1;
+      box-shadow: 0 4px 0 #707873;
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #f7a733 0%, #d97706 100%);
+      box-shadow: 0 4px 0 #9a4f00;
+    }
+    .btn-amber:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-amber:active { transform: translateY(2px); box-shadow: 0 1px 0 #9a4f00; }
+
+    .btn-slate {
+      background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+      box-shadow: 0 4px 0 #2b3544;
+    }
+    .btn-slate:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+    /* ================= PAGE 2: GAME ================= */
+    #game-page {
+      padding: 8px 12px 10px;
+      height: 100dvh;
+      max-height: 100dvh;
+      justify-content: space-between;
+      align-items: center;
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    #hud-bar {
+      width: 100%;
+      max-width: 960px;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(48, 33, 22, 0.95) 0%, rgba(32, 22, 15, 0.96) 100%);
+      border: 2px solid rgba(255, 213, 79, 0.5);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 4px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: #d6cbb8;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #arena-stage {
+      width: 100%;
+      max-width: 960px;
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #arena-frame {
+      position: relative;
+      width: min(100%, calc((100dvh - 215px) * 900 / 540));
+      max-height: 100%;
+      aspect-ratio: 900 / 540;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 4px solid #4e3622;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 213, 79, 0.45);
+      background: #234d2c;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* 獨立底部答題區（完全不遮擋遊戲畫面，四選一橫式排列） */
+    #quiz-dock {
+      width: 100%;
+      max-width: 960px;
+      flex-shrink: 0;
+      min-height: 104px;
+      background: linear-gradient(180deg, rgba(255, 253, 245, 0.98) 0%, rgba(250, 242, 224, 0.98) 100%);
+      color: #2b2118;
+      padding: 9px 14px 10px;
+      border-radius: 16px;
+      border: 3px solid #f5b041;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    #quiz-container {
+      display: none;
+      width: 100%;
+    }
+
+    #quiz-waiting {
+      text-align: center;
+      color: #8c6b3f;
+      font-size: 0.95rem;
+      font-weight: 700;
+      padding: 18px 0;
+    }
+
+    .quiz-header-line {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .quiz-tag {
+      flex-shrink: 0;
+      background: #ffe7b3;
+      color: #7c4908;
+      padding: 2px 9px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 900;
+    }
+
+    .read-aloud-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      border: 2px solid #d97706;
+      background: linear-gradient(180deg, #fff4d2 0%, #fde08d 100%);
+      color: #7c3f00;
+      font-size: 0.86rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #c46a05;
+      transition: all 0.15s ease;
+    }
+
+    .read-aloud-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .read-aloud-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #c46a05;
+    }
+
+    .read-aloud-btn.speaking {
+      background: linear-gradient(180deg, #34d678 0%, #1c9950 100%);
+      border-color: #146c3a;
+      color: #fff;
+      box-shadow: 0 2px 0 #0f522b;
+    }
+
+    #quiz-question {
+      flex: 1;
+      font-size: clamp(1.15rem, 2.3vw, 1.42rem);
+      font-weight: 900;
+      line-height: 1.4;
+      margin: 0;
+      color: #241911;
+    }
+
+    .blank-paren {
+      color: #c05600;
+      font-weight: 900;
+      letter-spacing: 0.05em;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .option-btn {
+      background: linear-gradient(180deg, #3b9ae1 0%, #2471a3 100%);
+      color: #fff;
+      border: 2px solid #1b5882;
+      padding: 8px 6px;
+      border-radius: 11px;
+      font-size: clamp(0.9rem, 1.7vw, 1.05rem);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #154360;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #154360;
+    }
+
+    .option-btn.correct-flash {
+      background: linear-gradient(180deg, #2ecc71 0%, #1e8449 100%) !important;
+      border-color: #145a32 !important;
+      box-shadow: 0 4px 0 #0e4425 !important;
+    }
+
+    .option-btn.wrong-flash {
+      background: linear-gradient(180deg, #e74c3c 0%, #b03a2e 100%) !important;
+      border-color: #78281f !important;
+      box-shadow: 0 4px 0 #5b1d16 !important;
+    }
+
+    /* Toast feedback */
+    #feedback-toast {
+      position: absolute;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 1rem;
+      z-index: 80;
+      display: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    /* Overlay Screen (Pause / Win / Lose) */
+    #overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 22, 16, 0.74);
+      backdrop-filter: blur(5px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 120;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #overlay-screen h2 {
+      margin: 0;
+      font-size: clamp(1.9rem, 4vw, 2.7rem);
+      color: var(--gold);
+      text-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    #overlay-desc {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #f4f1e6;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    #overlay-btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .controls-bar {
+      width: 100%;
+      max-width: 960px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .controls-left {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .controls-bar .btn-3d {
+      padding: 7px 14px;
+      font-size: 0.86rem;
+    }
+
+    .legend-tip {
+      font-size: 0.8rem;
+      color: #d6e8d4;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    @media (max-width: 760px) {
+      .hero-sprites { display: none; }
+      #hud-bar { grid-template-columns: repeat(2, 1fr); gap: 5px; padding: 5px 8px; }
+      .legend-tip { display: none; }
+      #arena-frame { width: 100%; height: auto; }
+      .options-grid { gap: 6px; }
+      .option-btn { padding: 7px 4px; font-size: 0.88rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== PAGE 1: 年級與課文選擇頁 ==================== -->
+  <section id="setup-page" class="page active">
+    <div class="setup-shell">
+      <div class="hero-banner">
+        <div class="hero-title-wrap">
+          <h1>🏰 森林語詞大冒險：塔防守護戰</h1>
+          <p>康軒國語一～六年級語詞填空塔防｜先選擇年級與課文語詞，再進入森林守護城堡！</p>
+        </div>
+        <div class="hero-sprites">
+          <img src="assets/forest-td/cannon.png" alt="立體大砲" />
+          <img src="assets/forest-td/dino-green.png" alt="恐龍怪物" />
+          <img src="assets/forest-td/castle.png" alt="森林城堡" />
+        </div>
+      </div>
+
+      <!-- 步驟 1：選擇年級 -->
+      <div class="panel-card">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-badge">1</span>
+            選擇年級（康軒國語上學期一～六年級＋原版六下）
+          </div>
+        </div>
+        <div class="grade-tabs" id="grade-tabs"></div>
+      </div>
+
+      <!-- 步驟 2：選擇課文 -->
+      <div class="panel-card">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-badge">2</span>
+            <span id="lesson-step-label">選擇課文範圍（可複選）</span>
+          </div>
+          <div class="quick-actions">
+            <button class="mini-btn" onclick="selectAllLessons()">✅ 全選本年級</button>
+            <button class="mini-btn" onclick="clearLessonSelection()">🔄 重新選擇</button>
+          </div>
+        </div>
+        <div class="lesson-grid" id="lesson-grid"></div>
+      </div>
+
+      <!-- 步驟 3：課文語詞預覽與開始遊戲 -->
+      <div class="panel-card">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-badge">3</span>
+            已選課內容語詞預覽
+          </div>
+          <span id="vocab-count-tag" style="font-size:0.88rem;font-weight:700;color:#1d8a4b;">尚未選擇課文</span>
+        </div>
+        <div class="vocab-preview-box" id="vocab-preview-box">
+          <div class="empty-hint">👆 請先點選上方至少一課，這裡會顯示本場挑戰的語詞清單！</div>
+        </div>
+        <div class="setup-footer">
+          <div class="selection-summary" id="selection-summary">
+            已選擇 <strong>0</strong> 課，共 <strong>0</strong> 個語詞
+          </div>
+          <button id="start-game-btn" class="btn-3d btn-start" onclick="goToGamePage()" disabled>
+            ⚔️ 開始森林守護戰
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== PAGE 2: 塔防遊戲頁 ==================== -->
+  <section id="game-page" class="page">
+    <div id="hud-bar">
+      <div class="stat-box">
+        <div class="stat-label">🏆 積分</div>
+        <div id="score-val" class="stat-value">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">🦖 擊退進度</div>
+        <div id="monster-progress-val" class="stat-value">0 / 120</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">💣 可用大砲</div>
+        <div id="tower-count" class="stat-value">3</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">📚 挑戰範圍</div>
+        <div id="mode-val" class="stat-value" style="color:#6ee7b7;font-size:1.02rem;">待機</div>
+      </div>
+    </div>
+
+    <div id="arena-stage">
+      <div id="arena-frame">
+        <canvas id="gameCanvas" width="900" height="540"></canvas>
+        <div id="feedback-toast"></div>
+
+        <!-- 暫停與結算覆蓋層 -->
+        <div id="overlay-screen">
+          <h2 id="overlay-title">遊戲暫停中</h2>
+          <p id="overlay-desc"></p>
+          <div id="overlay-btns">
+            <button id="resume-btn" class="btn-3d btn-start" style="padding:11px 28px;font-size:1rem;" onclick="togglePause()">▶ 回到遊戲</button>
+            <button id="restart-btn" class="btn-3d btn-amber" onclick="restartCurrentGame()">🔄 再玩一次</button>
+            <button class="btn-3d btn-slate" onclick="backToSetupPage()">🏠 回到選單頁</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 獨立答題區（固定在畫布下方，四選一橫式排列，完全不擋住遊戲畫面） -->
+    <div id="quiz-dock">
+      <div id="quiz-waiting">✨ 題目準備中… 答對 +1 座大砲、答錯 -1 座大砲</div>
+      <div id="quiz-container">
+        <div class="quiz-header-line">
+          <div id="quiz-question">準備出現題目...</div>
+          <button id="read-aloud-btn" class="read-aloud-btn" type="button" onclick="readCurrentQuestion()" title="朗讀題目（台灣國語）">
+            🔊 念讀
+          </button>
+        </div>
+        <div class="options-grid" id="quiz-options"></div>
+      </div>
+    </div>
+
+    <div class="controls-bar">
+      <div class="controls-left">
+        <button id="pause-btn" class="btn-3d btn-amber" onclick="togglePause()">⏸ 遊戲暫停</button>
+        <button id="sound-btn" class="btn-3d btn-slate" onclick="toggleSound()">🔊 音效：開</button>
+        <button class="btn-3d btn-slate" onclick="backToSetupPage()">🏠 回到選課頁</button>
+      </div>
+      <div class="legend-tip">💡 點草地放置大砲｜點已放置的大砲可回收（該配額下次彈藥減半）｜答對贏大砲、答錯扣大砲</div>
+    </div>
+  </section>
+
+  <!-- 康軒國語一～六年級題庫 -->
+  <script src="forest-td-vocab.js"></script>
+  <script>
+    // ==================== 1. 圖片素材預載 ====================
+    const ASSETS = {
+      bg: loadImg('assets/forest-td/meadow-bg.jpg'),
+      castle: loadImg('assets/forest-td/castle.png'),
+      cannon: loadImg('assets/forest-td/cannon.png'),
+      dinoGreen: loadImg('assets/forest-td/dino-green.png'),
+      dinoRaptor: loadImg('assets/forest-td/dino-raptor.png'),
+      dinoBoss: loadImg('assets/forest-td/dino-boss.png'),
+      tree: loadImg('assets/forest-td/tree.png'),
+    };
+
+    function loadImg(src) {
+      const img = new Image();
+      img.src = src;
+      return img;
+    }
+
+    // ==================== 2. 簡易音效合成 (Web Audio) ====================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, type, duration, vol = 0.08, endFreq = null) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function sfxShoot() { playTone(260, 'triangle', 0.09, 0.06, 95); }
+    function sfxHit() { playTone(180, 'sawtooth', 0.06, 0.04, 70); }
+    function sfxCorrect() {
+      playTone(523, 'sine', 0.12, 0.09, 659);
+      setTimeout(() => playTone(784, 'sine', 0.18, 0.09, 1046), 90);
+    }
+    function sfxWrong() { playTone(220, 'sawtooth', 0.22, 0.08, 120); }
+    function sfxPlace() { playTone(380, 'triangle', 0.12, 0.08, 560); }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').innerText = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+    }
+
+    // ==================== 2.5 台灣國語自然發音報讀 (Web Speech API) ====================
+    let currentSpeechText = '';
+    let preferredTwVoice = null;
+
+    function pickTaiwanVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length === 0) return null;
+      const twVoices = voices.filter(v =>
+        (v.lang || '').toLowerCase().replace('_', '-') === 'zh-tw' ||
+        /taiwan|臺灣|台灣|國語/i.test(v.name || '')
+      );
+      // 優先選擇自然度高的台灣語音（HsiaoChen / YunJhe / Google 國語 / Meijia）
+      const preferredOrder = [/HsiaoChen/i, /Google.*國語|Google.*zh-TW/i, /Meijia/i, /YunJhe/i, /HsiaoYu/i, /Yating/i, /Hanhan/i];
+      for (const pat of preferredOrder) {
+        const hit = twVoices.find(v => pat.test(v.name || ''));
+        if (hit) return hit;
+      }
+      return twVoices[0] || voices.find(v => (v.lang || '').toLowerCase().startsWith('zh')) || null;
+    }
+
+    if ('speechSynthesis' in window) {
+      preferredTwVoice = pickTaiwanVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        preferredTwVoice = pickTaiwanVoice();
+      };
+    }
+
+    function stopReading() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      const btn = document.getElementById('read-aloud-btn');
+      if (btn) {
+        btn.classList.remove('speaking');
+        btn.innerText = '🔊 念讀';
+      }
+    }
+
+    function readCurrentQuestion() {
+      if (!currentSpeechText) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音念讀功能', false);
+        return;
+      }
+      const btn = document.getElementById('read-aloud-btn');
+      window.speechSynthesis.cancel();
+
+      const utter = new SpeechSynthesisUtterance(currentSpeechText);
+      utter.lang = 'zh-TW';
+      utter.rate = 0.94;
+      utter.pitch = 1.02;
+      const voice = preferredTwVoice || pickTaiwanVoice();
+      if (voice) utter.voice = voice;
+
+      utter.onstart = () => {
+        if (btn) {
+          btn.classList.add('speaking');
+          btn.innerText = '🔊 念讀中…';
+        }
+      };
+      utter.onend = utter.onerror = () => {
+        if (btn) {
+          btn.classList.remove('speaking');
+          btn.innerText = '🔊 念讀';
+        }
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    // ==================== 3. PAGE 1: 年級與課文選單邏輯 ====================
+    const GRADES_DATA = window.FOREST_TD_VOCAB || [];
+    let currentGradeIndex = 2; // 預設三年級上學期（也可以任意切換 1上~6上、6下）
+    let selectedLessonIds = new Set();
+
+    const setupPage = document.getElementById('setup-page');
+    const gamePage = document.getElementById('game-page');
+    const gradeTabsEl = document.getElementById('grade-tabs');
+    const lessonGridEl = document.getElementById('lesson-grid');
+    const lessonStepLabel = document.getElementById('lesson-step-label');
+    const vocabPreviewBox = document.getElementById('vocab-preview-box');
+    const vocabCountTag = document.getElementById('vocab-count-tag');
+    const selectionSummary = document.getElementById('selection-summary');
+    const startGameBtn = document.getElementById('start-game-btn');
+
+    function initSetupPage() {
+      renderGradeTabs();
+      selectGrade(0); // 預設一年級上學期，讓使用者一眼看到 1~6 年級
+    }
+
+    function renderGradeTabs() {
+      gradeTabsEl.innerHTML = '';
+      GRADES_DATA.forEach((g, idx) => {
+        const wordCount = g.lessons.reduce((sum, l) => sum + l.words.length, 0);
+        const btn = document.createElement('button');
+        btn.className = 'grade-tab' + (idx === currentGradeIndex ? ' active' : '');
+        btn.innerHTML = `<span class="g-name">${g.label.replace('學期', '')}</span><span class="g-meta">${g.lessons.length} 課・${wordCount} 詞</span>`;
+        btn.onclick = () => selectGrade(idx);
+        gradeTabsEl.appendChild(btn);
+      });
+    }
+
+    function selectGrade(idx) {
+      currentGradeIndex = idx;
+      selectedLessonIds.clear();
+      const g = GRADES_DATA[idx];
+      lessonStepLabel.innerText = `選擇「${g.label}」課文範圍（可複選）`;
+      renderGradeTabs();
+      renderLessons();
+      updateVocabPreview();
+    }
+
+    function renderLessons() {
+      const g = GRADES_DATA[currentGradeIndex];
+      lessonGridEl.innerHTML = '';
+      g.lessons.forEach(lesson => {
+        const card = document.createElement('button');
+        card.className = 'lesson-card' + (selectedLessonIds.has(lesson.id) ? ' selected' : '');
+        card.innerHTML = `<span class="l-title">${lesson.title}</span><span class="l-count">${lesson.words.length} 詞</span>`;
+        card.onclick = () => {
+          if (selectedLessonIds.has(lesson.id)) {
+            selectedLessonIds.delete(lesson.id);
+          } else {
+            selectedLessonIds.add(lesson.id);
+          }
+          renderLessons();
+          updateVocabPreview();
+        };
+        lessonGridEl.appendChild(card);
+      });
+    }
+
+    function selectAllLessons() {
+      const g = GRADES_DATA[currentGradeIndex];
+      g.lessons.forEach(l => selectedLessonIds.add(l.id));
+      renderLessons();
+      updateVocabPreview();
+    }
+
+    function clearLessonSelection() {
+      selectedLessonIds.clear();
+      renderLessons();
+      updateVocabPreview();
+    }
+
+    function getSelectedPool() {
+      const g = GRADES_DATA[currentGradeIndex];
+      const pool = [];
+      const selectedLessons = [];
+      g.lessons.forEach(l => {
+        if (selectedLessonIds.has(l.id)) {
+          selectedLessons.push(l);
+          l.words.forEach(w => {
+            pool.push({ ...w, lessonTitle: l.title, gradeLabel: g.label });
+          });
+        }
+      });
+      return { pool, selectedLessons, grade: g };
+    }
+
+    function getGradeFullWordPool() {
+      const g = GRADES_DATA[currentGradeIndex];
+      const all = [];
+      g.lessons.forEach(l => l.words.forEach(w => all.push(w)));
+      return all;
+    }
+
+    function updateVocabPreview() {
+      const { pool, selectedLessons } = getSelectedPool();
+      selectionSummary.innerHTML = `已選擇 <strong>${selectedLessons.length}</strong> 課，共 <strong>${pool.length}</strong> 個語詞`;
+      startGameBtn.disabled = pool.length === 0;
+
+      if (pool.length === 0) {
+        vocabCountTag.innerText = '尚未選擇課文';
+        vocabPreviewBox.innerHTML = '<div class="empty-hint">👆 請先點選上方至少一課，這裡會顯示本場挑戰的語詞清單！</div>';
+        return;
+      }
+
+      vocabCountTag.innerText = `共 ${pool.length} 個填空語詞`;
+      const pills = pool.map(item => `<span class="vocab-pill">${item.word}</span>`).join('');
+      vocabPreviewBox.innerHTML = `<div class="vocab-pills">${pills}</div>`;
+    }
+
+    function goToGamePage() {
+      const { pool } = getSelectedPool();
+      if (pool.length === 0) return;
+      setupPage.classList.remove('active');
+      gamePage.classList.add('active');
+      startGame();
+    }
+
+    function backToSetupPage() {
+      stopReading();
+      isPaused = true;
+      isGameOver = false;
+      clearInterval(quizTimer);
+      clearInterval(spawnTimer);
+      monsters = [];
+      towers = [];
+      bullets = [];
+      particles = [];
+      floatingTexts = [];
+      quizContainer.style.display = 'none';
+      overlayScreen.style.display = 'none';
+      gamePage.classList.remove('active');
+      setupPage.classList.add('active');
+    }
+
+    // ==================== 4. PAGE 2: 塔防遊戲引擎 ====================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const quizContainer = document.getElementById('quiz-container');
+    const quizWaiting = document.getElementById('quiz-waiting');
+    const quizQuestion = document.getElementById('quiz-question');
+    const quizOptions = document.getElementById('quiz-options');
+    const feedbackToast = document.getElementById('feedback-toast');
+    const scoreDisplay = document.getElementById('score-val');
+    const monsterProgressDisplay = document.getElementById('monster-progress-val');
+    const towerDisplay = document.getElementById('tower-count');
+    const modeDisplay = document.getElementById('mode-val');
+    const overlayScreen = document.getElementById('overlay-screen');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const pauseBtn = document.getElementById('pause-btn');
+
+    const MAX_MONSTERS = 120;
+    let score = 0;
+    let availableTowers = 3;
+    let isGameOver = false;
+    let isPaused = true;
+    let monstersSpawned = 0;
+    let monstersDefeated = 0;
+    let penalizedAmmoQueue = [];
+    let activeFullPool = [];
+    let currentWordPool = [];
+    let gradeDistractorPool = [];
+    let usedSentences = new Set();
+    let wordRoundCounter = {};
+
+    let monsters = [];
+    let towers = [];
+    let bullets = [];
+    let particles = [];
+    let floatingTexts = [];
+    let decorativeTrees = [];
+    let pathStones = [];
+
+    let quizTimer = null;
+    let spawnTimer = null;
+    let hoverPos = null;
+    let frameTick = 0;
+
+    // 900x540 比例對應原版 S 型彎曲道路
+    const path = [
+      { x: -45, y: 112 },
+      { x: 170, y: 112 },
+      { x: 170, y: 248 },
+      { x: 64,  y: 248 },
+      { x: 64,  y: 446 },
+      { x: 394, y: 446 },
+      { x: 394, y: 66  },
+      { x: 676, y: 66  },
+      { x: 676, y: 360 },
+      { x: 865, y: 360 }
+    ];
+
+    const CASTLE_POS = { x: 828, y: 344 };
+
+    function isPointOnPath(x, y, pad = 34) {
+      for (let i = 0; i < path.length - 1; i++) {
+        const p1 = path[i];
+        const p2 = path[i + 1];
+        const minX = Math.min(p1.x, p2.x) - pad;
+        const maxX = Math.max(p1.x, p2.x) + pad;
+        const minY = Math.min(p1.y, p2.y) - pad;
+        const maxY = Math.max(p1.y, p2.y) + pad;
+        if (x >= minX && x <= maxX && y >= minY && y <= maxY) return true;
+      }
+      // 避開城堡周圍
+      const dc = Math.hypot(x - CASTLE_POS.x, y - CASTLE_POS.y);
+      if (dc < 76) return true;
+      return false;
+    }
+
+    function initDecorations() {
+      decorativeTrees = [];
+      // 預先放置美觀的立體橡樹（避開道路與城堡）
+      const candidates = [
+        { x: 54, y: 46, s: 68 }, { x: 265, y: 52, s: 72 }, { x: 278, y: 175, s: 66 },
+        { x: 280, y: 318, s: 74 }, { x: 185, y: 350, s: 60 }, { x: 530, y: 165, s: 78 },
+        { x: 535, y: 286, s: 70 }, { x: 515, y: 445, s: 74 }, { x: 788, y: 92, s: 78 },
+        { x: 816, y: 204, s: 66 }, { x: 760, y: 472, s: 72 }, { x: 625, y: 486, s: 64 },
+        { x: 24,  y: 176, s: 56 }, { x: 26,  y: 342, s: 58 }, { x: 860, y: 475, s: 66 }
+      ];
+      candidates.forEach(c => {
+        if (!isPointOnPath(c.x, c.y, 44)) {
+          decorativeTrees.push({ ...c, swayOffset: Math.random() * Math.PI * 2 });
+        }
+      });
+
+      // 道路石板裝飾點
+      pathStones = [];
+      for (let i = 0; i < path.length - 1; i++) {
+        const p1 = path[i];
+        const p2 = path[i + 1];
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const steps = Math.floor(dist / 28);
+        for (let s = 0; s < steps; s++) {
+          const t = (s + 0.5) / steps;
+          const bx = p1.x + (p2.x - p1.x) * t + (Math.random() - 0.5) * 18;
+          const by = p1.y + (p2.y - p1.y) * t + (Math.random() - 0.5) * 18;
+          pathStones.push({
+            x: bx, y: by,
+            rx: 5 + Math.random() * 5,
+            ry: 3.5 + Math.random() * 3,
+            rot: Math.random() * Math.PI,
+            shade: Math.random() > 0.5 ? 'rgba(255,244,218,0.28)' : 'rgba(130,90,48,0.22)'
+          });
+        }
+      }
+    }
+
+    // ==================== 5. 遊戲實體類別 ====================
+    class Monster {
+      constructor(hp, speed, kind = 'green', isBoss = false) {
+        this.x = path[0].x;
+        this.y = path[0].y;
+        this.targetIndex = 1;
+        this.speed = speed;
+        this.hp = hp;
+        this.maxHp = hp;
+        this.kind = kind; // 'green' | 'raptor' | 'boss'
+        this.isBoss = isBoss;
+        this.facingLeft = false;
+        this.walkPhase = Math.random() * Math.PI * 2;
+        this.hitFlash = 0;
+      }
+
+      update() {
+        if (isPaused || isGameOver) return;
+        if (this.hitFlash > 0) this.hitFlash--;
+        this.walkPhase += this.speed * 0.14;
+
+        const target = path[this.targetIndex];
+        if (!target) { endGame(); return; }
+
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (Math.abs(dx) > 0.5) {
+          this.facingLeft = dx < 0;
+        }
+
+        if (dist < this.speed) {
+          this.targetIndex++;
+          if (this.targetIndex >= path.length) endGame();
+        } else {
+          this.x += (dx / dist) * this.speed;
+          this.y += (dy / dist) * this.speed;
+        }
+      }
+
+      draw() {
+        const bounceY = Math.abs(Math.sin(this.walkPhase)) * (this.isBoss ? 5 : 4);
+        const tilt = Math.sin(this.walkPhase) * 0.06;
+        const size = this.isBoss ? 86 : (this.kind === 'raptor' ? 60 : 54);
+
+        ctx.save();
+        // 3D 地面陰影
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + size * 0.32, size * 0.34, size * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Boss 火焰光環
+        if (this.isBoss) {
+          const pulse = 0.7 + 0.3 * Math.sin(frameTick * 0.12);
+          const grad = ctx.createRadialGradient(this.x, this.y + 8, 8, this.x, this.y + 8, 46);
+          grad.addColorStop(0, `rgba(255, 110, 30, ${0.42 * pulse})`);
+          grad.addColorStop(1, 'rgba(255, 60, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y + 8, 46, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.translate(this.x, this.y - bounceY);
+        if (this.facingLeft) ctx.scale(-1, 1);
+        ctx.rotate(tilt);
+
+        const img = this.kind === 'boss'
+          ? ASSETS.dinoBoss
+          : (this.kind === 'raptor' ? ASSETS.dinoRaptor : ASSETS.dinoGreen);
+
+        if (img.complete && img.naturalWidth > 0) {
+          if (this.hitFlash > 0) {
+            ctx.filter = 'brightness(1.65)';
+          }
+          ctx.drawImage(img, -size / 2, -size / 2 - 4, size, size);
+          ctx.filter = 'none';
+        } else {
+          ctx.fillStyle = this.isBoss ? '#e74c3c' : '#2ecc71';
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 立體血條
+        const barW = this.isBoss ? 68 : 42;
+        const barH = this.isBoss ? 8 : 6;
+        const bx = this.x - barW / 2;
+        const by = this.y - size * 0.56 - bounceY;
+        const ratio = Math.max(0, this.hp / this.maxHp);
+
+        ctx.fillStyle = 'rgba(20, 15, 10, 0.78)';
+        roundRect(ctx, bx - 1.5, by - 1.5, barW + 3, barH + 3, 4);
+        ctx.fill();
+
+        const hpColor = this.isBoss ? '#ff5252' : (ratio > 0.5 ? '#2ecc71' : '#f39c12');
+        ctx.fillStyle = hpColor;
+        roundRect(ctx, bx, by, barW * ratio, barH, 3);
+        ctx.fill();
+
+        if (this.isBoss) {
+          ctx.fillStyle = '#ffd54f';
+          ctx.font = '900 11px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`👑 BOSS ${this.hp}`, this.x, by - 4);
+        } else {
+          ctx.font = '900 10px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.strokeText(`${this.hp}`, this.x, by - 3);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(`${this.hp}`, this.x, by - 3);
+        }
+      }
+    }
+
+    class Tower {
+      constructor(x, y, maxAmmo = 50) {
+        this.x = x;
+        this.y = y;
+        this.range = 155;
+        this.cooldown = 0;
+        this.fireRate = 38;
+        this.angle = 0;
+        this.shotsFired = 0;
+        this.maxShots = maxAmmo;
+        this.recoil = 0;
+        this.placePop = 1.0;
+      }
+
+      update() {
+        if (isPaused || isGameOver) return;
+        if (this.cooldown > 0) this.cooldown--;
+        if (this.recoil > 0) this.recoil *= 0.78;
+        if (this.placePop > 0.01) this.placePop *= 0.84;
+
+        let target = null;
+        let minDist = this.range;
+        monsters.forEach(m => {
+          const d = Math.hypot(m.x - this.x, m.y - this.y);
+          if (d < minDist) {
+            minDist = d;
+            target = m;
+          }
+        });
+
+        if (target) {
+          this.angle = Math.atan2(target.y - this.y, target.x - this.x);
+          if (this.cooldown <= 0) {
+            const muzzleX = this.x + Math.cos(this.angle) * 26;
+            const muzzleY = this.y + Math.sin(this.angle) * 26;
+            bullets.push(new Bullet(muzzleX, muzzleY, target));
+            spawnMuzzleFlash(muzzleX, muzzleY, this.angle);
+            sfxShoot();
+            this.recoil = 7;
+            this.cooldown = this.fireRate;
+            this.shotsFired++;
+            if (this.shotsFired >= this.maxShots) {
+              const tIdx = towers.indexOf(this);
+              if (tIdx > -1) towers.splice(tIdx, 1);
+            }
+          }
+        }
+      }
+
+      draw() {
+        const popScale = 1 + Math.sin(this.placePop * Math.PI) * 0.22;
+        const size = 62 * popScale;
+
+        ctx.save();
+        // 3D 石座陰影
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + 8, 28, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // 底座外圈金環
+        ctx.strokeStyle = 'rgba(255, 213, 79, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 26, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 旋轉 3D 符文大砲
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.translate(-this.recoil, 0);
+
+        if (ASSETS.cannon.complete && ASSETS.cannon.naturalWidth > 0) {
+          ctx.drawImage(ASSETS.cannon, -size / 2, -size / 2, size, size);
+        } else {
+          ctx.fillStyle = '#34495e';
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // 剩餘彈藥立體徽章
+        const remain = this.maxShots - this.shotsFired;
+        ctx.save();
+        const badgeY = this.y + 30;
+        ctx.fillStyle = remain <= 10 ? 'rgba(192, 57, 43, 0.92)' : 'rgba(34, 24, 16, 0.88)';
+        roundRect(ctx, this.x - 16, badgeY - 9, 32, 17, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(remain, this.x, badgeY);
+        ctx.restore();
+      }
+    }
+
+    class Bullet {
+      constructor(x, y, target) {
+        this.x = x;
+        this.y = y;
+        this.target = target;
+        this.speed = 9;
+        this.finished = false;
+      }
+
+      update() {
+        if (isPaused || isGameOver) return;
+        const dx = this.target.x - this.x;
+        const dy = this.target.y - this.y;
+        const dist = Math.hypot(dx, dy);
+
+        // 尾焰粒子
+        if (Math.random() < 0.7) {
+          particles.push({
+            x: this.x, y: this.y,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: (Math.random() - 0.5) * 0.8,
+            life: 10, maxLife: 10,
+            color: '#67e8f9', size: 3.5
+          });
+        }
+
+        if (dist < this.speed) {
+          this.target.hp--;
+          this.target.hitFlash = 5;
+          this.finished = true;
+          spawnHitSparks(this.target.x, this.target.y);
+          sfxHit();
+
+          if (this.target.hp <= 0) {
+            const idx = monsters.indexOf(this.target);
+            if (idx > -1) {
+              const pts = this.target.isBoss ? 10 : 2;
+              spawnExplosion(this.target.x, this.target.y, this.target.isBoss);
+              floatingTexts.push({
+                x: this.target.x, y: this.target.y - 16,
+                text: `+${pts}`, color: '#ffd54f', life: 36, maxLife: 36
+              });
+              monsters.splice(idx, 1);
+              score += pts;
+              monstersDefeated++;
+              scoreDisplay.innerText = score;
+              updateProgress();
+            }
+          }
+        } else {
+          this.x += (dx / dist) * this.speed;
+          this.y += (dy / dist) * this.speed;
+        }
+      }
+
+      draw() {
+        ctx.save();
+        const grad = ctx.createRadialGradient(this.x - 1.5, this.y - 1.5, 1, this.x, this.y, 7);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.45, '#fde047');
+        grad.addColorStop(1, '#f97316');
+        ctx.fillStyle = grad;
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function spawnMuzzleFlash(x, y, angle) {
+      for (let i = 0; i < 6; i++) {
+        const a = angle + (Math.random() - 0.5) * 0.7;
+        const sp = 1.5 + Math.random() * 2.5;
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 12, maxLife: 12, color: '#fde047', size: 4
+        });
+      }
+    }
+
+    function spawnHitSparks(x, y) {
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.2 + Math.random() * 2.5;
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 14, maxLife: 14, color: '#fb923c', size: 3.5
+        });
+      }
+    }
+
+    function spawnExplosion(x, y, isBoss) {
+      const count = isBoss ? 24 : 12;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.5 + Math.random() * (isBoss ? 5 : 3.2);
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 24, maxLife: 24,
+          color: i % 2 === 0 ? '#ffd54f' : '#ff6b6b',
+          size: isBoss ? 6 : 4.5
+        });
+      }
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    // ==================== 6. 遊戲流程與出題系統 ====================
+    function startGame() {
+      const { pool, selectedLessons, grade } = getSelectedPool();
+      if (pool.length === 0) return;
+
+      isPaused = false;
+      isGameOver = false;
+      overlayScreen.style.display = 'none';
+      document.getElementById('resume-btn').style.display = 'inline-flex';
+      pauseBtn.innerText = '⏸ 遊戲暫停';
+
+      const shortGrade = grade.grade;
+      modeDisplay.innerText = selectedLessons.length === 1
+        ? `${shortGrade}｜${selectedLessons[0].title.split(' ')[0]}`
+        : `${shortGrade}｜${selectedLessons.length} 課混合`;
+
+      score = 0;
+      availableTowers = 3;
+      monstersSpawned = 0;
+      monstersDefeated = 0;
+      penalizedAmmoQueue = [];
+
+      activeFullPool = [...pool];
+      currentWordPool = [...pool];
+      gradeDistractorPool = getGradeFullWordPool();
+      usedSentences = new Set();
+      wordRoundCounter = {};
+
+      monsters = [];
+      towers = [];
+      bullets = [];
+      particles = [];
+      floatingTexts = [];
+
+      scoreDisplay.innerText = '0';
+      towerDisplay.innerText = '3';
+      updateProgress();
+      quizContainer.style.display = 'none';
+      quizWaiting.style.display = 'block';
+
+      clearInterval(quizTimer);
+      clearInterval(spawnTimer);
+      quizTimer = setInterval(generateQuiz, 1000);
+      spawnTimer = setInterval(spawnMonster, 3000);
+
+      // 開局 0.5 秒立即出第一題，讓玩家馬上可以答題賺大砲
+      setTimeout(generateQuiz, 500);
+    }
+
+    function restartCurrentGame() {
+      startGame();
+    }
+
+    function updateProgress() {
+      monsterProgressDisplay.innerText = `${monstersDefeated} / ${MAX_MONSTERS}`;
+    }
+
+    function spawnMonster() {
+      if (isGameOver || isPaused || monstersSpawned >= MAX_MONSTERS) return;
+      monstersSpawned++;
+
+      // 小隻敵人改為 10 滴血，總數量加倍為 120 隻，提升挑戰難度
+      let hp = 10;
+      let speed = 1.35;
+      let isBoss = false;
+      let kind = 'green';
+
+      if (monstersSpawned === 120) {
+        hp = 130; speed = 1.05; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned === 100) {
+        hp = 110; speed = 1.08; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned > 100) {
+        hp = 20; speed = 1.85; kind = 'raptor';
+      } else if (monstersSpawned === 60) {
+        hp = 80; speed = 1.15; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned % 20 === 0) {
+        hp = 60; speed = 1.25; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned > 40) {
+        hp = 10; speed = 1.8; kind = 'raptor';
+      }
+
+      monsters.push(new Monster(hp, speed, kind, isBoss));
+
+      if (monstersSpawned === 30) {
+        clearInterval(spawnTimer);
+        spawnTimer = setInterval(spawnMonster, 900);
+      }
+      if (monstersSpawned >= MAX_MONSTERS) {
+        clearInterval(spawnTimer);
+      }
+    }
+
+    function showToast(text, isSuccess) {
+      feedbackToast.innerText = text;
+      feedbackToast.style.background = isSuccess
+        ? 'linear-gradient(180deg, #2ecc71, #1e8449)'
+        : 'linear-gradient(180deg, #e74c3c, #b03a2e)';
+      feedbackToast.style.color = '#fff';
+      feedbackToast.style.display = 'block';
+      clearTimeout(feedbackToast._tid);
+      feedbackToast._tid = setTimeout(() => {
+        feedbackToast.style.display = 'none';
+      }, 1100);
+    }
+
+    function pickNonRepeatingSentence(item) {
+      const word = item.word;
+      const list = Array.isArray(item.exList) && item.exList.length > 0 ? item.exList : [item.ex];
+
+      // 1. 優先從本詞尚未出過的課本例句與語境句挑選
+      for (const s of list) {
+        if (s && s.includes(word) && !usedSentences.has(s)) {
+          usedSentences.add(s);
+          return s;
+        }
+      }
+
+      // 2. 若本詞預設句型已全部出過，動態產生與本課語詞／詞義相關的新語境填空句
+      const round = (wordRoundCounter[word] || 0) + 1;
+      wordRoundCounter[word] = round;
+
+      const lessonName = (item.lessonTitle || '').includes(' ')
+        ? item.lessonTitle.split(' ').slice(1).join(' ')
+        : (item.lessonTitle || '本課');
+
+      const safeDef = (item.def && item.def.length >= 2 && !item.def.includes(word)) ? item.def : '';
+      const dynamicTemplates = [];
+      if (safeDef) {
+        dynamicTemplates.push(
+          `遇到「${safeDef}」這樣的情境，我們可以用${word}來形容。`,
+          `老師請大家找出代表「${safeDef}」的語詞，正確答案就是${word}。`,
+          `寫作時想表達「${safeDef}」，在句子裡放入${word}會非常貼切。`,
+          `在〈${lessonName}〉的語詞複習中，意思是「${safeDef}」的語詞是${word}。`,
+          `讀課文時如果看到「${safeDef}」的敘述，指的就是${word}。`
+        );
+      } else {
+        // 若無詞義（如原版六下），以不同語境框變化原例句避免完全重複
+        dynamicTemplates.push(
+          `請想一想這句話的語境：${item.ex}`,
+          `在日常對話中，我們常會這樣說：${item.ex}`,
+          `同學造了一個句子：${item.ex}`
+        );
+      }
+
+      for (const cand of dynamicTemplates) {
+        if (cand.includes(word) && !usedSentences.has(cand)) {
+          usedSentences.add(cand);
+          return cand;
+        }
+      }
+
+      // 終極防重複保底
+      const fallback = safeDef
+        ? `第 ${round} 回進階挑戰：意思是「${safeDef}」的本課語詞是${word}。`
+        : `第 ${round} 回進階挑戰：${item.ex}`;
+      usedSentences.add(fallback);
+      return fallback;
+    }
+
+    function generateQuiz() {
+      if (isGameOver || isPaused || quizContainer.style.display === 'block') return;
+      if (activeFullPool.length === 0) return;
+
+      if (currentWordPool.length === 0) {
+        currentWordPool = [...activeFullPool];
+      }
+
+      const idx = Math.floor(Math.random() * currentWordPool.length);
+      const item = currentWordPool.splice(idx, 1)[0];
+      const correctWord = item.word;
+      const sentence = pickNonRepeatingSentence(item);
+
+      // 將句子中的語詞挖空成乾淨的括號，同時準備台灣國語報讀文字（以「空格」取代答案）
+      const escaped = sentence
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      const blankHtml = escaped.split(correctWord).join('<span class="blank-paren">（　　）</span>');
+      quizQuestion.innerHTML = blankHtml;
+      currentSpeechText = sentence.split(correctWord).join('，空格，');
+      stopReading();
+
+      // 產生 4 個選項（優先從已選範圍抽干擾項，不足 4 個則從同年級其他課補齊）
+      const choices = [correctWord];
+      let attempts = 0;
+      while (choices.length < 4 && attempts < 80) {
+        attempts++;
+        const sourcePool = attempts < 40 ? activeFullPool : gradeDistractorPool;
+        const cand = sourcePool[Math.floor(Math.random() * sourcePool.length)];
+        if (cand && !choices.includes(cand.word)) {
+          choices.push(cand.word);
+        }
+      }
+
+      choices.sort(() => Math.random() - 0.5);
+      quizOptions.innerHTML = '';
+
+      let locked = false;
+      choices.forEach(choice => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = choice;
+        btn.onclick = () => {
+          if (locked) return;
+          locked = true;
+          stopReading();
+          const allBtns = quizOptions.querySelectorAll('.option-btn');
+          allBtns.forEach(b => b.disabled = true);
+
+          if (choice === correctWord) {
+            btn.classList.add('correct-flash');
+            availableTowers++;
+            towerDisplay.innerText = availableTowers;
+            sfxCorrect();
+            showToast(`✅ 答對了！「${correctWord}」獲得 +1 座大砲！`, true);
+          } else {
+            btn.classList.add('wrong-flash');
+            allBtns.forEach(b => {
+              if (b.innerText === correctWord) b.classList.add('correct-flash');
+            });
+            if (availableTowers > 0) availableTowers--;
+            towerDisplay.innerText = availableTowers;
+            sfxWrong();
+            showToast(`❌ 答錯了！正確答案是「${correctWord}」（扣除 1 座大砲）`, false);
+          }
+
+          setTimeout(() => {
+            quizContainer.style.display = 'none';
+            quizWaiting.style.display = 'block';
+          }, 420);
+        };
+        quizOptions.appendChild(btn);
+      });
+
+      quizWaiting.style.display = 'none';
+      quizContainer.style.display = 'block';
+    }
+
+    function togglePause() {
+      if (isGameOver || !gamePage.classList.contains('active')) return;
+      isPaused = !isPaused;
+      if (isPaused) stopReading();
+      overlayScreen.style.display = isPaused ? 'flex' : 'none';
+      overlayTitle.innerText = '⏸ 遊戲暫停中';
+      overlayDesc.innerText = '深呼吸一下，準備好就可以繼續守護森林城堡！';
+      document.getElementById('resume-btn').style.display = 'inline-flex';
+      pauseBtn.innerText = isPaused ? '▶ 回到遊戲' : '⏸ 遊戲暫停';
+    }
+
+    function winGame() {
+      if (isGameOver) return;
+      isGameOver = true;
+      overlayTitle.innerText = '🏆 森林大獲全勝！';
+      overlayDesc.innerText = `太厲害了！你成功擊退全部 ${MAX_MONSTERS} 隻怪物，守護了森林城堡！最終積分：${score} 分`;
+      overlayScreen.style.display = 'flex';
+      document.getElementById('resume-btn').style.display = 'none';
+      quizContainer.style.display = 'none';
+      clearInterval(quizTimer);
+      clearInterval(spawnTimer);
+      sfxCorrect();
+    }
+
+    function endGame() {
+      if (isGameOver) return;
+      isGameOver = true;
+      overlayTitle.innerText = '💥 森林城堡失守了！';
+      overlayDesc.innerText = `恐龍大軍突破了防線！本次共擊退 ${monstersDefeated} 隻怪物，獲得 ${score} 分。再挑戰一次吧！`;
+      overlayScreen.style.display = 'flex';
+      document.getElementById('resume-btn').style.display = 'none';
+      quizContainer.style.display = 'none';
+      clearInterval(quizTimer);
+      clearInterval(spawnTimer);
+      sfxWrong();
+    }
+
+    // ==================== 7. 滑鼠互動（放砲塔／回收砲塔／預覽射程） ====================
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      if (isGameOver || isPaused) { hoverPos = null; return; }
+      hoverPos = getCanvasCoords(e);
+    });
+    canvas.addEventListener('mouseleave', () => { hoverPos = null; });
+
+    canvas.addEventListener('click', e => {
+      if (isGameOver || isPaused) return;
+      const { x: mx, y: my } = getCanvasCoords(e);
+
+      // 點擊既有大砲 -> 回收（下次彈藥減半）
+      const tIdx = towers.findIndex(t => Math.hypot(t.x - mx, t.y - my) < 32);
+      if (tIdx > -1) {
+        const recycled = towers[tIdx];
+        const nextLimit = Math.max(5, Math.floor(recycled.maxShots / 2));
+        penalizedAmmoQueue.push(nextLimit);
+        towers.splice(tIdx, 1);
+        availableTowers++;
+        towerDisplay.innerText = availableTowers;
+        showToast(`♻️ 已回收大砲（此配額下次彈藥為 ${nextLimit} 發）`, true);
+        return;
+      }
+
+      // 放置新大砲
+      if (availableTowers > 0 && !isPointOnPath(mx, my)) {
+        const tooClose = towers.some(t => Math.hypot(t.x - mx, t.y - my) < 48);
+        if (tooClose) return;
+        const ammoLimit = penalizedAmmoQueue.length > 0 ? penalizedAmmoQueue.shift() : 50;
+        towers.push(new Tower(mx, my, ammoLimit));
+        availableTowers--;
+        towerDisplay.innerText = availableTowers;
+        sfxPlace();
+      }
+    });
+
+    // ==================== 8. 華麗 2.5D 場景繪製迴圈 ====================
+    function drawForestRoad() {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      // 外層深色泥土陰影緣（立體下凹感）
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y + 4);
+      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y + 4);
+      ctx.strokeStyle = 'rgba(42, 28, 12, 0.55)';
+      ctx.lineWidth = 68;
+      ctx.stroke();
+
+      // 道路苔石路緣
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y);
+      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+      ctx.strokeStyle = '#9c7448';
+      ctx.lineWidth = 62;
+      ctx.stroke();
+
+      // 主體暖金沙土路
+      ctx.strokeStyle = '#d7b07c';
+      ctx.lineWidth = 50;
+      ctx.stroke();
+
+      // 中央陽光高光層
+      ctx.strokeStyle = '#e7c998';
+      ctx.lineWidth = 30;
+      ctx.stroke();
+
+      // 石板細節紋理
+      pathStones.forEach(s => {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = s.shade;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawCastle3D() {
+      const { x, y } = CASTLE_POS;
+      ctx.save();
+      // 城堡魔法守護光圈
+      const pulse = 0.75 + 0.25 * Math.sin(frameTick * 0.06);
+      const aura = ctx.createRadialGradient(x, y + 18, 18, x, y + 18, 72);
+      aura.addColorStop(0, `rgba(255, 224, 130, ${0.38 * pulse})`);
+      aura.addColorStop(1, 'rgba(255, 224, 130, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(x, y + 18, 72, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 城堡底部陰影
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 42, 54, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (ASSETS.castle.complete && ASSETS.castle.naturalWidth > 0) {
+        ctx.drawImage(ASSETS.castle, x - 64, y - 74, 128, 128);
+      }
+      ctx.restore();
+    }
+
+    function drawTree3D(t) {
+      const sway = Math.sin(frameTick * 0.025 + t.swayOffset) * 1.8;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(t.x + 3, t.y + t.s * 0.34, t.s * 0.36, t.s * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (ASSETS.tree.complete && ASSETS.tree.naturalWidth > 0) {
+        ctx.drawImage(ASSETS.tree, t.x - t.s / 2 + sway * 0.4, t.y - t.s * 0.62, t.s, t.s);
+      }
+      ctx.restore();
+    }
+
+    function drawPlacementPreview() {
+      if (!hoverPos || availableTowers <= 0 || isPaused || isGameOver) return;
+      const onPath = isPointOnPath(hoverPos.x, hoverPos.y);
+      const nearTower = towers.some(t => Math.hypot(t.x - hoverPos.x, t.y - hoverPos.y) < 48);
+      const valid = !onPath && !nearTower;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(hoverPos.x, hoverPos.y, 155, 0, Math.PI * 2);
+      ctx.fillStyle = valid ? 'rgba(46, 204, 113, 0.14)' : 'rgba(231, 76, 60, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = valid ? 'rgba(46, 204, 113, 0.75)' : 'rgba(231, 76, 60, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+
+      if (ASSETS.cannon.complete && ASSETS.cannon.naturalWidth > 0) {
+        ctx.globalAlpha = valid ? 0.68 : 0.38;
+        ctx.drawImage(ASSETS.cannon, hoverPos.x - 30, hoverPos.y - 30, 60, 60);
+      }
+      ctx.restore();
+    }
+
+    function gameLoop() {
+      frameTick++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. 華麗 2.5D 森林草地背景
+      if (ASSETS.bg.complete && ASSETS.bg.naturalWidth > 0) {
+        ctx.drawImage(ASSETS.bg, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      // 2. 立體彎曲石板沙土道路
+      drawForestRoad();
+
+      // 3. 放置大砲預覽圈
+      drawPlacementPreview();
+
+      // 4. 更新邏輯
+      if (!isPaused && !isGameOver) {
+        monsters.forEach(m => m.update());
+        towers.forEach(t => t.update());
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          bullets[i].update();
+          if (bullets[i].finished) bullets.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life--;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 0.9;
+          ft.life--;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+        if (monstersSpawned === MAX_MONSTERS && monsters.length === 0) {
+          winGame();
+        }
+      }
+
+      // 5. 2.5D 深度排序繪製（樹木、砲塔、怪物、城堡依 Y 座標由上而下疊加，更有立體空間感）
+      const renderables = [];
+      decorativeTrees.forEach(t => renderables.push({ y: t.y, draw: () => drawTree3D(t) }));
+      towers.forEach(t => renderables.push({ y: t.y, draw: () => t.draw() }));
+      monsters.forEach(m => renderables.push({ y: m.y, draw: () => m.draw() }));
+      renderables.push({ y: CASTLE_POS.y + 12, draw: drawCastle3D });
+
+      renderables.sort((a, b) => a.y - b.y);
+      renderables.forEach(r => r.draw());
+
+      // 6. 砲彈與粒子特效
+      bullets.forEach(b => b.draw());
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (p.life / p.maxLife), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = '900 16px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    initSetupPage();
+    initDecorations();
+    gameLoop();
+  </script>
+</body>
+</html>
