@@ -50,13 +50,14 @@
       z-index: 1;
     }
 
-    #ui-layer {
+    #vignette-overlay {
       position: fixed;
       inset: 0;
-      width: 100%;
-      height: 100%;
-      z-index: 5;
+      z-index: 3;
       pointer-events: none;
+      background:
+        radial-gradient(circle at 18% 12%, rgba(255, 243, 176, 0.12), transparent 55%),
+        radial-gradient(circle at 50% 50%, transparent 45%, rgba(5, 10, 18, 0.42) 100%);
     }
 
     .hidden {
@@ -870,11 +871,11 @@
 </head>
 <body>
 
-  <!-- 2.5D 遊戲主畫布 -->
+  <!-- 2.5D 遊戲主畫布（單畫布高效能模式） -->
   <canvas id="gameCanvas"></canvas>
 
-  <!-- 虛擬搖桿與指示箭頭畫布 -->
-  <canvas id="ui-layer"></canvas>
+  <!-- 靜態 CSS 光影暗角層（由 GPU 一次合成，零每幀繪圖開銷） -->
+  <div id="vignette-overlay"></div>
 
   <!-- 遊戲內 HUD -->
   <div id="hud" class="hidden">
@@ -1172,10 +1173,10 @@
     renderLessonList();
 
     // =========================================================================
-    // 2. 預載入 3D 風格圖片素材與離屏快取（大幅提升多敵人／多武器流暢度）
+    // 2. 預載入 3D 風格圖片素材與 1:1 離屏快取（預縮放＋預翻轉，滿幀 60 FPS）
     // =========================================================================
     const SPRITES = {};
-    const SPRITE_FLASH = {};
+    const SPRITE_CACHE = {};
     const SPRITE_SOURCES = {
       knight: 'assets/knight-defense/knight.png',
       goblin: 'assets/knight-defense/goblin.png',
@@ -1186,15 +1187,87 @@
       ground: 'assets/knight-defense/arena-ground.jpg',
     };
 
-    function buildFlashSprite(img, tintColor) {
+    const TARGET_HEIGHTS = {
+      knight: 104,
+      goblin: 74,
+      orc: 92,
+      boss: 112,
+      rock: 96,
+      tree: 156,
+    };
+
+    function makeScaledSprite(img, targetH, flipX, tintColor) {
+      const aspect = img.naturalWidth / img.naturalHeight;
+      const w = Math.max(1, Math.round(targetH * aspect));
+      const h = Math.round(targetH);
       const c = document.createElement('canvas');
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
+      c.width = w;
+      c.height = h;
       const g = c.getContext('2d');
-      g.drawImage(img, 0, 0);
-      g.globalCompositeOperation = 'source-atop';
-      g.fillStyle = tintColor;
-      g.fillRect(0, 0, c.width, c.height);
+      g.imageSmoothingEnabled = true;
+      g.imageSmoothingQuality = 'high';
+      if (flipX) {
+        g.translate(w, 0);
+        g.scale(-1, 1);
+      }
+      g.drawImage(img, 0, 0, w, h);
+      if (tintColor) {
+        g.setTransform(1, 0, 0, 1, 0, 0);
+        g.globalCompositeOperation = 'source-atop';
+        g.fillStyle = tintColor;
+        g.fillRect(0, 0, w, h);
+      }
+      return c;
+    }
+
+    // 離屏預繪：柔和橢圓地面陰影（免去每幀數十次 ctx.ellipse）
+    const SHADOW_SPRITE = (() => {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 32;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(8, 12, 20, 0.38)';
+      g.beginPath();
+      g.ellipse(32, 16, 30, 14, 0, 0, Math.PI * 2);
+      g.fill();
+      return c;
+    })();
+
+    // 離屏預繪：虛擬搖桿金球
+    const JOYSTICK_KNOB_SPRITE = (() => {
+      const c = document.createElement('canvas');
+      c.width = 64;
+      c.height = 64;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(26, 26, 4, 32, 32, 28);
+      grad.addColorStop(0, '#fef08a');
+      grad.addColorStop(1, '#d97706');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(32, 32, 28, 0, Math.PI * 2);
+      g.fill();
+      g.strokeStyle = '#ffffff';
+      g.lineWidth = 2;
+      g.stroke();
+      return c;
+    })();
+
+    // 離屏預繪：怪獸血量數字小徽章快取（免去每幀 fillText 排版）
+    const HP_BADGE_CACHE = {};
+    function getHpBadge(hp) {
+      if (HP_BADGE_CACHE[hp]) return HP_BADGE_CACHE[hp];
+      const c = document.createElement('canvas');
+      c.width = 30;
+      c.height = 14;
+      const g = c.getContext('2d');
+      g.fillStyle = 'rgba(0, 0, 0, 0.62)';
+      g.fillRect(0, 0, 30, 14);
+      g.font = '900 10px "Noto Sans TC", sans-serif';
+      g.textAlign = 'center';
+      g.textBaseline = 'middle';
+      g.fillStyle = '#ffffff';
+      g.fillText(String(hp), 15, 7.5);
+      HP_BADGE_CACHE[hp] = c;
       return c;
     }
 
@@ -1310,11 +1383,21 @@
       img.src = src;
       img.onload = () => {
         if (key === 'ground') {
-          groundPattern = ctx.createPattern(img, 'repeat');
-        } else if (key === 'goblin' || key === 'orc' || key === 'boss') {
-          SPRITE_FLASH[key] = buildFlashSprite(img, 'rgba(255, 255, 255, 0.72)');
-        } else if (key === 'knight') {
-          SPRITE_FLASH[key] = buildFlashSprite(img, 'rgba(239, 68, 68, 0.65)');
+          const gc = document.createElement('canvas');
+          gc.width = 384;
+          gc.height = 384;
+          const gctx = gc.getContext('2d');
+          gctx.drawImage(img, 0, 0, 384, 384);
+          groundPattern = ctx.createPattern(gc, 'repeat');
+        } else if (TARGET_HEIGHTS[key]) {
+          const h = TARGET_HEIGHTS[key];
+          const flashTint = key === 'knight' ? 'rgba(239, 68, 68, 0.65)' : (key === 'goblin' || key === 'orc' || key === 'boss') ? 'rgba(255, 255, 255, 0.72)' : null;
+          SPRITE_CACHE[key] = {
+            R: makeScaledSprite(img, h, false, null),
+            L: makeScaledSprite(img, h, true, null),
+            flashR: flashTint ? makeScaledSprite(img, h, false, flashTint) : null,
+            flashL: flashTint ? makeScaledSprite(img, h, true, flashTint) : null,
+          };
         }
       };
       SPRITES[key] = img;
@@ -1397,9 +1480,7 @@
     // 4. 遊戲核心狀態與畫布初始化
     // =========================================================================
     const canvas = document.getElementById('gameCanvas');
-    const ctx = canvas.getContext('2d');
-    const uiCanvas = document.getElementById('ui-layer');
-    const uiCtx = uiCanvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { alpha: false });
 
     const setupScreen = document.getElementById('setup-screen');
     const hud = document.getElementById('hud');
@@ -1474,33 +1555,15 @@
       handleRadius: 28,
     };
 
-    let cachedSunGrad = null;
-    let cachedVigGrad = null;
-
     function resize() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
-      uiCanvas.width = window.innerWidth;
-      uiCanvas.height = window.innerHeight;
       joystick.baseX = window.innerWidth - 96;
       joystick.baseY = window.innerHeight - 96;
       if (!joystick.active) {
         joystick.currentX = joystick.baseX;
         joystick.currentY = joystick.baseY;
       }
-      cachedSunGrad = ctx.createRadialGradient(
-        canvas.width * 0.18, canvas.height * 0.12, 10,
-        canvas.width * 0.18, canvas.height * 0.12, Math.max(canvas.width, canvas.height) * 0.65
-      );
-      cachedSunGrad.addColorStop(0, 'rgba(255, 243, 176, 0.14)');
-      cachedSunGrad.addColorStop(1, 'rgba(255, 243, 176, 0)');
-
-      cachedVigGrad = ctx.createRadialGradient(
-        canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.36,
-        canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.72
-      );
-      cachedVigGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      cachedVigGrad.addColorStop(1, 'rgba(5, 10, 18, 0.42)');
     }
     window.addEventListener('resize', resize);
     resize();
@@ -1546,19 +1609,19 @@
       }
     }
 
-    uiCanvas.addEventListener('pointerdown', (e) => {
+    canvas.addEventListener('pointerdown', (e) => {
       if (gameState !== 'playing') return;
       ensureAudio();
       // 右半畫面或接近搖桿即可操控
       if (e.clientX > window.innerWidth * 0.45 || Math.hypot(e.clientX - joystick.baseX, e.clientY - joystick.baseY) < 120) {
         joystick.active = true;
         joystick.pointerId = e.pointerId;
-        uiCanvas.setPointerCapture(e.pointerId);
+        canvas.setPointerCapture(e.pointerId);
         updateJoystickPos(e.clientX, e.clientY);
       }
     });
 
-    uiCanvas.addEventListener('pointermove', (e) => {
+    canvas.addEventListener('pointermove', (e) => {
       if (!joystick.active || e.pointerId !== joystick.pointerId) return;
       updateJoystickPos(e.clientX, e.clientY);
     });
@@ -1572,8 +1635,8 @@
       joystick.currentX = joystick.baseX;
       joystick.currentY = joystick.baseY;
     }
-    uiCanvas.addEventListener('pointerup', releaseJoystick);
-    uiCanvas.addEventListener('pointercancel', releaseJoystick);
+    canvas.addEventListener('pointerup', releaseJoystick);
+    canvas.addEventListener('pointercancel', releaseJoystick);
 
     // =========================================================================
     // 5. 題庫建立與語詞填空出題邏輯
@@ -1861,7 +1924,7 @@
       document.getElementById('hud-grade-tag').textContent = `${grade.grade}・已選 ${selectedLessonIds.size} 課`;
       document.getElementById('level-target').textContent = '/ 30';
       updateHUD();
-      uiCanvas.style.pointerEvents = 'auto';
+
     }
 
     function spawnEnemy(customDist) {
@@ -1948,13 +2011,13 @@
       if (gameState !== 'playing') return;
       gameState = 'paused';
       pauseModal.classList.remove('hidden');
-      uiCanvas.style.pointerEvents = 'none';
+
     }
 
     function resumeGame() {
       if (gameState !== 'paused') return;
       pauseModal.classList.add('hidden');
-      uiCanvas.style.pointerEvents = 'auto';
+
       gameState = 'playing';
       lastTime = performance.now();
       requestAnimationFrame(gameLoop);
@@ -1967,7 +2030,7 @@
       gameOverModal.classList.add('hidden');
       hud.classList.add('hidden');
       setupScreen.classList.remove('hidden');
-      uiCanvas.style.pointerEvents = 'none';
+
     }
 
     document.getElementById('pause-btn').addEventListener('click', pauseGame);
@@ -2033,7 +2096,7 @@
       document.getElementById('quiz-feedback').textContent = '';
       document.getElementById('skip-btn').disabled = false;
       quizModal.classList.remove('hidden');
-      uiCanvas.style.pointerEvents = 'none';
+
 
       for (const k in keys) keys[k] = false;
       joystick.active = false;
@@ -2108,7 +2171,7 @@
           treasures.splice(currentTreasureIndex, 1);
         }
         currentTreasureIndex = -1;
-        uiCanvas.style.pointerEvents = 'auto';
+  
         gameState = 'playing';
         lastTime = performance.now();
         requestAnimationFrame(gameLoop);
@@ -2203,10 +2266,10 @@
       // 旋轉聖劍角度
       player.weaponAngle += player.weaponSpeed * dt;
 
-      // 怪獸生成（上限 38 隻，兼顧刺激感與滿幀流暢度）
+      // 怪獸生成（上限 28 隻，兼顧包圍刺激感與 60 FPS 流暢度）
       gameTimer += dt;
-      const spawnRate = Math.max(0.32, (level === 2 ? 0.95 : 1.38) - gameTimer * 0.008);
-      if (enemies.length < 38 && Math.random() < dt / spawnRate) {
+      const spawnRate = Math.max(0.38, (level === 2 ? 1.0 : 1.42) - gameTimer * 0.008);
+      if (enemies.length < 28 && Math.random() < dt / spawnRate) {
         spawnEnemy();
       }
 
@@ -2301,7 +2364,7 @@
               document.getElementById('final-quiz').textContent = `${quizCorrectCount} / ${quizTotalCount}`;
               hud.classList.add('hidden');
               gameOverModal.classList.remove('hidden');
-              uiCanvas.style.pointerEvents = 'none';
+        
               return;
             }
             continue;
@@ -2416,11 +2479,8 @@
     // =========================================================================
     // 10. 華麗 2.5D 立體繪圖引擎（Y-Sort 景深排序 + 動態陰影 + 光影特效）
     // =========================================================================
-    function drawShadow(x, y, rx, ry, alpha = 0.36) {
-      ctx.fillStyle = `rgba(8, 12, 20, ${alpha})`;
-      ctx.beginPath();
-      ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
-      ctx.fill();
+    function drawShadow(x, y, rx, ry) {
+      ctx.drawImage(SHADOW_SPRITE, (x - rx) | 0, (y - ry) | 0, (rx * 2) | 0, (ry * 2) | 0);
     }
 
     function drawKnowledgeCrystal(t, now) {
@@ -2450,129 +2510,95 @@
     }
 
     function drawRockSprite(r) {
-      const size = r.radius * 2.2 * r.scale;
-      drawShadow(r.x, r.y + size * 0.22, size * 0.44, size * 0.2, 0.35);
-      const img = SPRITES.rock;
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.save();
-        ctx.translate(r.x, r.y);
-        ctx.scale(r.flip, 1);
-        ctx.drawImage(img, -size / 2, -size * 0.65, size, size);
-        ctx.restore();
-      }
+      const cache = SPRITE_CACHE.rock;
+      if (!cache) return;
+      const bmp = r.flip < 0 ? cache.L : cache.R;
+      const w = bmp.width;
+      const h = bmp.height;
+      drawShadow(r.x, r.y + h * 0.22, w * 0.44, h * 0.2);
+      ctx.drawImage(bmp, (r.x - w * 0.5) | 0, (r.y - h * 0.65) | 0);
     }
 
-    function drawTreeSprite(tr, now) {
-      const size = 148 * tr.scale;
-      const sway = Math.sin(now * 0.0018 + tr.swayOffset) * 0.025;
-      drawShadow(tr.x + 8, tr.y + 8, size * 0.42, size * 0.18, 0.34);
-      const img = SPRITES.tree;
-      if (img && img.complete && img.naturalWidth > 0) {
-        ctx.save();
-        ctx.translate(tr.x, tr.y + 12);
-        ctx.rotate(sway);
-        ctx.scale(tr.flip, 1);
-        ctx.drawImage(img, -size / 2, -size * 0.9, size, size);
-        ctx.restore();
-      }
+    function drawTreeSprite(tr) {
+      const cache = SPRITE_CACHE.tree;
+      if (!cache) return;
+      const bmp = tr.flip < 0 ? cache.L : cache.R;
+      const w = bmp.width;
+      const h = bmp.height;
+      drawShadow(tr.x + 8, tr.y + 8, w * 0.42, h * 0.18);
+      ctx.drawImage(bmp, (tr.x - w * 0.5) | 0, (tr.y + 12 - h * 0.9) | 0);
     }
 
     function drawEnemySprite(e) {
-      const sprite = (e.hitFlash > 0 && SPRITE_FLASH[e.type]) ? SPRITE_FLASH[e.type] : (SPRITES[e.type] || SPRITES.goblin);
+      const cache = SPRITE_CACHE[e.type] || SPRITE_CACHE.goblin;
       const hop = Math.abs(Math.sin(e.walkPhase)) * (e.type === 'goblin' ? 7 : 4.5);
-      const tilt = Math.sin(e.walkPhase) * 0.08;
 
-      // 腳下立體陰影
+      // 腳下立體陰影（離屏快取）
       const shadowScale = 1 - hop * 0.025;
-      drawShadow(e.x, e.y + 18, e.radius * 1.15 * shadowScale, e.radius * 0.48 * shadowScale, 0.42);
+      drawShadow(e.x, e.y + 18, e.radius * 1.15 * shadowScale, e.radius * 0.48 * shadowScale);
 
       // 魔君暗紫烈焰光環（離屏快取）
       if (e.type === 'boss') {
-        ctx.drawImage(BOSS_AURA_SPRITE, e.x - 70, e.y - 22);
+        ctx.drawImage(BOSS_AURA_SPRITE, (e.x - 70) | 0, (e.y - 22) | 0);
       }
 
-      const sw = sprite.naturalWidth || sprite.width;
-      const sh = sprite.naturalHeight || sprite.height;
-      if (sw > 0 && sh > 0) {
-        const drawH = e.spriteH;
-        const drawW = drawH * (sw / sh);
-
-        ctx.save();
-        ctx.translate(e.x, e.y + 18 - hop);
-        ctx.rotate(tilt);
-        ctx.scale(e.facing, 1);
-        ctx.drawImage(sprite, -drawW / 2, -drawH, drawW, drawH);
-        ctx.restore();
+      if (cache) {
+        const bmp = e.hitFlash > 0
+          ? (e.facing < 0 ? cache.flashL : cache.flashR)
+          : (e.facing < 0 ? cache.L : cache.R);
+        ctx.drawImage(bmp, (e.x - bmp.width * 0.5) | 0, (e.y + 18 - hop - bmp.height) | 0);
       }
 
-      // 怪獸血條＋簡潔血量標籤（免去耗時的 strokeText）
+      // 怪獸血條＋預繪數字徽章（零 fillText 排版）
       const barW = e.type === 'boss' ? 62 : 44;
-      const barY = e.y - e.spriteH + 6 - hop;
+      const barY = (e.y - e.spriteH + 6 - hop) | 0;
       const pct = Math.max(0, e.hp / e.maxHp);
 
       ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
-      ctx.fillRect(e.x - barW / 2 - 1, barY - 1, barW + 2, 8);
+      ctx.fillRect((e.x - barW * 0.5 - 1) | 0, barY - 1, barW + 2, 8);
       ctx.fillStyle = e.type === 'boss' ? '#c084fc' : e.type === 'orc' ? '#f97316' : '#ef4444';
-      ctx.fillRect(e.x - barW / 2, barY, barW * pct, 6);
+      ctx.fillRect((e.x - barW * 0.5) | 0, barY, (barW * pct) | 0, 6);
 
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-      ctx.fillRect(e.x - 16, barY - 15, 32, 12);
-      ctx.font = '900 10px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#fff';
-      ctx.fillText(e.hp, e.x, barY - 5);
+      const badge = getHpBadge(e.hp);
+      ctx.drawImage(badge, (e.x - 15) | 0, barY - 16);
     }
 
     function drawKnightSprite(now) {
-      const sprite = SPRITES.knight;
+      const cache = SPRITE_CACHE.knight;
       const stride = player.isMoving ? Math.abs(Math.sin(player.walkPhase)) * 8.5 : Math.sin(now * 0.004) * 2.2;
-      const lean = player.isMoving ? Math.sin(player.walkPhase) * 0.11 : 0;
-      const squashX = player.isMoving ? 1 + Math.sin(player.walkPhase * 2) * 0.04 : 1;
-      const squashY = player.isMoving ? 1 - Math.sin(player.walkPhase * 2) * 0.04 : 1 + Math.sin(now * 0.004) * 0.015;
+      const lean = player.isMoving ? Math.sin(player.walkPhase) * 0.1 : 0;
 
-      // 旋轉聖劍軌道魔法陣（貼地立體光環）
-      ctx.save();
-      ctx.translate(player.x, player.y + 12);
+      // 旋轉聖劍軌道光環（免 setLineDash，更流暢）
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.22)';
       ctx.lineWidth = 2;
-      ctx.setLineDash([10, 10]);
       ctx.beginPath();
-      ctx.arc(0, 0, player.weaponRadius, 0, Math.PI * 2);
+      ctx.arc(player.x | 0, (player.y + 12) | 0, player.weaponRadius, 0, Math.PI * 2);
       ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.restore();
 
       // 腳下動態立體陰影
       const shadowScale = 1 - stride * 0.022;
-      drawShadow(player.x, player.y + 22, 34 * shadowScale, 15 * shadowScale, 0.45);
+      drawShadow(player.x, player.y + 22, 34 * shadowScale, 15 * shadowScale);
 
       // 聖光護盾（無敵時間）
       if (player.invulnTimer > 0) {
-        ctx.save();
-        ctx.translate(player.x, player.y - 16);
-        const shieldGrad = ctx.createRadialGradient(0, 0, 16, 0, 0, 56);
-        shieldGrad.addColorStop(0, 'rgba(253, 224, 71, 0)');
-        shieldGrad.addColorStop(0.75, 'rgba(56, 189, 248, 0.28)');
-        shieldGrad.addColorStop(1, 'rgba(253, 224, 71, 0.72)');
-        ctx.fillStyle = shieldGrad;
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.72)';
+        ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(0, 0, 56, 0, Math.PI * 2);
+        ctx.arc(player.x | 0, (player.y - 16) | 0, 52, 0, Math.PI * 2);
         ctx.fill();
-        ctx.restore();
+        ctx.stroke();
       }
 
-      // 繪製 3D 聖光騎士本體（使用預繪受擊快取，零 ctx.filter 開銷）
-      const knightDrawSprite = (player.hitFlash > 0 && SPRITE_FLASH.knight) ? SPRITE_FLASH.knight : sprite;
-      const kw = knightDrawSprite && (knightDrawSprite.naturalWidth || knightDrawSprite.width);
-      const kh = knightDrawSprite && (knightDrawSprite.naturalHeight || knightDrawSprite.height);
-      if (kw > 0 && kh > 0) {
-        const drawH = 104;
-        const drawW = drawH * (kw / kh);
+      // 繪製 1:1 預縮放聖光騎士（保留真實走路起伏與微微前傾）
+      if (cache) {
+        const bmp = player.hitFlash > 0
+          ? (player.facing < 0 ? cache.flashL : cache.flashR)
+          : (player.facing < 0 ? cache.L : cache.R);
         ctx.save();
-        ctx.translate(player.x, player.y + 24 - stride);
-        ctx.rotate(lean);
-        ctx.scale(player.facing * squashX, squashY);
-        ctx.drawImage(knightDrawSprite, -drawW / 2, -drawH, drawW, drawH);
+        ctx.translate(player.x | 0, (player.y + 24 - stride) | 0);
+        if (lean !== 0) ctx.rotate(lean);
+        ctx.drawImage(bmp, (-bmp.width * 0.5) | 0, -bmp.height);
         ctx.restore();
       }
 
@@ -2596,33 +2622,39 @@
 
       // 騎士頭上立體血條
       const barW = 58;
-      const barY = player.y - 88 - stride * 0.4;
+      const barY = (player.y - 88 - stride * 0.4) | 0;
       const hpPct = Math.max(0, player.hp / player.maxHp);
-      ctx.save();
       ctx.fillStyle = 'rgba(0, 0, 0, 0.75)';
-      ctx.fillRect(player.x - barW / 2 - 1, barY - 1, barW + 2, 9);
+      ctx.fillRect((player.x - barW * 0.5 - 1) | 0, barY - 1, barW + 2, 9);
       ctx.fillStyle = hpPct > 0.4 ? '#22c55e' : '#ef4444';
-      ctx.fillRect(player.x - barW / 2, barY, barW * hpPct, 7);
-      ctx.restore();
+      ctx.fillRect((player.x - barW * 0.5) | 0, barY, (barW * hpPct) | 0, 7);
     }
 
     function drawOrbitingSwords() {
-      // 一次繪製所有流光弧線（大幅減少狀態切換）
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
-      ctx.lineWidth = 5;
-      for (let i = 0; i < player.weaponCount; i++) {
-        const angle = player.weaponAngle + (Math.PI * 2 / player.weaponCount) * i;
+      // 多把聖劍時畫一條共用流光軌道，少把時畫獨立拖尾
+      if (player.weaponCount >= 5) {
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.34)';
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.arc(player.x, player.y, player.weaponRadius, angle - 0.45, angle);
+        ctx.arc(player.x | 0, player.y | 0, player.weaponRadius, 0, Math.PI * 2);
         ctx.stroke();
+      } else {
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+        ctx.lineWidth = 5;
+        for (let i = 0; i < player.weaponCount; i++) {
+          const angle = player.weaponAngle + (Math.PI * 2 / player.weaponCount) * i;
+          ctx.beginPath();
+          ctx.arc(player.x | 0, player.y | 0, player.weaponRadius, angle - 0.45, angle);
+          ctx.stroke();
+        }
       }
 
-      // 使用離屏預繪聖劍貼圖（即使 20+ 把也滿幀不卡頓）
+      // 使用離屏預繪聖劍貼圖
       for (let i = 0; i < player.weaponCount; i++) {
         const angle = player.weaponAngle + (Math.PI * 2 / player.weaponCount) * i;
-        const wx = player.x + Math.cos(angle) * player.weaponRadius;
-        const wy = player.y + Math.sin(angle) * player.weaponRadius;
+        const wx = (player.x + Math.cos(angle) * player.weaponRadius) | 0;
+        const wy = (player.y + Math.sin(angle) * player.weaponRadius) | 0;
         ctx.save();
         ctx.translate(wx, wy);
         ctx.rotate(angle + Math.PI / 2);
@@ -2634,24 +2666,20 @@
     function draw() {
       const now = performance.now();
 
-      // 震動偏移
-      const shakeX = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
-      const shakeY = screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0;
+      // 震動偏移（取整數像素避免整張地圖次像素模糊重採樣）
+      const camX = (camera.x + (screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0)) | 0;
+      const camY = (camera.y + (screenShake > 0 ? (Math.random() - 0.5) * screenShake : 0)) | 0;
 
       ctx.save();
-      ctx.fillStyle = '#1e3a24';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.translate(-camX, -camY);
 
-      ctx.translate(-camera.x + shakeX, -camera.y + shakeY);
-
-      // 1. 無縫立體奇幻石板草地戰場背景
+      // 1. 無縫立體奇幻石板草地戰場背景（直接覆蓋全畫面，免除多餘清屏 pass）
       if (groundPattern) {
         ctx.fillStyle = groundPattern;
-        ctx.fillRect(camera.x - 64, camera.y - 64, canvas.width + 128, canvas.height + 128);
       } else {
         ctx.fillStyle = '#2d5a34';
-        ctx.fillRect(camera.x - 64, camera.y - 64, canvas.width + 128, canvas.height + 128);
       }
+      ctx.fillRect(camX, camY, canvas.width, canvas.height);
 
       // 2. 地面衝擊波
       for (const s of shockwaves) {
@@ -2748,89 +2776,55 @@
 
       ctx.restore();
 
-      // 8. 畫面電影光感（使用快取漸層，零每幀重建）
-      if (cachedSunGrad) {
-        ctx.fillStyle = cachedSunGrad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      // 漂浮陽光微粒（精簡數量至 18 顆以維持流暢）
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
-      for (let i = 0; i < Math.min(18, ambientMotes.length); i++) {
-        const m = ambientMotes[i];
-        const sx = ((m.x - camera.x * 0.35) % canvas.width + canvas.width) % canvas.width;
-        const sy = ((m.y - camera.y * 0.35) % canvas.height + canvas.height) % canvas.height;
-        ctx.fillRect(sx, sy, m.r * 1.8, m.r * 1.8);
-      }
-
-      if (cachedVigGrad) {
-        ctx.fillStyle = cachedVigGrad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      // 9. UI 畫布：虛擬搖桿 + 場外知識水晶方向指標
-      uiCtx.clearRect(0, 0, uiCanvas.width, uiCanvas.height);
-
+      // 8. 單畫布繪製：虛擬搖桿 + 場外知識水晶方向指標（免除雙全螢幕畫布合成）
       if (gameState === 'playing') {
-        // 虛擬搖桿
-        uiCtx.save();
-        uiCtx.fillStyle = 'rgba(15, 23, 42, 0.48)';
-        uiCtx.beginPath();
-        uiCtx.arc(joystick.baseX, joystick.baseY, joystick.radius, 0, Math.PI * 2);
-        uiCtx.fill();
-        uiCtx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
-        uiCtx.lineWidth = 2.5;
-        uiCtx.stroke();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.48)';
+        ctx.beginPath();
+        ctx.arc(joystick.baseX, joystick.baseY, joystick.radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
 
-        const knobGrad = uiCtx.createRadialGradient(
-          joystick.currentX - 6, joystick.currentY - 6, 4,
-          joystick.currentX, joystick.currentY, joystick.handleRadius
-        );
-        knobGrad.addColorStop(0, '#fef08a');
-        knobGrad.addColorStop(1, '#d97706');
-        uiCtx.fillStyle = knobGrad;
-        uiCtx.beginPath();
-        uiCtx.arc(joystick.currentX, joystick.currentY, joystick.handleRadius, 0, Math.PI * 2);
-        uiCtx.fill();
-        uiCtx.strokeStyle = '#fff';
-        uiCtx.lineWidth = 2;
-        uiCtx.stroke();
-        uiCtx.restore();
+        ctx.drawImage(JOYSTICK_KNOB_SPRITE, (joystick.currentX - 32) | 0, (joystick.currentY - 32) | 0);
 
         // 若畫面內沒有知識水晶，顯示指向最近水晶的藍色羅盤箭頭
         if (treasures.length > 0) {
           let nearest = null;
-          let bestDist = Infinity;
-          for (const t of treasures) {
-            const d = Math.hypot(t.x - player.x, t.y - player.y);
-            if (d < bestDist) {
-              bestDist = d;
+          let bestDistSq = Infinity;
+          for (let i = 0; i < treasures.length; i++) {
+            const t = treasures[i];
+            const tdx = t.x - player.x;
+            const tdy = t.y - player.y;
+            const dSq = tdx * tdx + tdy * tdy;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
               nearest = t;
             }
           }
           if (nearest) {
-            const sx = nearest.x - camera.x;
-            const sy = nearest.y - camera.y;
+            const sx = nearest.x - camX;
+            const sy = nearest.y - camY;
             const margin = 52;
             if (sx < margin || sx > canvas.width - margin || sy < margin || sy > canvas.height - margin) {
               const ang = Math.atan2(sy - canvas.height / 2, sx - canvas.width / 2);
               const px = Math.max(margin, Math.min(canvas.width - margin, canvas.width / 2 + Math.cos(ang) * (canvas.width / 2 - margin)));
               const py = Math.max(96, Math.min(canvas.height - margin, canvas.height / 2 + Math.sin(ang) * (canvas.height / 2 - margin)));
-              uiCtx.save();
-              uiCtx.translate(px, py);
-              uiCtx.rotate(ang);
-              uiCtx.fillStyle = '#38bdf8';
-              uiCtx.strokeStyle = '#fef08a';
-              uiCtx.lineWidth = 2;
-              uiCtx.beginPath();
-              uiCtx.moveTo(16, 0);
-              uiCtx.lineTo(-10, -10);
-              uiCtx.lineTo(-6, 0);
-              uiCtx.lineTo(-10, 10);
-              uiCtx.closePath();
-              uiCtx.fill();
-              uiCtx.stroke();
-              uiCtx.restore();
+              ctx.save();
+              ctx.translate(px | 0, py | 0);
+              ctx.rotate(ang);
+              ctx.fillStyle = '#38bdf8';
+              ctx.strokeStyle = '#fef08a';
+              ctx.lineWidth = 2;
+              ctx.beginPath();
+              ctx.moveTo(16, 0);
+              ctx.lineTo(-10, -10);
+              ctx.lineTo(-6, 0);
+              ctx.lineTo(-10, 10);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+              ctx.restore();
             }
           }
         }
