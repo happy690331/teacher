@@ -498,8 +498,8 @@
   };
 
   // Pre-generated twinkling pixel stars
-  const STARS = Array.from({ length: 46 }, (_, i) => ({
-    x: (i * 97 + 23) % 860,
+  const STARS = Array.from({ length: 58 }, (_, i) => ({
+    x: (i * 97 + 23) % 1120,
     y: (i * 41 + 10) % 115,
     size: i % 4 === 0 ? 3 : 2,
     phase: i * 0.7,
@@ -531,7 +531,7 @@
     }
 
     // 3. Pixel crescent moon
-    const moonX = 745;
+    const moonX = 980;
     const moonY = 46;
     ctx.fillStyle = "#fef08a";
     ctx.fillRect(moonX - 16, moonY - 12, 32, 24);

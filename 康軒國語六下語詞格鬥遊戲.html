@@ -1167,7 +1167,7 @@
 
 <script>
 (() => {
-  const GAME_WIDTH = 860;
+  const GAME_WIDTH = 1120;
   const GAME_HEIGHT = 540;
   const Z_MIN = 250;
   const Z_MAX = 528;
@@ -1789,6 +1789,11 @@
     ctx.translate((cssW - GAME_WIDTH * scale) / 2, (cssH - GAME_HEIGHT * scale) / 2);
     ctx.scale(scale, scale);
 
+    // 裁切在可視戰鬥區域內，確保背景與螢幕外走進來的敵人邊界乾淨俐落
+    ctx.beginPath();
+    ctx.rect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    ctx.clip();
+
     if (screenShake > 0) {
       ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
       screenShake = Math.max(0, screenShake - dt * 35);
@@ -1888,7 +1893,7 @@
     }
     ctx.textAlign = "left";
 
-    // 4. GO! 提示 & 鎖定紅框
+    // 4. GO! 提示（敵人清空後提醒全隊繼續向右前進）
     if (st.showGo && Math.floor(now / 250) % 2 === 0) {
       ctx.fillStyle = "#facc15";
       ctx.strokeStyle = "#000";
@@ -1896,12 +1901,6 @@
       ctx.font = "900 46px Microsoft JhengHei";
       ctx.strokeText("GO! 👉", GAME_WIDTH - 210, GAME_HEIGHT / 2);
       ctx.fillText("GO! 👉", GAME_WIDTH - 210, GAME_HEIGHT / 2);
-    }
-
-    if (st.waveState === "locked") {
-      ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
-      ctx.lineWidth = 5;
-      ctx.strokeRect(2.5, 2.5, GAME_WIDTH - 5, GAME_HEIGHT - 5);
     }
 
     ctx.restore();
