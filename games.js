@@ -46,19 +46,9 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%AE%A2%E8%A3%BD%E5%8C%96%E8%AA%9E%E8%A9%9E%E8%88%87%E8%A7%A3%E9%87%8B%20(5x5%20%E8%B3%93%E6%9E%9C).jpg"
   },
   {
-    "name": "康軒三上國語聽語詞找卡片",
-    "url": "./%E5%BA%B7%E8%BB%92%E4%B8%89%E4%B8%8A%E5%9C%8B%E8%AA%9E%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E4%B8%89%E4%B8%8A%E5%9C%8B%E8%AA%9E%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.jpg"
-  },
-  {
     "name": "康軒六下1-9課生字多寶遊戲",
     "url": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B1-9%E8%AA%B2%E7%94%9F%E5%AD%97%E5%A4%9A%E5%AF%B6%E9%81%8A%E6%88%B2.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B1-9%E8%AA%B2%E7%94%9F%E5%AD%97%E5%A4%9A%E5%AF%B6%E9%81%8A%E6%88%B2.jpg"
-  },
-  {
-    "name": "康軒六下國語聽語詞找卡片",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E5%9C%8B%E8%AA%9E%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E5%9C%8B%E8%AA%9E%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.jpg"
   },
   {
     "name": "康軒六下語詞打磚塊",
