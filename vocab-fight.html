@@ -1251,8 +1251,8 @@
   }
 
   function getJoinUrl(code) {
-    const base = window.location.origin + window.location.pathname;
-    return `${base}?room=${encodeURIComponent(code)}`;
+    const dir = window.location.pathname.replace(/[^/]*$/, "");
+    return `${window.location.origin}${dir}vocab-fight.html?room=${encodeURIComponent(code)}`;
   }
 
   function renderQRCode(containerEl, text) {

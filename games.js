@@ -309,11 +309,6 @@ window.GAME_CATALOG = [
     "name": "輔導紀錄公測版",
     "url": "./%E8%BC%94%E5%B0%8E%E7%B4%80%E9%8C%84%E5%85%AC%E6%B8%AC%E7%89%88.html",
     "imgUrl": "./%E8%BC%94%E5%B0%8E%E7%B4%80%E9%8C%84%E5%85%AC%E6%B8%AC%E7%89%88.jpg"
-  },
-  {
-    "name": "康軒國語六下語詞格鬥遊戲(6人連線8位元版)",
-    "url": "./vocab-fight.html",
-    "imgUrl": null
   }
 ];
 

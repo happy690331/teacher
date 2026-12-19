@@ -1,1052 +1,2432 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>國語六下一到九課語詞解釋格鬥遊戲</title>
-    <style>
-        :root {
-            --primary: #4a90e2;
-            --danger: #e74c3c;
-            --warning: #f39c12;
-            --success: #2ecc71;
-            --dark: #2c3e50;
-            --bg: #1a1a1a;
-        }
-        * { box-sizing: border-box; font-family: '微軟正黑體', 'Courier New', Courier, monospace; user-select: none; }
-        body, html { margin: 0; padding: 0; width: 100%; height: 100%; background-color: var(--bg); overflow: hidden; touch-action: none; }
-        
-        /* 容器與畫面切換 */
-        #app { width: 100%; height: 100%; position: relative; }
-        .screen { width: 100%; height: 100%; position: absolute; top: 0; left: 0; display: none; flex-direction: column; }
-        .screen.active { display: flex; }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>國語六下語詞解釋格鬥遊戲｜6人同畫面合作版</title>
+  <script src="./qrcode.js"></script>
+  <script src="./pixel-art.js"></script>
+  <style>
+    :root {
+      --primary: #3b82f6;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --success: #10b981;
+      --dark: #0f172a;
+      --panel: rgba(15, 23, 42, 0.88);
+      --border: rgba(148, 163, 184, 0.35);
+    }
 
-        /* === 主選單畫面 === */
-        #menu-screen { background: linear-gradient(135deg, #1e3c72, #2a5298); color: white; align-items: center; justify-content: center; overflow-y: auto; padding: 20px;}
-        .menu-box { background: rgba(0,0,0,0.7); padding: 30px; border-radius: 15px; border: 2px solid var(--primary); max-width: 95%; width: 550px; box-shadow: 0 0 20px rgba(0,0,0,0.5); margin: auto; }
-        h1 { text-align: center; color: #f1c40f; text-shadow: 2px 2px #000; font-size: 26px; margin-top: 0; }
-        .topic-list { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; }
-        .topic-item { display: flex; align-items: center; background: rgba(255,255,255,0.1); padding: 10px; border-radius: 8px; cursor: pointer; transition: 0.2s; }
-        .topic-item:hover { background: rgba(255,255,255,0.2); }
-        .topic-item input { transform: scale(1.5); margin-right: 12px; cursor: pointer; }
-        .topic-item label { font-size: 16px; cursor: pointer; flex: 1; font-weight: bold; }
-        
-        /* 頭像上傳區塊 */
-        .photo-upload-container { display: flex; align-items: center; justify-content: center; gap: 15px; margin: 15px 0; background: rgba(255,255,255,0.1); padding: 15px; border-radius: 8px;}
-        .btn-upload { cursor: pointer; background: var(--warning); padding: 10px 15px; border-radius: 8px; font-weight: bold; color: white; transition: 0.2s; }
-        .btn-upload:hover { background: #d68910; }
-        .photo-preview { width: 60px; height: 60px; border-radius: 50%; border: 3px solid #fff; overflow: hidden; display: flex; justify-content: center; align-items: center; background: #333; }
-        .photo-preview img { width: 100%; height: 100%; object-fit: cover; display: none; }
+    * {
+      box-sizing: border-box;
+      font-family: "Microsoft JhengHei", "微軟正黑體", system-ui, sans-serif;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
 
-        .btn-start { width: 100%; padding: 15px; font-size: 20px; font-weight: bold; background: var(--success); color: white; border: none; border-radius: 8px; cursor: pointer; text-shadow: 1px 1px #000; transition: 0.2s; margin-top: 10px;}
-        .btn-start:hover { background: #27ae60; transform: scale(1.02); }
-        .btn-start:active { transform: scale(0.98); }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #0b0f19;
+      color: #f8fafc;
+      overflow: hidden;
+      touch-action: none;
+    }
 
-        /* === 遊戲畫面 === */
-        #game-screen { background-color: #000; }
-        #game-canvas { width: 100%; height: 100%; object-fit: cover; }
-        
-        /* 遊戲內 UI */
-        #ui-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; }
-        .top-bar { position: absolute; top: 10px; left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; }
-        
-        .status-box { background: rgba(0,0,0,0.6); padding: 10px; border-radius: 8px; border: 2px solid white; color: white; pointer-events: auto; }
-        .hp-bar-bg { width: 150px; height: 15px; background: #555; border: 2px solid #fff; margin-bottom: 5px; }
-        .hp-bar-fill { height: 100%; background: var(--success); width: 100%; transition: width 0.2s; }
-        .stats-text { font-size: 14px; font-weight: bold; margin: 2px 0; }
-        
-        .top-bar-right { display: flex; gap: 10px; pointer-events: auto; }
-        .btn-return { background: var(--danger); color: white; border: 2px solid white; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; text-shadow: 1px 1px #000; font-size: 14px; }
-        .btn-return:active { background: #c0392b; }
-        .btn-warning { background: var(--warning); color: white; border: 2px solid white; padding: 10px 15px; border-radius: 8px; font-weight: bold; cursor: pointer; text-shadow: 1px 1px #000; font-size: 14px; }
-        .btn-warning:active { background: #d68910; }
+    #app {
+      width: 100%;
+      height: 100%;
+      position: relative;
+    }
 
-        /* 虛擬控制器 (手機/平板) */
-        .controls { position: absolute; bottom: 20px; left: 0; width: 100%; height: 150px; pointer-events: none; display: flex; justify-content: space-between; padding: 0 30px; align-items: center; }
-        
-        #joystick-zone { width: 120px; height: 120px; background: rgba(255,255,255,0.2); border-radius: 50%; border: 3px solid rgba(255,255,255,0.5); position: relative; pointer-events: auto; touch-action: none; display: flex; justify-content: center; align-items: center; }
-        #joystick-knob { width: 50px; height: 50px; background: rgba(255,255,255,0.8); border-radius: 50%; position: absolute; box-shadow: 0 0 10px rgba(0,0,0,0.5); pointer-events: none; transition: transform 0.05s ease-out; }
-        
-        #btn-attack { width: 90px; height: 90px; background: rgba(231, 76, 60, 0.6); border: 3px solid rgba(255,255,255,0.5); border-radius: 50%; color: white; font-weight: bold; font-size: 20px; pointer-events: auto; touch-action: none; display: flex; justify-content: center; align-items: center; user-select: none; box-shadow: 0 0 10px rgba(0,0,0,0.5); }
-        #btn-attack:active { background: rgba(231, 76, 60, 0.9); transform: scale(0.95); }
+    .screen {
+      position: absolute;
+      inset: 0;
+      display: none;
+      flex-direction: column;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
 
-        /* === 語詞答題彈窗 === */
-        #math-modal-container { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); display: none; justify-content: center; align-items: center; z-index: 100; pointer-events: auto; }
-        #math-modal-container.active { display: flex; }
-        .math-modal { background: #fff; padding: 25px; border-radius: 12px; border: 4px solid var(--primary); text-align: center; max-width: 95%; width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 0 30px rgba(0,100,255,0.5); }
-        .math-title { color: var(--dark); font-size: 20px; font-weight: bold; margin-top: 0; margin-bottom: 15px; border-bottom: 2px solid #ccc; padding-bottom: 10px;}
-        .math-question { font-size: 18px; font-weight: bold; color: #333; margin-bottom: 25px; line-height: 1.6; text-align: justify; padding: 0 10px;}
-        .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
-        .math-option { background: var(--primary); color: white; border: none; padding: 15px 5px; font-size: 20px; border-radius: 8px; font-weight: bold; cursor: pointer; transition: 0.2s; letter-spacing: 2px;}
-        .math-option:hover { background: #357abd; }
-        .math-option:active { transform: scale(0.95); }
-        .math-feedback { position: absolute; top: 20%; left: 50%; transform: translateX(-50%); font-size: 40px; font-weight: bold; text-shadow: 2px 2px 0 #000; opacity: 0; pointer-events: none; transition: opacity 0.3s, top 0.3s; z-index: 200; white-space: nowrap;}
-        
-        #pause-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 50; color: white; font-size: 40px; font-weight: bold; text-shadow: 2px 2px 0 #000; letter-spacing: 5px; pointer-events: none;}
+    .screen.active {
+      display: flex;
+    }
 
-        /* === 遊戲過關/結束結算彈窗 === */
-        #result-overlay { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); display: none; flex-direction: column; justify-content: center; align-items: center; z-index: 300; pointer-events: auto; }
-        #result-overlay.active { display: flex; }
-        .result-box { background: var(--dark); padding: 40px; border-radius: 15px; border: 4px solid #f1c40f; text-align: center; box-shadow: 0 0 30px rgba(0,0,0,0.8); }
-        .result-box h1 { font-size: 48px; margin-bottom: 20px; }
-        .result-box p { font-size: 32px; font-weight: bold; color: white; margin-bottom: 30px; }
+    #game-screen {
+      overflow: hidden;
+      touch-action: none;
+      background: #000;
+    }
 
-        @media (min-width: 768px) {
-            .top-bar { padding: 20px; }
-        }
-        @media (max-width: 600px) {
-            .topic-list { grid-template-columns: 1fr; }
-            .top-bar { flex-direction: column; gap: 10px;}
-            .top-bar-right { align-self: flex-end; }
-        }
-    </style>
+    /* === 首頁模式選擇 === */
+    #landing-screen {
+      background: radial-gradient(circle at top, #1e3a8a 0%, #0f172a 65%, #020617 100%);
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .landing-wrap {
+      width: 100%;
+      max-width: 860px;
+      text-align: center;
+    }
+
+    .hero-title {
+      font-size: clamp(26px, 4vw, 42px);
+      font-weight: 900;
+      color: #fbbf24;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+      margin: 0 0 8px;
+    }
+
+    .hero-sub {
+      color: #cbd5e1;
+      font-size: clamp(14px, 2vw, 18px);
+      margin: 0 0 28px;
+    }
+
+    .role-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .role-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 22px;
+      text-align: left;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .role-card.host-card {
+      border-color: rgba(251, 191, 36, 0.65);
+    }
+
+    .role-card.student-card {
+      border-color: rgba(59, 130, 246, 0.65);
+    }
+
+    .role-card h2 {
+      margin: 0;
+      font-size: 22px;
+      color: #fff;
+    }
+
+    .role-card p {
+      margin: 0;
+      color: #cbd5e1;
+      font-size: 15px;
+      line-height: 1.6;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 12px;
+      padding: 13px 20px;
+      font-size: 17px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 0.12s ease, filter 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover { filter: brightness(1.08); }
+    .btn:active { transform: scale(0.97); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+    .btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); }
+    .btn-blue { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    .btn-green { background: linear-gradient(135deg, #10b981, #059669); }
+    .btn-red { background: linear-gradient(135deg, #ef4444, #dc2626); }
+    .btn-slate { background: rgba(51, 65, 85, 0.9); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 12px; font-size: 14px; border-radius: 9px; }
+
+    .inline-join {
+      display: flex;
+      gap: 10px;
+    }
+
+    .text-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 2px solid rgba(148, 163, 184, 0.4);
+      background: rgba(15, 23, 42, 0.9);
+      color: #fff;
+      font-size: 18px;
+      font-weight: 700;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .text-input:focus {
+      border-color: #60a5fa;
+    }
+
+    .leaderboard-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px 18px;
+      text-align: left;
+    }
+
+    .leaderboard-box h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+      color: #fbbf24;
+    }
+
+    .lb-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 13px;
+      color: #cbd5e1;
+    }
+
+    .lb-pill {
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      padding: 5px 12px;
+    }
+
+    /* === 老師電子白板大廳 === */
+    #host-lobby-screen {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #1e1b4b 100%);
+      padding: 18px 24px;
+    }
+
+    .host-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .host-header h1 {
+      margin: 0;
+      font-size: clamp(20px, 2.5vw, 30px);
+      color: #fbbf24;
+    }
+
+    .host-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    @media (max-width: 960px) {
+      .host-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel-card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .qr-panel {
+      align-items: center;
+      text-align: center;
+    }
+
+    .qr-box {
+      background: #fff;
+      padding: 14px;
+      border-radius: 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .qr-box canvas, .qr-box img {
+      display: block;
+      width: 220px;
+      height: 220px;
+      image-rendering: pixelated;
+    }
+
+    .room-code-display {
+      font-size: 44px;
+      font-weight: 900;
+      letter-spacing: 8px;
+      color: #fbbf24;
+      background: rgba(251, 191, 36, 0.12);
+      border: 2px dashed rgba(251, 191, 36, 0.5);
+      border-radius: 14px;
+      padding: 8px 22px;
+      margin: 2px 0;
+    }
+
+    .join-url-text {
+      font-size: 12px;
+      color: #94a3b8;
+      word-break: break-all;
+      background: rgba(2, 6, 23, 0.6);
+      padding: 8px 10px;
+      border-radius: 8px;
+      width: 100%;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width: 680px) {
+      .slots-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .player-slot {
+      background: rgba(30, 41, 59, 0.72);
+      border: 2px dashed rgba(148, 163, 184, 0.35);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 76px;
+      position: relative;
+      transition: all 0.2s ease;
+    }
+
+    .player-slot.filled {
+      border-style: solid;
+      background: rgba(30, 41, 59, 0.95);
+    }
+
+    .slot-avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #fff;
+      overflow: hidden;
+      flex-shrink: 0;
+      border: 2px solid #fff;
+    }
+
+    .slot-avatar img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .slot-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .slot-name {
+      font-weight: 800;
+      font-size: 16px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .slot-status {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .btn-kick {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(239, 68, 68, 0.25);
+      color: #fca5a5;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .btn-kick:hover { background: #ef4444; color: #fff; }
+
+    .lessons-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .topic-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 8px;
+    }
+
+    .topic-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 8px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .topic-item input {
+      transform: scale(1.25);
+      cursor: pointer;
+    }
+
+    /* === 學生平板加入畫面 === */
+    #student-join-screen {
+      background: linear-gradient(135deg, #1e3a8a 0%, #0f172a 100%);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+
+    .join-card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--panel);
+      border: 2px solid rgba(96, 165, 250, 0.55);
+      border-radius: 20px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .join-card h1 {
+      margin: 0;
+      text-align: center;
+      color: #fbbf24;
+      font-size: 24px;
+    }
+
+    .form-label {
+      font-size: 14px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 5px;
+      display: block;
+    }
+
+    .photo-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.07);
+      padding: 12px;
+      border-radius: 12px;
+    }
+
+    .photo-preview {
+      width: 62px;
+      height: 62px;
+      border-radius: 50%;
+      border: 3px solid #fff;
+      background: #1e293b;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+
+    .photo-preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: none;
+    }
+
+    .waiting-banner {
+      background: rgba(16, 185, 129, 0.16);
+      border: 2px solid rgba(16, 185, 129, 0.55);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .mini-roster {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    .mini-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      color: #fff;
+    }
+
+    /* === 實況遊戲畫面 === */
+    #game-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    #ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .hud-team-box {
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid rgba(255, 255, 255, 0.35);
+      border-radius: 12px;
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      pointer-events: auto;
+      backdrop-filter: blur(4px);
+    }
+
+    .hud-stat {
+      font-size: 15px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+
+    .hud-players-strip {
+      position: absolute;
+      top: 58px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-p-card {
+      background: rgba(15, 23, 42, 0.78);
+      border: 2px solid #fff;
+      border-radius: 10px;
+      padding: 5px 9px;
+      min-width: 124px;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .hud-p-card.is-ko { opacity: 0.55; filter: grayscale(0.6); }
+
+    .hud-p-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+    }
+
+    .hud-p-meta { flex: 1; min-width: 0; }
+    .hud-p-name {
+      font-size: 12px;
+      font-weight: 800;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hud-hp-bg {
+      width: 100%;
+      height: 7px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 2px 0;
+    }
+
+    .hud-hp-fill {
+      height: 100%;
+      background: #22c55e;
+      transition: width 0.15s;
+    }
+
+    .hud-p-score {
+      font-size: 11px;
+      color: #fbbf24;
+      font-weight: 800;
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+    }
+
+    /* Boss 血條 */
+    #boss-bar-wrap {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(500px, 72vw);
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #f59e0b;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: none;
+    }
+
+    #boss-bar-wrap.active { display: block; }
+    .boss-label {
+      font-size: 14px;
+      font-weight: 900;
+      color: #fbbf24;
+      margin-bottom: 4px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .boss-hp-bg {
+      width: 100%;
+      height: 14px;
+      background: #334155;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    #boss-hp-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #ef4444, #a855f7);
+      width: 100%;
+      transition: width 0.15s;
+    }
+
+    /* 即時戰報提示 */
+    #toast-stack {
+      position: absolute;
+      top: 118px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      pointer-events: none;
+      z-index: 40;
+      width: min(560px, 90vw);
+    }
+
+    .toast-item {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid #fbbf24;
+      color: #fff;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 800;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+      animation: toastPop 0.2s ease-out;
+      text-align: center;
+    }
+
+    @keyframes toastPop {
+      from { transform: translateY(-8px) scale(0.95); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    /* 學生平板虛擬控制器 */
+    #student-controls {
+      position: absolute;
+      bottom: 18px;
+      left: 0;
+      right: 0;
+      height: 148px;
+      padding: 0 24px;
+      display: none;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    #student-controls.active {
+      display: flex;
+    }
+
+    #joystick-zone {
+      width: 132px;
+      height: 132px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 3px solid rgba(255, 255, 255, 0.55);
+      border-radius: 50%;
+      position: relative;
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      backdrop-filter: blur(2px);
+    }
+
+    #joystick-knob {
+      width: 56px;
+      height: 56px;
+      background: rgba(255, 255, 255, 0.88);
+      border-radius: 50%;
+      box-shadow: 0 0 14px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+    }
+
+    #btn-attack {
+      width: 104px;
+      height: 104px;
+      background: radial-gradient(circle, rgba(239, 68, 68, 0.9), rgba(185, 28, 28, 0.82));
+      border: 4px solid rgba(255, 255, 255, 0.7);
+      border-radius: 50%;
+      color: #fff;
+      font-weight: 900;
+      font-size: 22px;
+      pointer-events: auto;
+      touch-action: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 8px 24px rgba(239, 68, 68, 0.45);
+    }
+
+    #btn-attack:active {
+      transform: scale(0.92);
+      filter: brightness(1.15);
+    }
+
+    /* 語詞答題彈窗 (僅出現於打破木箱的學生平板) */
+    #quiz-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 120;
+      pointer-events: auto;
+      padding: 16px;
+    }
+
+    #quiz-modal.active { display: flex; }
+
+    .quiz-card {
+      background: #fff;
+      color: #0f172a;
+      border-radius: 18px;
+      border: 4px solid #3b82f6;
+      padding: 22px;
+      width: min(520px, 96vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      text-align: center;
+    }
+
+    .quiz-badge {
+      display: inline-block;
+      background: #dbeafe;
+      color: #1d4ed8;
+      font-weight: 800;
+      font-size: 13px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .quiz-question {
+      font-size: 19px;
+      font-weight: 800;
+      line-height: 1.55;
+      color: #1e293b;
+      margin: 10px 0 18px;
+      text-align: left;
+      background: #f8fafc;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid #e2e8f0;
+    }
+
+    .quiz-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .quiz-opt-btn {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      padding: 16px 8px;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      letter-spacing: 2px;
+    }
+
+    .quiz-opt-btn:active { transform: scale(0.96); }
+
+    #quiz-feedback-banner {
+      position: absolute;
+      top: 18%;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 12px 24px;
+      border-radius: 14px;
+      font-size: 24px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+      display: none;
+      z-index: 150;
+      pointer-events: none;
+      text-align: center;
+    }
+
+    /* 暫停與中途 QR 彈窗 */
+    #pause-overlay, #midgame-qr-modal, #result-overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.82);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 140;
+      pointer-events: auto;
+      padding: 20px;
+    }
+
+    #pause-overlay.active, #midgame-qr-modal.active, #result-overlay.active {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #0f172a;
+      border: 3px solid #fbbf24;
+      border-radius: 20px;
+      padding: 28px;
+      text-align: center;
+      width: min(620px, 95vw);
+      max-height: 92vh;
+      overflow-y: auto;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.7);
+    }
+
+    .rank-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 16px 0 20px;
+      font-size: 15px;
+    }
+
+    .rank-table th, .rank-table td {
+      padding: 9px 8px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.25);
+      text-align: center;
+    }
+
+    .rank-table th { color: #94a3b8; font-size: 13px; }
+
+    .status-dot {
+      display: inline-block;
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22c55e;
+      margin-right: 5px;
+    }
+
+    .status-dot.offline { background: #ef4444; }
+  </style>
 </head>
 <body>
-
 <div id="app">
-    <!-- === 第一頁：主選單與單元選擇 === -->
-    <div id="menu-screen" class="screen active">
-        <div class="menu-box">
-            <h1>🥊 國語六下語詞解釋格鬥 🥊</h1>
-            <p style="text-align: center; margin-bottom: 5px;">請選擇要挑戰的課數 (可複選)</p>
-            <p style="text-align: center; font-size: 14px; color: #ccc; margin-top: 0;">電腦版: 方向鍵或WASD移動, 滑鼠點擊畫面攻擊<br>手機/平板版: 左虛擬搖桿移動, 右鍵或點擊畫面攻擊</p>
-            
-            <div class="photo-upload-container">
-                <label class="btn-upload">
-                    📷 上傳大頭照 (角色用)
-                    <input type="file" id="upload-photo" accept="image/*" style="display: none;">
-                </label>
-                <div class="photo-preview">
-                    <img id="preview-photo" alt="預覽">
-                </div>
-            </div>
+  <!-- === 1. 首頁模式選擇 === -->
+  <section id="landing-screen" class="screen active">
+    <div class="landing-wrap">
+      <h1 class="hero-title">🥊 國語六下語詞解釋格鬥｜6人同畫面合作版</h1>
+      <p class="hero-sub">康軒六下第 1～9 課｜老師電子白板全螢幕實況 ＋ 最多 6 位學生平板掃碼同場共鬥</p>
 
-            <div class="topic-list">
-                <label class="topic-item"><input type="checkbox" value="L1" checked> <span>第一課　馬達加斯加，出發！</span></label>
-                <label class="topic-item"><input type="checkbox" value="L2" checked> <span>第二課　沉睡的天空之城</span></label>
-                <label class="topic-item"><input type="checkbox" value="L3"> <span>第三課　走進太陽之城</span></label>
-                <label class="topic-item"><input type="checkbox" value="L4"> <span>第四課　送友人</span></label>
-                <label class="topic-item"><input type="checkbox" value="L5"> <span>第五課　蚵鄉風情</span></label>
-                <label class="topic-item"><input type="checkbox" value="L6"> <span>第六課　童年˙夏日˙棉花糖</span></label>
-                <label class="topic-item"><input type="checkbox" value="L7"> <span>第七課　我的少年夢</span></label>
-                <label class="topic-item"><input type="checkbox" value="L8"> <span>第八課　如何張開追夢的翅膀</span></label>
-                <label class="topic-item"><input type="checkbox" value="L9"> <span>第九課　成為人生的開拓者</span></label>
-            </div>
-            
-            <button class="btn-start" onclick="startGame()">開始戰鬥</button>
+      <div class="role-grid">
+        <div class="role-card host-card">
+          <div>
+            <h2>🖥️ 老師端（電子白板／投影幕）</h2>
+            <p style="margin-top:8px;">建立 6 人合作房間並產生 QR Code，電子白板即時呈現 6 位學生在同一條街上並肩打怪、打 Boss 與答題戰報。</p>
+          </div>
+          <button class="btn btn-gold" onclick="createHostRoom()">🚀 建立電子白板實況房間</button>
         </div>
+
+        <div class="role-card student-card">
+          <div>
+            <h2>📱 學生端（平板／手機）</h2>
+            <p style="margin-top:8px;">掃描老師白板上的 QR Code 即可直接加入！也可以在下方手動輸入 4 碼房間代碼，在自己的平板上直接開戰。</p>
+          </div>
+          <div class="inline-join">
+            <input id="landing-room-input" class="text-input" maxlength="6" placeholder="輸入4碼房號" style="text-transform:uppercase; text-align:center;" />
+            <button class="btn btn-blue" style="white-space:nowrap;" onclick="goToStudentJoin()">加入</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="leaderboard-box" id="landing-leaderboard" style="display:none;">
+        <h3>🏆 班級歷史闖關紀錄</h3>
+        <div class="lb-list" id="lb-list"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- === 2. 老師電子白板大廳 === -->
+  <section id="host-lobby-screen" class="screen">
+    <div class="host-header">
+      <h1>🖥️ 老師電子白板實況大廳（最多 6 人同畫面）</h1>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <span id="host-conn-badge" style="font-size:13px; color:#cbd5e1;"><span class="status-dot"></span>連線中</span>
+        <button class="btn btn-slate btn-sm" onclick="backToLanding()">返回首頁</button>
+      </div>
     </div>
 
-    <!-- === 第二頁：遊戲畫面 === -->
-    <div id="game-screen" class="screen">
-        <canvas id="game-canvas"></canvas>
-        
-        <div id="ui-layer">
-            <div class="top-bar">
-                <div class="status-box">
-                    <div class="stats-text">Player HP</div>
-                    <div class="hp-bar-bg"><div id="ui-hp-fill" class="hp-bar-fill"></div></div>
-                    <div id="ui-score" class="stats-text" style="color: #f1c40f;">分數: 0</div>
-                    <div id="ui-level" class="stats-text">關卡: 1</div>
-                    <div id="ui-kills" class="stats-text">擊倒敵人: 0 / 20</div>
-                    <div id="ui-boss-warning" class="stats-text" style="color: #f1c40f; display: none;">⚠️ 擊敗所有敵人！ ⚠️</div>
-                </div>
-                <div class="top-bar-right">
-                    <button class="btn-warning" id="btn-pause" onclick="togglePause()">暫停</button>
-                    <button class="btn-return" onclick="returnToMenu()">重新選擇語詞課數</button>
-                </div>
-            </div>
-            
-            <div class="controls">
-                <div id="joystick-zone">
-                    <div id="joystick-knob"></div>
-                </div>
-                <div id="btn-attack">攻擊</div>
-            </div>
+    <div class="host-grid">
+      <!-- 左側：QR Code 與房號 -->
+      <div class="panel-card qr-panel">
+        <div style="font-size:16px; font-weight:800; color:#e2e8f0;">📱 請學生用平板掃描 QR Code 加入</div>
+        <div class="qr-box" id="host-qr-box"></div>
+        <div style="font-size:13px; color:#94a3b8;">或開啟網頁輸入房間代碼</div>
+        <div class="room-code-display" id="host-room-code">----</div>
+        <div class="join-url-text" id="host-join-url"></div>
+        <button class="btn btn-slate btn-sm" onclick="copyJoinUrl()">📋 複製學生加入網址</button>
+      </div>
+
+      <!-- 右側：6人席次與課數選擇 -->
+      <div class="panel-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="font-size:18px; font-weight:900;">👥 已加入戰士 (<span id="host-player-count">0</span> / <span id="host-max-count">6</span>)</div>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <label style="font-size:13px; color:#cbd5e1; font-weight:700; display:flex; align-items:center; gap:6px; background:rgba(255,255,255,0.08); padding:6px 10px; border-radius:10px;">
+              開放人數上限
+              <select id="host-max-select" onchange="hostSetMaxPlayers(this.value)" style="background:#0f172a; color:#fbbf24; border:1px solid rgba(148,163,184,0.45); border-radius:6px; padding:3px 6px; font-weight:800; font-size:14px; cursor:pointer;">
+                <option value="1">1 人</option>
+                <option value="2">2 人</option>
+                <option value="3">3 人</option>
+                <option value="4">4 人</option>
+                <option value="5">5 人</option>
+                <option value="6" selected>6 人</option>
+              </select>
+            </label>
+            <input id="host-play-name" class="text-input" maxlength="10" value="老師" placeholder="房主暱稱" style="width:96px; padding:6px 8px; font-size:14px; text-align:center;" />
+            <button id="btn-host-join-toggle" class="btn btn-blue btn-sm" onclick="hostToggleJoin()">👨‍🏫 老師加入一起玩</button>
+          </div>
         </div>
 
-        <div id="pause-overlay">遊戲暫停</div>
+        <div class="slots-grid" id="host-slots-grid"></div>
 
-        <!-- 語詞答題彈窗 -->
-        <div id="math-modal-container">
-            <div class="math-modal">
-                <div class="math-title">破壞木箱！語詞挑戰</div>
-                <div style="color: #666; font-size: 14px; margin-bottom: 10px;">請根據下方解釋，選出正確的語詞：</div>
-                <div id="math-question" class="math-question">...</div>
-                <div class="options-grid" id="math-options">
-                    <!-- 動態生成按鈕 -->
-                </div>
-            </div>
+        <div class="lessons-header" style="margin-top:4px;">
+          <div style="font-size:16px; font-weight:900; color:#fbbf24;">📚 選擇語詞範圍（可複選）</div>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-slate btn-sm" onclick="toggleAllLessons(true)">全選</button>
+            <button class="btn btn-slate btn-sm" onclick="toggleAllLessons(false)">清除</button>
+          </div>
         </div>
-        
-        <div id="math-feedback" class="math-feedback">正確！HP +1</div>
 
-        <!-- 過關與結算畫面 -->
-        <div id="result-overlay">
-            <div class="result-box">
-                <h1 id="result-title">🌟 過關！🌟</h1>
-                <p id="result-score">總分: 0</p>
-                <button class="btn-start" style="width: 200px;" onclick="returnToMenu()">回到主選單</button>
-            </div>
+        <div class="topic-list" id="host-topic-list">
+          <label class="topic-item"><input type="checkbox" value="L1" checked> <span>第一課 馬達加斯加，出發！</span></label>
+          <label class="topic-item"><input type="checkbox" value="L2" checked> <span>第二課 沉睡的天空之城</span></label>
+          <label class="topic-item"><input type="checkbox" value="L3"> <span>第三課 走進太陽之城</span></label>
+          <label class="topic-item"><input type="checkbox" value="L4"> <span>第四課 送友人</span></label>
+          <label class="topic-item"><input type="checkbox" value="L5"> <span>第五課 蚵鄉風情</span></label>
+          <label class="topic-item"><input type="checkbox" value="L6"> <span>第六課 童年˙夏日˙棉花糖</span></label>
+          <label class="topic-item"><input type="checkbox" value="L7"> <span>第七課 我的少年夢</span></label>
+          <label class="topic-item"><input type="checkbox" value="L8"> <span>第八課 如何張開追夢的翅膀</span></label>
+          <label class="topic-item"><input type="checkbox" value="L9"> <span>第九課 成為人生的開拓者</span></label>
         </div>
+
+        <button id="btn-host-start" class="btn btn-green" style="font-size:21px; padding:16px; margin-top:auto;" onclick="hostStartGame()" disabled>
+          🚀 等待學生加入...
+        </button>
+      </div>
     </div>
+  </section>
+
+  <!-- === 3. 學生平板加入／等待畫面 === -->
+  <section id="student-join-screen" class="screen">
+    <div class="join-card">
+      <h1>🥊 加入 6 人語詞格鬥</h1>
+
+      <div id="student-join-form" style="display:flex; flex-direction:column; gap:12px;">
+        <div>
+          <label class="form-label">房間代碼</label>
+          <input id="student-room-code" class="text-input" maxlength="6" placeholder="例如 K7M2" style="text-transform:uppercase; text-align:center; letter-spacing:4px;" />
+        </div>
+        <div>
+          <label class="form-label">你的座號或暱稱</label>
+          <input id="student-name-input" class="text-input" maxlength="10" placeholder="例如：5號小明" />
+        </div>
+        <div>
+          <label class="form-label">大頭照（選填，角色頭像會同步到老師白板！）</label>
+          <div class="photo-row">
+            <div class="photo-preview" id="student-photo-preview">
+              <span>😎</span>
+              <img id="student-photo-img" alt="頭像預覽" />
+            </div>
+            <label class="btn btn-gold btn-sm" style="cursor:pointer;">
+              📷 拍照 / 選照片
+              <input type="file" id="student-photo-file" accept="image/*" style="display:none;" />
+            </label>
+          </div>
+        </div>
+        <button class="btn btn-green" style="font-size:20px; padding:15px;" onclick="studentJoinRoom()">✅ 加入戰場</button>
+        <div id="student-join-error" style="color:#fca5a5; font-size:14px; font-weight:700; text-align:center;"></div>
+      </div>
+
+      <div id="student-waiting-box" style="display:none; flex-direction:column; gap:12px;">
+        <div class="waiting-banner">
+          <div style="font-size:20px; font-weight:900; color:#34d399;">🎉 已成功進入房間 <span id="wait-room-code"></span>！</div>
+          <div id="wait-player-badge" style="margin-top:6px; font-size:16px; font-weight:800;"></div>
+          <div style="margin-top:8px; font-size:14px; color:#cbd5e1;">請看老師的電子白板，老師按「開始」後你的平板就會直接進入遊戲！</div>
+          <div class="mini-roster" id="wait-mini-roster"></div>
+        </div>
+        <div style="font-size:13px; color:#94a3b8; text-align:center; line-height:1.6;">
+          💡 操作提示：左手虛擬搖桿移動、右手紅色按鈕攻擊（電腦可用方向鍵／WASD + 空白鍵）。打破木箱答對語詞題可以回血＋加 500 分！
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- === 4. 共用實況遊戲畫面（老師白板 & 學生平板） === -->
+  <section id="game-screen" class="screen">
+    <canvas id="game-canvas"></canvas>
+
+    <div id="ui-layer">
+      <div class="hud-top">
+        <div class="hud-team-box">
+          <div class="hud-stat" style="color:#fbbf24;" id="hud-team-score">全隊分數: 0</div>
+          <div class="hud-stat" id="hud-kills">擊倒敵人: 0 / 20</div>
+          <div class="hud-stat" id="hud-wave-hint" style="color:#38bdf8; display:none;">⚠️ 擊敗所有敵人才能前進！</div>
+        </div>
+
+        <div class="hud-actions" id="host-game-actions" style="display:none;">
+          <span id="host-play-hint" style="display:none; align-items:center; background:rgba(59,130,246,0.28); border:1px solid #60a5fa; border-radius:9px; padding:6px 10px; font-size:13px; font-weight:800; color:#e0f2fe;">⌨️ 房主操控：方向鍵/WASD 移動、空白鍵攻擊</span>
+          <button class="btn btn-blue btn-sm" onclick="toggleMidgameQr(true)">📱 顯示 QR Code</button>
+          <button class="btn btn-gold btn-sm" id="btn-host-pause" onclick="hostTogglePause()">暫停</button>
+          <button class="btn btn-slate btn-sm" id="btn-sound" onclick="toggleSound()">🔊 音效</button>
+          <button class="btn btn-red btn-sm" onclick="hostReturnLobby()">回大廳換課</button>
+        </div>
+
+        <div class="hud-actions" id="student-game-actions" style="display:none;">
+          <div class="hud-team-box" style="padding:6px 12px; gap:10px;">
+            <span id="hud-my-tag" style="font-weight:900; font-size:14px;"></span>
+            <span id="hud-my-hp" style="font-weight:900; font-size:14px; color:#4ade80;"></span>
+            <span id="hud-my-score" style="font-weight:900; font-size:14px; color:#fbbf24;"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 老師白板顯示全部 6 人狀態列 -->
+      <div class="hud-players-strip" id="hud-players-strip"></div>
+
+      <!-- 即時戰報 -->
+      <div id="toast-stack"></div>
+
+      <!-- Boss 血條 -->
+      <div id="boss-bar-wrap">
+        <div class="boss-label">
+          <span>👹 終極語詞大魔王 BOSS</span>
+          <span id="boss-hp-text">100 / 100</span>
+        </div>
+        <div class="boss-hp-bg"><div id="boss-hp-fill"></div></div>
+      </div>
+
+      <!-- 學生平板虛擬搖桿 & 攻擊鍵 -->
+      <div id="student-controls">
+        <div id="joystick-zone">
+          <div id="joystick-knob"></div>
+        </div>
+        <div id="btn-attack">🥊<span style="font-size:14px;">攻擊</span></div>
+      </div>
+    </div>
+
+    <!-- 學生個人答題彈窗（不暫停其他隊友！） -->
+    <div id="quiz-modal">
+      <div class="quiz-card">
+        <div class="quiz-badge">🛡️ 答題護盾開啟中（隊友持續戰鬥）</div>
+        <div class="quiz-question" id="quiz-question-text"></div>
+        <div class="quiz-options" id="quiz-options-grid"></div>
+      </div>
+    </div>
+
+    <div id="quiz-feedback-banner"></div>
+
+    <!-- 暫停遮罩 -->
+    <div id="pause-overlay">
+      <div class="modal-box" style="max-width:380px;">
+        <h2 style="font-size:34px; margin:0 0 12px; color:#fbbf24;">⏸️ 遊戲暫停</h2>
+        <p style="color:#cbd5e1; margin:0 0 18px;">老師暫停了這場戰鬥</p>
+        <button id="btn-resume-from-overlay" class="btn btn-green" style="display:none; width:100%;" onclick="hostTogglePause()">▶️ 繼續戰鬥</button>
+      </div>
+    </div>
+
+    <!-- 老師中途顯示 QR Code 彈窗 -->
+    <div id="midgame-qr-modal">
+      <div class="modal-box" style="max-width:360px;">
+        <h3 style="margin:0 0 12px; color:#fbbf24;">📱 掃碼補加入這場戰鬥</h3>
+        <div class="qr-box" id="midgame-qr-box"></div>
+        <div class="room-code-display" id="midgame-room-code" style="font-size:32px; margin:12px auto;"></div>
+        <button class="btn btn-slate" style="width:100%;" onclick="toggleMidgameQr(false)">關閉</button>
+      </div>
+    </div>
+
+    <!-- 結算排行榜 -->
+    <div id="result-overlay">
+      <div class="modal-box">
+        <h1 id="result-title" style="margin:0; font-size:36px;">🌟 全隊過關！</h1>
+        <p id="result-team-score" style="font-size:22px; font-weight:900; color:#fbbf24; margin:8px 0 4px;"></p>
+        <table class="rank-table">
+          <thead>
+            <tr>
+              <th>名次</th>
+              <th>戰士</th>
+              <th>分數</th>
+              <th>擊倒</th>
+              <th>語詞答對</th>
+            </tr>
+          </thead>
+          <tbody id="result-rank-body"></tbody>
+        </table>
+        <div id="result-host-btns" style="display:none; gap:12px; justify-content:center; flex-wrap:wrap;">
+          <button class="btn btn-green" onclick="hostStartGame()">🔄 同班再戰一場</button>
+          <button class="btn btn-slate" onclick="hostReturnLobby()">📚 回大廳換課數</button>
+        </div>
+        <div id="result-student-hint" style="display:none; color:#94a3b8; font-size:15px;">
+          等待老師開啟下一場戰鬥...
+        </div>
+      </div>
+    </div>
+  </section>
 </div>
 
 <script>
-/** ==========================================
- * 語詞題庫資料庫 (已去除編號與例句)
- * ========================================== */
-const VOCAB_DATA = {
-    "L1": [ { word: "島嶼", desc: "四周被水圍繞的小面積陸地。" }, { word: "獨立", desc: "⑴不倚靠他人而能自立。⑵獨自站立。⑶指國家有完全自主權，不受外來力量干涉。" }, { word: "心馳神往", desc: "心神專注、嚮往於事物上。" }, { word: "輾轉", desc: "⑴間接的。⑵翻來覆去。" }, { word: "櫛比鱗次", desc: "比喻緊密的連接排列。" }, { word: "錢幣", desc: "錢。多指金屬貨幣。" }, { word: "村莊", desc: "鄉民聚集居住的地方。" }, { word: "瀕危", desc: "接近危險的境地。多指人病危將死，或物種即將滅絕。" }, { word: "撒旦", desc: "基督教稱魔鬼為「撒旦」，原指反抗上帝而誘人犯罪的惡魔，他是善的仇敵，是上帝和人類的敵對者。" }, { word: "掠食者", desc: "捕食他種生物而藉以生存的動物。" }, { word: "覓食", desc: "尋找食物。" }, { word: "紳士", desc: "舊時多指地主或退職的官員。現泛指地方上有聲望的人或是舉止斯文有禮的人。" }, { word: "迷濛", desc: "形容景物朦朧不清。" }, { word: "高亢", desc: "態度高傲亢直或聲調、情緒高昂激動。" }, { word: "凌駕", desc: "超越、勝過。" }, { word: "岌岌可危", desc: "形容非常危險。" } ],
-    "L2": [ { word: "遺址", desc: "古代人類活動的地方。由此挖掘出來的古物和化石可供考古學家研究人類發展的歷史。" }, { word: "屏息", desc: "抑止呼吸，止住聲息。" }, { word: "秘魯", desc: "國名。位於南美洲西部。為西班牙語Peru的譯音。" }, { word: "璀璨", desc: "光采鮮明的樣子。" }, { word: "愜意", desc: "滿意、舒適。" }, { word: "振奮", desc: "振作奮發。" }, { word: "氛圍", desc: "周圍的氣氛和情調。" }, { word: "井然有序", desc: "條理分明而有秩序。" }, { word: "澎湃", desc: "⑴引申有聲勢浩大，氣勢壯闊之意。⑵波濤互相撞擊的聲音或氣勢。" }, { word: "堆砌", desc: "⑴將物體層疊累積。⑵在文章中使用大量華麗而與內容無關的詞藻。" }, { word: "梯田", desc: "山坡上呈階梯狀的田地。階與階之間以矮埂相隔，有利於耕作及蓄水。" }, { word: "玄妙", desc: "深奧微妙。" }, { word: "拴日石", desc: "馬丘比丘景點之一，是一塊巨大石雕。印加人相信拴日石能拴住太陽，使其依時序繞行天空。" }, { word: "興味盎然", desc: "興趣很高昂的樣子。" }, { word: "回眸", desc: "回過頭看。" } ],
-    "L3": [ { word: "佛萊堡", desc: "位於德國西南部，是一座著名的生態城市。" }, { word: "瑞士", desc: "國名，位於歐洲中部，為一永久中立國。" }, { word: "名列前茅", desc: "前茅，古代行軍打仗時，前行兵士所拿作為旗幟的茅草。名列前茅比喻名次排在前面" }, { word: "唯一", desc: "獨一無二。" }, { word: "爆發", desc: "⑴事情突然發生或被揭露。⑵情緒突然而猛烈的發作。⑶火山內部岩漿突然衝破地殼，向四方迸出。" }, { word: "供應", desc: "供給需要的錢財或物品。" }, { word: "政府", desc: "國家統治機關的總稱，為近代國家構成要素之一。凡具有制定法律及執行法律之權力的政治組織，稱為「政府」。" }, { word: "收購", desc: "收買購置。" }, { word: "騎士", desc: "騎機車的人。在本課是指騎自行車的人。" }, { word: "駕駛", desc: "⑴操控車船或飛機的人。⑵操控車船、飛機等交通工具。" }, { word: "冰箱", desc: "一種冷藏食物的電器用品。以降低溫度來製冰或保存食品，使之保鮮不敗壞。" }, { word: "嬉戲", desc: "遊戲玩耍。" }, { word: "乒乓球", desc: "⑴桌球的別名，一種球類運動。⑵乒乓球比賽所使用的球。為圓形，直徑三點八公分，重二點五公克，以賽璐珞或類似的塑料製成，呈白色或黃色，無光澤。" }, { word: "輕鬆自在", desc: "愉快適意。" }, { word: "護欄", desc: "設置於路邊、河岸等地的鐵柵或水泥柱等實物體。目的在防止超出範圍，發生危險。" } ],
-    "L4": [ { word: "蕭蕭", desc: "摹聲詞，形容馬鳴聲、風聲或落葉聲。本課是形容馬鳴聲。" }, { word: "清澈", desc: "澄淨透明。" }, { word: "辭別", desc: "辭行、告別。" }, { word: "橫臥", desc: "平躺。" }, { word: "行蹤", desc: "出現或來去的蹤跡。" }, { word: "重逢", desc: "再度相逢。" }, { word: "抒發", desc: "表達、發洩。" }, { word: "漂泊", desc: "比喻生活不固定，居無定所。" }, { word: "餘暉", desc: "夕照。" }, { word: "真摯", desc: "真實誠懇。" }, { word: "情誼", desc: "人與人之間彼此關愛的情感。" } ],
-    "L5": [ { word: "靠攏", desc: "靠近、聚攏。" }, { word: "笨拙", desc: "反應遲鈍、不靈巧。" }, { word: "疲憊", desc: "極為疲勞困倦。" }, { word: "鈔票", desc: "紙幣。" }, { word: "包裹", desc: "⑴包紮起來。⑵包紮成件的東西。⑶行李。" }, { word: "巡視", desc: "巡行視察。" }, { word: "甦醒", desc: "從昏迷中醒過來。" }, { word: "豎立", desc: "物體垂直地面立起來。" }, { word: "媒體", desc: "傳播資料訊息的工具。如電視、廣播、報章雜誌等。" }, { word: "沸騰", desc: "⑴渲染、高漲。⑵液體加熱至一定的溫度時，發生上湧汽化的現象。" }, { word: "宛如", desc: "彷彿。" } ],
-    "L6": [ { word: "扶疏", desc: "枝葉繁茂，四處伸展的樣子。" }, { word: "鳳凰木", desc: "植物名。蘇木科鳳凰木屬，落葉中喬木。夏季盛開，花瓣五片，焰紅色，雄蕊十枚，莢果扁平、木質。主供觀賞、為極佳的行道樹及庭園樹，木材亦可供為薪炭之用。" }, { word: "山巔", desc: "山的頂端。" }, { word: "戀戀不捨", desc: "十分留戀，捨不得離開。" }, { word: "綠蔭", desc: "樹蔭。" }, { word: "紡車", desc: "舊時稱有輪可轉動的紡紗器具。" }, { word: "經緯", desc: "⑴編織物品的直線與橫線。⑵指地球上通過南北兩極的經線及與赤道平行的緯線。" }, { word: "纖纖", desc: "微細。" }, { word: "裊裊", desc: "⑴縈迴繚繞、搖曳不定的樣子。⑵音調悠揚不絕。" }, { word: "袖珍", desc: "形容小型的或小巧的。" }, { word: "工廠", desc: "將原料或半成品製成成品的地方。" }, { word: "喜孜孜", desc: "歡喜的樣子。" }, { word: "猶在", desc: "還存在。" }, { word: "光陰", desc: "時間。" }, { word: "飛逝", desc: "快速消逝。" }, { word: "雀斑", desc: "皮膚表面所生的褐色細點，是因體質及日晒所引起的局部黑色素積集現象。" } ],
-    "L7": [ { word: "閣樓", desc: "建築於屋內的夾層矮樓。" }, { word: "匱乏", desc: "貧乏。" }, { word: "舊書攤", desc: "買賣過期的書報雜誌的店鋪或攤子。" }, { word: "冥冥之中", desc: "人無法預測、理解、控制的狀況。" }, { word: "帳篷", desc: "可拆卸自由搬運的組合式住宅。由支架及可折疊的皮革、布、塑膠等組合而成，除用於游牧、狩獵外，亦應用在露營登山、馬戲團等。" }, { word: "徒步", desc: "步行。" }, { word: "籌備", desc: "事先預備計畫。" }, { word: "埡口", desc: "狹窄的山口。" }, { word: "山脈", desc: "山巒相連並依一定方向起伏延伸，狀似脈絡而成系統的山群。" }, { word: "紮營", desc: "屯駐營寨。" }, { word: "窸窸窣窣", desc: "摹聲詞。摹擬斷續的細碎聲音。" }, { word: "背誦", desc: "熟記文句後能不看文句就能誦讀。" }, { word: "宇宙", desc: "時間與空間的總稱，即天地。" }, { word: "浩瀚", desc: "⑴廣大繁多的樣子。⑵水勢盛大的樣子。" } ],
-    "L8": [ { word: "瞻前顧後", desc: "⑴形容做事顧慮太多，猶豫不決。⑵指做事謹慎周密，能夠首尾兼顧。" }, { word: "汲取", desc: "吸取、吸收。" }, { word: "富庶", desc: "物資豐富，人口眾多。" }, { word: "鍥而不捨", desc: "比喻有恆心、毅力，堅持到底。" }, { word: "嶄新", desc: "全新、極新。" }, { word: "一輩子", desc: "一生、一世。" }, { word: "全力以赴", desc: "投入全部的心力以達成目的。" }, { word: "構築", desc: "建造修築。" }, { word: "諺語", desc: "民間流傳的俗語。句形簡短、音調和諧。" }, { word: "羊羹", desc: "一種用豆沙、麵粉及糖等材料做成的甜食。本課所指的羊羹材料略有不同，是「紅豆、砂糖、寒天」。" }, { word: "公斤", desc: "量詞。計算重量的單位。公制一公斤等於一千公克。" }, { word: "全神貫注", desc: "將心思和精神完全集中在某事物上。" }, { word: "拓展", desc: "開拓發展。" } ],
-    "L9": [ { word: "恭喜", desc: "向人表示慶賀之敬詞。" }, { word: "荊棘", desc: "⑴比喻困難、險境。⑵叢生而多刺的灌木。" }, { word: "俗話", desc: "流行通俗的語句。" }, { word: "窘境", desc: "艱難貧困的處境。" }, { word: "溝通", desc: "彼此間意見的交流或疏通。" }, { word: "生涯", desc: "原指人的生命有止境。今用以指所過的生活或經歷的人生。" }, { word: "曙光", desc: "⑴比喻轉機的希望。⑵清晨大地初現的亮光。" } ]
-};
+(() => {
+  const GAME_WIDTH = 860;
+  const GAME_HEIGHT = 540;
+  const Z_MIN = 250;
+  const Z_MAX = 528;
 
-/** ==========================================
- * 大頭照上傳邏輯
- * ========================================== */
-let playerFaceImg = null;
-document.getElementById('upload-photo').addEventListener('change', function(e) {
-    const file = e.target.files[0];
-    if (file) {
-        const reader = new FileReader();
-        reader.onload = function(event) {
-            playerFaceImg = new Image();
-            playerFaceImg.src = event.target.result;
-            const preview = document.getElementById('preview-photo');
-            preview.src = event.target.result;
-            preview.style.display = 'block';
+  const SLOT_COLORS = ["#3498db", "#2ecc71", "#f39c12", "#9b59b6", "#e84393", "#00cec9"];
+
+  // === 全域狀態 ===
+  let role = null; // "host" | "player"
+  let roomCode = "";
+  let ws = null;
+  let myPlayerId = localStorage.getItem("vocab_fight_pid") || ("p_" + Math.random().toString(36).slice(2, 10));
+  localStorage.setItem("vocab_fight_pid", myPlayerId);
+  let mySlot = 0;
+  let myColor = "#3498db";
+  let myName = "";
+  let myAvatarDataUrl = null;
+  let hostIsPlaying = false;
+  let hostPlayerId = null;
+  let currentMaxPlayers = 6;
+  let soundEnabled = true;
+
+  let rosterMap = new Map(); // id -> { id, slot, name, color, avatarImg }
+  let serverState = null;
+  let renderPlayers = new Map(); // id -> interpolated { x, z }
+  let renderEnemies = new Map(); // id -> interpolated { x, z }
+  let renderCamX = 0;
+  let screenShake = 0;
+  let particles = [];
+  let floatingTexts = [];
+  let currentQuizId = null;
+
+  // === 音效 (Web Audio API) ===
+  let audioCtx = null;
+  function playSound(type) {
+    if (!soundEnabled) return;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === "suspended") audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      const now = audioCtx.currentTime;
+
+      if (type === "hit") {
+        osc.type = "square";
+        osc.frequency.setValueAtTime(160, now);
+        osc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
+        osc.start(now); osc.stop(now + 0.09);
+      } else if (type === "heal") {
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(440, now);
+        osc.frequency.setValueAtTime(660, now + 0.09);
+        gain.gain.setValueAtTime(0.18, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.28);
+        osc.start(now); osc.stop(now + 0.28);
+      } else if (type === "error") {
+        osc.type = "sawtooth";
+        osc.frequency.setValueAtTime(120, now);
+        osc.frequency.linearRampToValueAtTime(75, now + 0.2);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.linearRampToValueAtTime(0, now + 0.2);
+        osc.start(now); osc.stop(now + 0.2);
+      }
+    } catch {}
+  }
+
+  // === 畫面切換 ===
+  function showScreen(id) {
+    document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
+    document.getElementById(id).classList.add("active");
+  }
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  function getJoinUrl(code) {
+    const dir = window.location.pathname.replace(/[^/]*$/, "");
+    return `${window.location.origin}${dir}vocab-fight.html?room=${encodeURIComponent(code)}`;
+  }
+
+  function renderQRCode(containerEl, text) {
+    containerEl.innerHTML = "";
+    try {
+      const qr = qrcode(0, "M");
+      qr.addData(text);
+      qr.make();
+      containerEl.innerHTML = qr.createImgTag(6, 4);
+    } catch {
+      containerEl.innerText = text;
+    }
+  }
+
+  function showToast(text, color = "#fbbf24") {
+    const stack = document.getElementById("toast-stack");
+    const div = document.createElement("div");
+    div.className = "toast-item";
+    div.style.borderColor = color;
+    div.textContent = text;
+    stack.appendChild(div);
+    while (stack.children.length > 3) stack.removeChild(stack.firstChild);
+    setTimeout(() => {
+      div.style.transition = "opacity 0.35s";
+      div.style.opacity = "0";
+      setTimeout(() => div.remove(), 380);
+    }, 3200);
+  }
+
+  const WORKER_HOST = "ai-teaching-game-portal-crayon.happy123456.workers.dev";
+  const isLocalOrWorker =
+    window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1" ||
+    window.location.hostname.endsWith(".workers.dev");
+  const API_ORIGIN = isLocalOrWorker ? window.location.origin : `https://${WORKER_HOST}`;
+  const WS_ORIGIN = isLocalOrWorker
+    ? `${window.location.protocol === "https:" ? "wss:" : "ws:"}//${window.location.host}`
+    : `wss://${WORKER_HOST}`;
+
+  // === WebSocket 連線 ===
+  function connectWS(targetRole, code, onOpenCb) {
+    if (ws) {
+      try { ws.close(); } catch {}
+      ws = null;
+    }
+    const wsUrl = `${WS_ORIGIN}/api/vocab-fight/ws?room=${encodeURIComponent(code)}&role=${targetRole}`;
+    const socket = new WebSocket(wsUrl);
+    ws = socket;
+
+    socket.onopen = () => {
+      updateConnBadge(true);
+      if (onOpenCb) onOpenCb(socket);
+    };
+
+    socket.onmessage = (evt) => {
+      let msg;
+      try { msg = JSON.parse(evt.data); } catch { return; }
+      handleServerMessage(msg);
+    };
+
+    socket.onclose = () => {
+      updateConnBadge(false);
+    };
+  }
+
+  function sendWS(payload) {
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(JSON.stringify(payload));
+    }
+  }
+
+  function updateConnBadge(online) {
+    const el = document.getElementById("host-conn-badge");
+    if (!el) return;
+    el.innerHTML = online
+      ? '<span class="status-dot"></span>實況房間已連線'
+      : '<span class="status-dot offline"></span>已斷線';
+  }
+
+  // === 處理伺服器訊息 ===
+  function handleServerMessage(msg) {
+    switch (msg.type) {
+      case "welcome": {
+        if (typeof msg.maxPlayers === "number") {
+          currentMaxPlayers = msg.maxPlayers;
+          syncMaxPlayersUI();
         }
-        reader.readAsDataURL(file);
-    }
-});
-
-/** ==========================================
- * 語詞題目生成邏輯
- * ========================================== */
-const VocabGen = {
-    lessons: [],
-    init(selected) { this.lessons = selected; },
-    shuffle(array) {
-        for (let i = array.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [array[i], array[j]] = [array[j], array[i]];
+        if (role === "host" && msg.phase === "playing") {
+          enterGameScreen();
         }
-        return array;
-    },
-    rand(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; },
-    generate() {
-        if(this.lessons.length === 0) return null;
-        let pool = [];
-        this.lessons.forEach(l => { if(VOCAB_DATA[l]) pool.push(...VOCAB_DATA[l]); });
-        if(pool.length < 4) return null;
+        break;
+      }
 
-        let targetIdx = this.rand(0, pool.length - 1);
-        let target = pool[targetIdx];
-
-        let optionsSet = new Set([target.word]);
-        while(optionsSet.size < 4) {
-            let randomIdx = this.rand(0, pool.length - 1);
-            optionsSet.add(pool[randomIdx].word);
+      case "roster": {
+        if (typeof msg.maxPlayers === "number") {
+          currentMaxPlayers = msg.maxPlayers;
+          syncMaxPlayersUI();
         }
-
-        return { question: target.desc, options: this.shuffle(Array.from(optionsSet)), correct: target.word };
-    }
-};
-
-/** ==========================================
- * 遊戲引擎與實體物件
- * ========================================== */
-const canvas = document.getElementById('game-canvas');
-const ctx = canvas.getContext('2d');
-const GAME_WIDTH = 800;
-const GAME_HEIGHT = 450;
-const GROUND_Y = 350; 
-const Z_MIN = 300;    
-const Z_MAX = 450;    
-
-let isGameRunning = false;
-let isPaused = false;
-let isManualPaused = false; 
-let lastTime = 0;
-
-// === 街機鎖定推進系統變數 ===
-let cameraX = 0;
-let lockX = 400; // 第一次遭遇敵人的鎖定點
-let waveState = 'cleared'; // 'cleared' 或 'locked'
-let showGoTimer = 0;
-
-let level = 1;
-let levelKills = 0;
-let totalKills = 0;
-let score = 0; // 新增：分數系統
-const KILLS_FOR_BOSS = 20;
-let bossActive = false;
-let screenShake = 0;
-
-// 輸入狀態 (加入方向鍵支援)
-const keys = { w:false, a:false, s:false, d:false, space:false, arrowup:false, arrowdown:false, arrowleft:false, arrowright:false };
-const joyInput = { x: 0, y: 0 };
-let isAttacking = false;
-
-// 實體清單
-let player = null;
-let enemies = [];
-let crates = [];
-let particles = [];
-
-// 音效
-const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-function playSound(type) {
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    
-    if (type === 'hit') {
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(150, audioCtx.currentTime);
-        osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.1);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.1);
-    } else if (type === 'heal') {
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(400, audioCtx.currentTime);
-        osc.frequency.setValueAtTime(600, audioCtx.currentTime + 0.1);
-        gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-        gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.3);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.3);
-    } else if (type === 'error') {
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(100, audioCtx.currentTime);
-        osc.frequency.linearRampToValueAtTime(80, audioCtx.currentTime + 0.2);
-        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
-        gain.gain.linearRampToValueAtTime(0, audioCtx.currentTime + 0.2);
-        osc.start(); osc.stop(audioCtx.currentTime + 0.2);
-    }
-}
-
-// 基礎物件類別
-class GameObject {
-    constructor(x, z, w, h, color) {
-        this.x = x; this.z = z; this.y = 0; 
-        this.w = w; this.h = h; this.color = color;
-        this.vx = 0; this.vz = 0; this.speed = 0;
-        this.dir = 1; this.state = 'idle';
-        this.hp = 10; this.maxHp = 10; this.hitStun = 0;
-    }
-    getDrawPos() { return { x: this.x - cameraX, y: this.z - this.h - this.y }; }
-    drawShadow(ctx) {
-        const pos = this.getDrawPos();
-        ctx.fillStyle = 'rgba(0,0,0,0.3)';
-        ctx.beginPath();
-        ctx.ellipse(pos.x, this.z, this.w/2, this.w/4, 0, 0, Math.PI*2);
-        ctx.fill();
-    }
-    draw(ctx) { this.drawShadow(ctx); }
-}
-
-// === 新增：具備完整身體四肢的「人形角色」類別 ===
-class Character extends GameObject {
-    constructor(x, z, w, h, color, isBoss = false) {
-        super(x, z, w, h, color);
-        this.isBoss = isBoss;
-        this.isMoving = false;
-        this.attackTimer = 0;
-    }
-
-    draw(ctx) {
-        this.drawShadow(ctx);
-        if (this.hitStun > 0 && Math.floor(Date.now() / 50) % 2 === 0) return; // 受傷閃爍
-
-        const pos = this.getDrawPos();
-        const cx = pos.x;
-        
-        const scale = this.isBoss ? 1.5 : 1;
-        const headR = 15 * scale;
-        const bodyH = 30 * scale;
-        const legH = 35 * scale;
-        
-        const headY = pos.y + headR;
-        const bodyY = headY + headR;
-        
-        // --- 畫雙腿 (走路動畫) ---
-        ctx.strokeStyle = this.color;
-        ctx.lineWidth = 8 * scale;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        let walkCycle = 0;
-        if (this.isMoving) {
-            walkCycle = Math.sin(Date.now() / 100 * (this.speed / 100)); // 擺動幅度
+        updateRoster(msg.players || []);
+        if (role === "host") {
+          if (hostPlayerId && !(msg.players || []).some((p) => p.id === hostPlayerId)) {
+            hostIsPlaying = false;
+            hostPlayerId = null;
+            updateHostJoinBtn();
+          }
+          renderHostSlots(msg.players || []);
         }
-        
-        // 左腿
-        ctx.moveTo(cx, bodyY + bodyH);
-        ctx.lineTo(cx - 10 * scale * walkCycle, bodyY + bodyH + legH);
-        // 右腿
-        ctx.moveTo(cx, bodyY + bodyH);
-        ctx.lineTo(cx + 10 * scale * walkCycle, bodyY + bodyH + legH);
-        ctx.stroke();
+        if (role === "player") renderStudentMiniRoster(msg.players || []);
+        break;
+      }
 
-        // --- 畫身體 (軀幹) ---
-        ctx.fillStyle = this.color;
-        ctx.fillRect(cx - 15 * scale, bodyY, 30 * scale, bodyH);
+      case "hostJoined": {
+        hostIsPlaying = true;
+        hostPlayerId = msg.playerId;
+        mySlot = msg.slot;
+        myColor = msg.color;
+        myName = msg.name;
+        updateHostJoinBtn();
+        break;
+      }
 
-        // --- 畫頭部 (有照片則顯示大頭照) ---
-        if (this === player && playerFaceImg) {
-            ctx.save();
-            ctx.beginPath();
-            ctx.arc(cx + (this.dir === 1 ? 5 : -5) * scale, headY, headR + 2, 0, Math.PI*2);
-            ctx.clip(); // 裁切成圓形
-            ctx.drawImage(playerFaceImg, cx - headR - 2 + (this.dir === 1 ? 5 : -5) * scale, headY - headR - 2, (headR+2)*2, (headR+2)*2);
-            ctx.restore();
+      case "hostLeft": {
+        hostIsPlaying = false;
+        hostPlayerId = null;
+        updateHostJoinBtn();
+        break;
+      }
+
+      case "joined": {
+        myPlayerId = msg.playerId;
+        localStorage.setItem("vocab_fight_pid", myPlayerId);
+        mySlot = msg.slot;
+        myColor = msg.color;
+        myName = msg.name;
+        document.getElementById("student-join-form").style.display = "none";
+        document.getElementById("student-waiting-box").style.display = "flex";
+        document.getElementById("wait-room-code").textContent = roomCode;
+        const badge = document.getElementById("wait-player-badge");
+        badge.innerHTML = `你是 <span style="color:${myColor}">P${mySlot} ${escapeHtml(myName)}</span>`;
+        if (msg.phase === "playing" || msg.phase === "paused") {
+          enterGameScreen();
+          if (msg.phase === "paused") {
+            document.getElementById("pause-overlay").classList.add("active");
+          }
+        }
+        break;
+      }
+
+      case "phase": {
+        if (msg.phase === "playing") {
+          document.getElementById("pause-overlay").classList.remove("active");
+          document.getElementById("result-overlay").classList.remove("active");
+          document.getElementById("midgame-qr-modal").classList.remove("active");
+          updatePauseBtn(false);
+          enterGameScreen();
+        } else if (msg.phase === "paused") {
+          document.getElementById("pause-overlay").classList.add("active");
+          document.getElementById("btn-resume-from-overlay").style.display = role === "host" ? "inline-flex" : "none";
+          updatePauseBtn(true);
+        } else if (msg.phase === "lobby") {
+          document.getElementById("pause-overlay").classList.remove("active");
+          document.getElementById("result-overlay").classList.remove("active");
+          document.getElementById("quiz-modal").classList.remove("active");
+          currentQuizId = null;
+          if (role === "host") {
+            showScreen("host-lobby-screen");
+          } else {
+            showScreen("student-join-screen");
+          }
+        }
+        break;
+      }
+
+      case "state": {
+        serverState = msg;
+        if (msg.shake > 0) screenShake = Math.max(screenShake, msg.shake);
+        if (Array.isArray(msg.fx) && msg.fx.length > 0) {
+          for (const fx of msg.fx) {
+            spawnParticles(fx.x, fx.y, fx.color);
+            if (fx.kind === "hit") {
+              floatingTexts.push({ x: fx.x, y: fx.y - 16, text: "HIT!", color: "#facc15", life: 0.65 });
+              playSound("hit");
+            } else if (fx.kind === "crate") {
+              floatingTexts.push({ x: fx.x, y: fx.y - 16, text: "📦 語詞題!", color: "#38bdf8", life: 0.85 });
+              playSound("hit");
+            } else if (fx.kind === "heal") {
+              floatingTexts.push({ x: fx.x, y: fx.y - 20, text: "+2 HP!", color: "#4ade80", life: 0.9 });
+              playSound("heal");
+            } else if (fx.kind === "revive") {
+              floatingTexts.push({ x: fx.x, y: fx.y - 20, text: "REVIVE!", color: "#38bdf8", life: 0.9 });
+              playSound("heal");
+            }
+          }
+        }
+        updateGameHUD(msg);
+        break;
+      }
+
+      case "quiz": {
+        if (role !== "player" && !hostIsPlaying) return;
+        currentQuizId = msg.quizId;
+        openQuizModal(msg);
+        break;
+      }
+
+      case "quizResult": {
+        if (role !== "player" && !hostIsPlaying) return;
+        document.getElementById("quiz-modal").classList.remove("active");
+        currentQuizId = null;
+        showQuizFeedback(msg.isCorrect, msg.correct);
+        playSound(msg.isCorrect ? "heal" : "error");
+        break;
+      }
+
+      case "toast": {
+        showToast(msg.text, msg.color || "#fbbf24");
+        break;
+      }
+
+      case "gameOver": {
+        showResultOverlay(msg);
+        break;
+      }
+
+      case "kicked": {
+        alert(msg.message || "你已被移出房間");
+        window.location.reload();
+        break;
+      }
+
+      case "error": {
+        if (role === "player") {
+          document.getElementById("student-join-error").textContent = msg.message || "加入失敗";
         } else {
-            ctx.fillStyle = this.isBoss ? '#c0392b' : '#f1c40f'; // 皮膚顏色
-            ctx.beginPath();
-            ctx.arc(cx + (this.dir === 1 ? 5 : -5) * scale, headY, headR, 0, Math.PI*2);
-            ctx.fill();
+          alert(msg.message || "發生錯誤");
         }
-
-        // --- 畫雙手 (攻擊揮拳) ---
-        ctx.beginPath();
-        const punchThreshold = this.isBoss ? 1.0 : 0.15; // Boss 揮拳時間較長
-        if (this.state === 'attack' && this.attackTimer > punchThreshold) {
-            // 出拳
-            ctx.moveTo(cx, bodyY + 10 * scale);
-            ctx.lineTo(cx + this.dir * 40 * scale, bodyY + 10 * scale);
-            ctx.strokeStyle = this.isBoss ? '#e74c3c' : '#f1c40f'; // 拳頭顏色
-            ctx.lineWidth = 10 * scale;
-            ctx.stroke();
-        } else {
-            // 正常擺臂
-            ctx.moveTo(cx, bodyY + 10 * scale);
-            ctx.lineTo(cx + this.dir * 10 * scale * walkCycle, bodyY + 25 * scale);
-            ctx.strokeStyle = this.color;
-            ctx.lineWidth = 8 * scale;
-            ctx.stroke();
-        }
+        break;
+      }
     }
-}
+  }
 
-class Player extends Character {
-    constructor(x, z) {
-        super(x, z, 40, 80, '#3498db', false);
-        this.speed = 200;
-        this.maxHp = 5; // 修改：玩家最大血量改為 5
-        this.hp = 5;    // 修改：玩家初始血量改為 5
+  function updateRoster(players) {
+    const seen = new Set();
+    for (const p of players) {
+      seen.add(p.id);
+      const existing = rosterMap.get(p.id);
+      let avatarImg = existing?.avatarImg || null;
+      if (p.avatar && (!existing || existing.avatarSrc !== p.avatar)) {
+        avatarImg = new Image();
+        avatarImg.src = p.avatar;
+      }
+      rosterMap.set(p.id, { ...p, avatarSrc: p.avatar, avatarImg });
     }
-
-    update(dt) {
-        if (this.hitStun > 0) {
-            this.hitStun -= dt;
-            this.isMoving = false;
-            return;
-        }
-
-        let dx = 0; let dz = 0;
-        // 支援 WASD 與 方向鍵
-        if (keys.a || keys.arrowleft || joyInput.x < -0.2) dx = -1;
-        if (keys.d || keys.arrowright || joyInput.x > 0.2) dx = 1;
-        if (keys.w || keys.arrowup || joyInput.y < -0.2) dz = -1;
-        if (keys.s || keys.arrowdown || joyInput.y > 0.2) dz = 1;
-
-        if (dx !== 0 && dz !== 0) {
-            const len = Math.sqrt(dx*dx + dz*dz);
-            dx /= len; dz /= len;
-        }
-
-        this.isMoving = (dx !== 0 || dz !== 0);
-        this.x += dx * this.speed * dt;
-        this.z += dz * this.speed * dt;
-
-        // 地圖上下邊界限制
-        if (this.z < Z_MIN) this.z = Z_MIN;
-        if (this.z > Z_MAX) this.z = Z_MAX;
-        
-        // 攝影機鎖定區域限制
-        if (waveState === 'locked') {
-            if (this.x < cameraX + 30) this.x = cameraX + 30;
-            if (this.x > cameraX + GAME_WIDTH - 40) this.x = cameraX + GAME_WIDTH - 40;
-        } else {
-            if (this.x < cameraX + 30) this.x = cameraX + 30; // 永遠不能往回走
-        }
-
-        if (dx > 0) this.dir = 1;
-        if (dx < 0) this.dir = -1;
-
-        if (this.attackTimer > 0) this.attackTimer -= dt;
-        if ((keys.space || isAttacking) && this.attackTimer <= 0) {
-            this.attack();
-            this.attackTimer = 0.3; 
-            isAttacking = false;
-        }
+    for (const key of Array.from(rosterMap.keys())) {
+      if (!seen.has(key)) rosterMap.delete(key);
     }
+  }
 
-    attack() {
-        this.state = 'attack';
-        const hitBox = {
-            x: this.dir === 1 ? this.x : this.x - 60,
-            z: this.z - 15,
-            w: 60,
-            h: 30
-        };
+  function syncMaxPlayersUI() {
+    const countEl = document.getElementById("host-max-count");
+    if (countEl) countEl.textContent = currentMaxPlayers;
+    const sel = document.getElementById("host-max-select");
+    if (sel) sel.value = String(currentMaxPlayers);
+  }
 
-        enemies.forEach(e => {
-            if (e.hp > 0 && Math.abs(e.z - this.z) < 20 && 
-                e.x > hitBox.x - e.w/2 && e.x < hitBox.x + hitBox.w + e.w/2) {
-                e.hp -= 10;
-                e.hitStun = 0.2;
-                e.x += this.dir * 15; 
-                playSound('hit');
-                screenShake = 5;
-                createParticles(e.x, e.z - e.h/2, '#e74c3c');
-            }
-        });
-
-        crates.forEach(c => {
-            if (c.hp > 0 && Math.abs(c.z - this.z) < 20 && 
-                c.x > hitBox.x - c.w/2 && c.x < hitBox.x + hitBox.w + c.w/2) {
-                c.hp = 0;
-                playSound('hit');
-                createParticles(c.x, c.z - c.h/2, '#e67e22');
-                triggerVocabQuestion(); 
-            }
-        });
-    }
-}
-
-class Enemy extends Character {
-    constructor(x, z, isBoss = false) {
-        super(x, z, isBoss ? 60 : 40, isBoss ? 120 : 80, isBoss ? '#8e44ad' : '#e74c3c', isBoss);
-        this.hp = isBoss ? 25 : 10; // 修改：Boss 血量改為 25
-        this.maxHp = this.hp;
-        this.speed = isBoss ? 50 : 80; // Boss 走慢一點
-    }
-
-    update(dt) {
-        if (this.hitStun > 0) {
-            this.hitStun -= dt;
-            this.isMoving = false;
-            return;
-        }
-        
-        const dist = Math.hypot(player.x - this.x, player.z - this.z);
-        this.isMoving = false;
-        if (dist < 1200) { // 修改：將追擊視野從 400 擴大到 1200，敵人會死命追著主角打
-            let dx = player.x - this.x;
-            let dz = player.z - this.z;
-            
-            this.dir = dx > 0 ? 1 : -1;
-
-            if (Math.abs(dx) > 50) { this.x += Math.sign(dx) * this.speed * dt; this.isMoving = true; }
-            if (Math.abs(dz) > 5) { this.z += Math.sign(dz) * this.speed * dt; this.isMoving = true; }
-
-            if (this.attackTimer > 0) this.attackTimer -= dt;
-            if (Math.abs(dx) <= 60 && Math.abs(dz) < 15 && this.attackTimer <= 0) {
-                this.attackTimer = 1.5;
-                this.state = 'attack';
-                if (player.hitStun <= 0) {
-                    player.hp -= this.isBoss ? 2 : 1; 
-                    player.hitStun = 0.3;
-                    screenShake = 10;
-                    playSound('hit');
-                }
-            } else {
-                this.state = 'idle';
-            }
-        }
-    }
-}
-
-class Crate extends GameObject {
-    constructor(x, z) {
-        super(x, z, 40, 40, '#d35400');
-        this.hp = 1;
-    }
-    draw(ctx) {
-        this.drawShadow(ctx);
-        const pos = this.getDrawPos();
-        ctx.fillStyle = this.color;
-        ctx.fillRect(pos.x - this.w/2, pos.y, this.w, this.h);
-        ctx.strokeStyle = '#a04000';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(pos.x - this.w/2, pos.y);
-        ctx.lineTo(pos.x + this.w/2, pos.y + this.h);
-        ctx.stroke();
-    }
-}
-
-function createParticles(x, y, color) {
-    for(let i=0; i<10; i++) {
-        particles.push({
-            x: x, y: y,
-            vx: (Math.random()-0.5)*200, vy: (Math.random()-0.5)*200,
-            life: 0.5, color: color
-        });
-    }
-}
-
-/** ==========================================
- * 遊戲控制與關卡鎖定流程 (Beat 'em up Style)
- * ========================================== */
-function spawnWave() {
-    if (levelKills >= KILLS_FOR_BOSS) {
-        bossActive = true;
-        document.getElementById('ui-boss-warning').innerText = '⚠️ BOSS 出現！不能前進 ⚠️';
-        document.getElementById('ui-boss-warning').style.color = '#f1c40f';
-        enemies.push(new Enemy(cameraX + GAME_WIDTH - 100, (Z_MIN+Z_MAX)/2, true));
+  function updateHostJoinBtn() {
+    const btn = document.getElementById("btn-host-join-toggle");
+    const nameInput = document.getElementById("host-play-name");
+    if (!btn) return;
+    if (hostIsPlaying) {
+      btn.textContent = "✅ 老師已參戰（點此退出）";
+      btn.className = "btn btn-green btn-sm";
+      if (nameInput) nameInput.disabled = true;
     } else {
-        document.getElementById('ui-boss-warning').innerText = '⚠️ 擊敗所有敵人才能前進！ ⚠️';
-        document.getElementById('ui-boss-warning').style.color = '#e67e22';
-        
-        // 每次遭遇生成 2~4 個敵人
-        let count = VocabGen.rand(2, 4);
-        for(let i=0; i<count; i++) {
-            // 修改：讓敵人出生點稍微往畫面內移，確保他們一出來就在畫面上
-            enemies.push(new Enemy(cameraX + GAME_WIDTH - 30 - Math.random()*80, VocabGen.rand(Z_MIN, Z_MAX), false));
-        }
+      btn.textContent = "👨‍🏫 老師加入一起玩";
+      btn.className = "btn btn-blue btn-sm";
+      if (nameInput) nameInput.disabled = false;
+    }
+    const hint = document.getElementById("host-play-hint");
+    if (hint) hint.style.display = hostIsPlaying ? "inline-flex" : "none";
+  }
+
+  function renderHostSlots(players) {
+    const grid = document.getElementById("host-slots-grid");
+    const bySlot = new Map();
+    players.forEach((p) => bySlot.set(p.slot, p));
+    grid.innerHTML = "";
+
+    let connectedCount = 0;
+    for (let slot = 1; slot <= currentMaxPlayers; slot++) {
+      const p = bySlot.get(slot);
+      const color = SLOT_COLORS[slot - 1];
+      const div = document.createElement("div");
+      div.className = "player-slot" + (p ? " filled" : "");
+      if (p) {
+        if (p.connected) connectedCount++;
+        div.style.borderColor = color;
+        const avatarHtml = p.avatar
+          ? `<img src="${p.avatar}" alt="avatar">`
+          : `P${slot}`;
+        div.innerHTML = `
+          <div class="slot-avatar" style="background:${color};">${avatarHtml}</div>
+          <div class="slot-info">
+            <div class="slot-name">${escapeHtml(p.name)}</div>
+            <div class="slot-status" style="color:${p.connected ? '#4ade80' : '#f87171'};">
+              ${p.connected ? "● 已就緒" : "○ 暫時斷線"}
+            </div>
+          </div>
+          <button class="btn-kick" title="移出" onclick="window.__kickPlayer('${p.id}')">×</button>
+        `;
+      } else {
+        div.innerHTML = `
+          <div class="slot-avatar" style="background:rgba(148,163,184,0.2); border-color:rgba(148,163,184,0.35);">P${slot}</div>
+          <div class="slot-info">
+            <div class="slot-name" style="color:#64748b;">空席次</div>
+            <div class="slot-status">等待掃碼加入...</div>
+          </div>
+        `;
+      }
+      grid.appendChild(div);
     }
 
-    // 順便生成 1~2 個木箱做為補給
-    let crateCount = VocabGen.rand(1, 2);
-    for(let i=0; i<crateCount; i++) {
-        crates.push(new Crate(cameraX + GAME_WIDTH - 100 - Math.random()*150, VocabGen.rand(Z_MIN, Z_MAX)));
-    }
-}
-
-function updateUI() {
-    const hpFill = document.getElementById('ui-hp-fill');
-    hpFill.style.width = Math.max(0, (player.hp / player.maxHp) * 100) + '%';
-    hpFill.style.background = player.hp > 2 ? 'var(--success)' : 'var(--danger)'; // 5滴血，大於2綠色，否則紅色
-    
-    document.getElementById('ui-score').innerText = `分數: ${score}`;
-    document.getElementById('ui-level').innerText = `關卡: ${level}`;
-    document.getElementById('ui-kills').innerText = `擊倒敵人: ${levelKills} / ${KILLS_FOR_BOSS}`;
-}
-
-// 顯示過關或失敗結果
-function showResult(isWin) {
-    isGameRunning = false;
-    const overlay = document.getElementById('result-overlay');
-    const title = document.getElementById('result-title');
-    const scoreText = document.getElementById('result-score');
-    
-    overlay.classList.add('active');
-    if (isWin) {
-        title.innerText = "🌟 過關！打倒 Boss 🌟";
-        title.style.color = "#2ecc71";
+    document.getElementById("host-player-count").textContent = connectedCount;
+    const startBtn = document.getElementById("btn-host-start");
+    if (connectedCount > 0) {
+      startBtn.disabled = false;
+      startBtn.textContent = `🚀 開始 ${connectedCount} 人同畫面合作闖關！`;
     } else {
-        title.innerText = "💀 遊戲結束 💀";
-        title.style.color = "#e74c3c";
+      startBtn.disabled = true;
+      startBtn.textContent = "🚀 等待學生掃碼加入...";
     }
-    scoreText.innerText = `最終分數: ${score}`;
-}
+  }
 
-// 暫停切換
-function togglePause() {
-    if (!isGameRunning) return;
-    if (document.getElementById('math-modal-container').classList.contains('active')) return;
-    
-    isManualPaused = !isManualPaused;
-    const btnPause = document.getElementById('btn-pause');
-    const overlay = document.getElementById('pause-overlay');
-    
-    if (isManualPaused) {
-        btnPause.innerText = "繼續";
-        btnPause.style.background = "var(--success)";
-        overlay.style.display = "flex";
+  function renderStudentMiniRoster(players) {
+    const el = document.getElementById("wait-mini-roster");
+    el.innerHTML = "";
+    players.filter((p) => p.connected).forEach((p) => {
+      const span = document.createElement("span");
+      span.className = "mini-chip";
+      span.style.background = p.color;
+      span.textContent = `P${p.slot} ${p.name}`;
+      el.appendChild(span);
+    });
+  }
+
+  function enterGameScreen() {
+    showScreen("game-screen");
+    const isHost = role === "host";
+    document.getElementById("host-game-actions").style.display = isHost ? "flex" : "none";
+    document.getElementById("student-game-actions").style.display = isHost ? "none" : "flex";
+    document.getElementById("hud-players-strip").style.display = isHost ? "flex" : "none";
+    document.getElementById("student-controls").classList.toggle("active", !isHost);
+    const hint = document.getElementById("host-play-hint");
+    if (hint) hint.style.display = isHost && hostIsPlaying ? "inline-flex" : "none";
+  }
+
+  function updatePauseBtn(paused) {
+    const btn = document.getElementById("btn-host-pause");
+    if (!btn) return;
+    btn.textContent = paused ? "繼續" : "暫停";
+    btn.className = paused ? "btn btn-green btn-sm" : "btn btn-gold btn-sm";
+  }
+
+  function updateGameHUD(st) {
+    document.getElementById("hud-team-score").textContent = `全隊分數: ${st.teamScore}`;
+    document.getElementById("hud-kills").textContent = `擊倒敵人: ${st.kills} / ${st.killsForBoss}`;
+
+    const waveHint = document.getElementById("hud-wave-hint");
+    if (st.bossActive) {
+      waveHint.style.display = "block";
+      waveHint.style.color = "#fbbf24";
+      waveHint.textContent = "⚠️ BOSS 出現！全隊集火！";
+    } else if (st.waveState === "locked") {
+      waveHint.style.display = "block";
+      waveHint.style.color = "#fb923c";
+      waveHint.textContent = "⚠️ 擊敗所有敵人才能前進！";
     } else {
-        btnPause.innerText = "暫停";
-        btnPause.style.background = "var(--warning)";
-        overlay.style.display = "none";
-        lastTime = performance.now(); 
-        requestAnimationFrame(gameLoop);
-    }
-}
-
-function gameLoop(timestamp) {
-    if (!isGameRunning || isManualPaused) return; 
-    
-    const dt = Math.min((timestamp - lastTime) / 1000, 0.1);
-    lastTime = timestamp;
-
-    if (!isPaused) {
-        player.update(dt);
-        
-        // --- 攝影機推進與鎖定邏輯 (修正：必須在 cleared 狀態下才能推進鏡頭) ---
-        if (waveState === 'cleared') {
-            let targetCamX = player.x - GAME_WIDTH * 0.4;
-            if (targetCamX > cameraX) {
-                cameraX = targetCamX; // 攝影機跟隨玩家前進
-            }
-
-            // 觸發鎖定
-            if (cameraX >= lockX) {
-                cameraX = lockX;
-                waveState = 'locked'; // 嚴格鎖死鏡頭，不讓玩家繞過
-                spawnWave();
-                document.getElementById('ui-boss-warning').style.display = 'block';
-            }
-        }
-
-        // 解除鎖定判定
-        if (waveState === 'locked' && enemies.length === 0) {
-            waveState = 'cleared';
-            lockX = cameraX + 600; // 設定下一次鎖定點
-            showGoTimer = 3.0; // 顯示 GO! 的時間
-            document.getElementById('ui-boss-warning').style.display = 'none';
-        }
-
-        // --- Boss 戰鬥時不定時掉落木箱 ---
-        if (bossActive) {
-            // 隨機機率掉落木箱 (每秒約 30% 機率掉落，場上最多同時保留 3 個)
-            if (Math.random() < 0.3 * dt && crates.length < 3) {
-                let spawnX = cameraX + 50 + Math.random() * (GAME_WIDTH - 100);
-                let spawnZ = VocabGen.rand(Z_MIN, Z_MAX);
-                crates.push(new Crate(spawnX, spawnZ));
-                createParticles(spawnX, spawnZ - 20, '#f39c12'); // 掉落時的特效
-            }
-        }
-
-        // --- 更新實體 ---
-        for (let i = enemies.length - 1; i >= 0; i--) {
-            let e = enemies[i];
-            e.update(dt);
-            if (e.hp <= 0) {
-                enemies.splice(i, 1);
-                
-                // 增加分數
-                score += e.isBoss ? 2000 : 100;
-                totalKills++;
-                levelKills++;
-
-                if (e.isBoss) {
-                    bossActive = false;
-                    // Boss 死亡直接過關
-                    setTimeout(() => showResult(true), 500);
-                }
-            }
-        }
-
-        crates = crates.filter(c => c.hp > 0);
-        
-        particles.forEach(p => {
-            p.x += p.vx * dt;
-            p.y += p.vy * dt;
-            p.life -= dt;
-        });
-        particles = particles.filter(p => p.life > 0);
-
-        if (showGoTimer > 0) showGoTimer -= dt;
-
-        updateUI();
-
-        // 玩家死亡
-        if (player.hp <= 0) {
-            showResult(false);
-            return;
-        }
+      waveHint.style.display = "none";
     }
 
-    drawGame();
-    if (isGameRunning) {
-        requestAnimationFrame(gameLoop);
+    const bossWrap = document.getElementById("boss-bar-wrap");
+    if (st.bossActive && st.bossMaxHp > 0) {
+      bossWrap.classList.add("active");
+      document.getElementById("boss-hp-text").textContent = `${Math.max(0, st.bossHp)} / ${st.bossMaxHp}`;
+      document.getElementById("boss-hp-fill").style.width = `${Math.max(0, (st.bossHp / st.bossMaxHp) * 100)}%`;
+    } else {
+      bossWrap.classList.remove("active");
     }
-}
 
-function drawGame() {
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-    const scale = Math.min(canvas.width / GAME_WIDTH, canvas.height / GAME_HEIGHT);
-    
+    if (role === "host") {
+      const strip = document.getElementById("hud-players-strip");
+      strip.innerHTML = "";
+      for (const p of st.players) {
+        const card = document.createElement("div");
+        card.className = "hud-p-card" + (p.state === "ko" ? " is-ko" : "");
+        card.style.borderColor = p.color;
+        const hpPct = Math.max(0, (p.hp / p.maxHp) * 100);
+        const hpColor = p.hp > 2 ? "#22c55e" : "#ef4444";
+        card.innerHTML = `
+          <div class="hud-p-dot" style="background:${p.color};">P${p.slot}</div>
+          <div class="hud-p-meta">
+            <div class="hud-p-name">${escapeHtml(p.name)} ${p.quiz ? "📖" : p.state === "ko" ? "💫" : ""}</div>
+            <div class="hud-hp-bg"><div class="hud-hp-fill" style="width:${hpPct}%; background:${hpColor};"></div></div>
+            <div class="hud-p-score">${p.score} 分</div>
+          </div>
+        `;
+        strip.appendChild(card);
+      }
+    } else {
+      const me = st.players.find((p) => p.id === myPlayerId);
+      if (me) {
+        document.getElementById("hud-my-tag").innerHTML = `<span style="color:${me.color}">P${me.slot} ${escapeHtml(me.name)}</span>`;
+        document.getElementById("hud-my-hp").textContent = me.state === "ko" ? `💫 復活 ${me.ko}s` : `❤️ ${me.hp}/${me.maxHp}`;
+        document.getElementById("hud-my-hp").style.color = me.hp > 2 ? "#4ade80" : "#f87171";
+        document.getElementById("hud-my-score").textContent = `⭐ ${me.score} 分`;
+      }
+    }
+  }
+
+  // === 語詞答題 ===
+  function openQuizModal(q) {
+    document.getElementById("quiz-question-text").textContent = `「${q.question}」`;
+    const grid = document.getElementById("quiz-options-grid");
+    grid.innerHTML = "";
+    q.options.forEach((opt) => {
+      const btn = document.createElement("button");
+      btn.className = "quiz-opt-btn";
+      btn.textContent = opt;
+      btn.onclick = () => {
+        if (!currentQuizId) return;
+        sendWS({ type: "answerQuiz", quizId: currentQuizId, answer: opt });
+        grid.querySelectorAll("button").forEach((b) => (b.disabled = true));
+      };
+      grid.appendChild(btn);
+    });
+    document.getElementById("quiz-modal").classList.add("active");
+  }
+
+  function showQuizFeedback(isCorrect, correctWord) {
+    const el = document.getElementById("quiz-feedback-banner");
+    el.style.display = "block";
+    if (isCorrect) {
+      el.style.background = "rgba(16, 185, 129, 0.94)";
+      el.textContent = `✅ 答對了！「${correctWord}」HP +2、+500 分`;
+    } else {
+      el.style.background = "rgba(239, 68, 68, 0.94)";
+      el.textContent = `❌ 答錯了！正確語詞是「${correctWord}」`;
+    }
+    setTimeout(() => {
+      el.style.display = "none";
+    }, 2000);
+  }
+
+  function showResultOverlay(msg) {
+    document.getElementById("quiz-modal").classList.remove("active");
+    const title = document.getElementById("result-title");
+    if (msg.isWin) {
+      title.textContent = "🌟 全隊過關！打倒 Boss！🌟";
+      title.style.color = "#4ade80";
+    } else {
+      title.textContent = "💀 全隊陣亡！再接再厲！";
+      title.style.color = "#f87171";
+    }
+    document.getElementById("result-team-score").textContent = `全隊總分：${msg.teamScore} 分`;
+
+    const tbody = document.getElementById("result-rank-body");
+    tbody.innerHTML = "";
+    (msg.rankings || []).forEach((r, idx) => {
+      const tr = document.createElement("tr");
+      const medal = idx === 0 ? "👑 1" : `${idx + 1}`;
+      tr.innerHTML = `
+        <td style="font-weight:900;">${medal}</td>
+        <td style="font-weight:800; color:${r.color};">P${r.slot} ${escapeHtml(r.name)}</td>
+        <td style="font-weight:900; color:#fbbf24;">${r.score}</td>
+        <td>${r.kills}</td>
+        <td>${r.quizCorrect} / ${r.quizTotal}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById("result-host-btns").style.display = role === "host" ? "flex" : "none";
+    document.getElementById("result-student-hint").style.display = role === "player" ? "block" : "none";
+    document.getElementById("result-overlay").classList.add("active");
+  }
+
+  // === 粒子特效 ===
+  function spawnParticles(x, y, color) {
+    for (let i = 0; i < 10; i++) {
+      particles.push({
+        x, y,
+        vx: (Math.random() - 0.5) * 220,
+        vy: (Math.random() - 0.5) * 220,
+        life: 0.45,
+        color,
+      });
+    }
+  }
+
+  // === 60fps Canvas 繪製 ===
+  const canvas = document.getElementById("game-canvas");
+  const ctx = canvas.getContext("2d");
+  let lastFrameTs = performance.now();
+
+  function renderLoop(now) {
+    const dt = Math.min((now - lastFrameTs) / 1000, 0.05);
+    lastFrameTs = now;
+
+    if (document.getElementById("game-screen").classList.contains("active") && serverState) {
+      drawFrame(dt, now);
+    }
+    requestAnimationFrame(renderLoop);
+  }
+  requestAnimationFrame(renderLoop);
+
+  function drawFrame(dt, now) {
+    const st = serverState;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cssW = window.innerWidth;
+    const cssH = window.innerHeight;
+    if (canvas.width !== Math.floor(cssW * dpr) || canvas.height !== Math.floor(cssH * dpr)) {
+      canvas.width = Math.floor(cssW * dpr);
+      canvas.height = Math.floor(cssH * dpr);
+    }
+
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = "#050811";
+    ctx.fillRect(0, 0, cssW, cssH);
+
+    // 攝影機平滑插值
+    renderCamX += (st.camX - renderCamX) * Math.min(1, dt * 14);
+
+    const scale = Math.min(cssW / GAME_WIDTH, cssH / GAME_HEIGHT);
     ctx.save();
-    ctx.translate(canvas.width/2 - (GAME_WIDTH*scale)/2, canvas.height/2 - (GAME_HEIGHT*scale)/2);
+    ctx.translate((cssW - GAME_WIDTH * scale) / 2, (cssH - GAME_HEIGHT * scale) / 2);
     ctx.scale(scale, scale);
 
     if (screenShake > 0) {
-        ctx.translate((Math.random()-0.5)*screenShake, (Math.random()-0.5)*screenShake);
-        screenShake -= 1;
+      ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+      screenShake = Math.max(0, screenShake - dt * 35);
     }
 
-    // === 新增：街道與城市夜景背景 ===
-    // 夜空
-    ctx.fillStyle = '#0b0f19';
-    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
-    
-    // 遠方城市高樓群 (視差效果)
-    const bgOffset = -(cameraX * 0.1) % 400;
-    for(let i=0; i<GAME_WIDTH/400 + 2; i++) {
-        let bx = bgOffset + i*400;
-        
-        ctx.fillStyle = '#1e293b';
-        ctx.fillRect(bx + 30, 100, 120, Z_MIN - 100);
-        ctx.fillStyle = '#f1c40f';
-        ctx.globalAlpha = 0.6;
-        ctx.fillRect(bx + 50, 130, 20, 30);
-        ctx.fillRect(bx + 100, 130, 20, 30);
-        ctx.fillRect(bx + 50, 180, 20, 30);
-        ctx.globalAlpha = 1.0;
-        
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(bx + 200, 50, 150, Z_MIN - 50);
-        ctx.fillStyle = '#f1c40f';
-        ctx.globalAlpha = 0.5;
-        ctx.fillRect(bx + 220, 80, 30, 20);
-        ctx.fillRect(bx + 280, 80, 30, 20);
-        ctx.fillRect(bx + 250, 150, 30, 20);
-        ctx.globalAlpha = 1.0;
+    // 1. 8-Bit 復古街機夜景背景
+    window.PixelArt.drawArcadeBackground(ctx, renderCamX, GAME_WIDTH, GAME_HEIGHT, Z_MIN, now);
+
+    // 2. 收集並依 Z 軸深度排序所有角色、敵人、木箱
+    const drawList = [];
+
+    const alivePlayerIds = new Set();
+    for (const p of st.players) {
+      alivePlayerIds.add(p.id);
+      let rp = renderPlayers.get(p.id);
+      if (!rp) {
+        rp = { x: p.x, z: p.z };
+        renderPlayers.set(p.id, rp);
+      } else {
+        rp.x += (p.x - rp.x) * Math.min(1, dt * 18);
+        rp.z += (p.z - rp.z) * Math.min(1, dt * 18);
+      }
+      drawList.push({ kind: "player", z: rp.z, x: rp.x, data: p });
     }
-    
-    // 人行道
-    ctx.fillStyle = '#475569';
-    ctx.fillRect(0, Z_MIN - 25, GAME_WIDTH, 25);
-    // 人行道格線
-    ctx.strokeStyle = '#334155';
-    ctx.lineWidth = 2;
-    const swOffset = -(cameraX) % 60; // 修改：將速度修正為 1.0 (跟隨攝影機)，讓地面看起來是一體的
-    for(let i=0; i<GAME_WIDTH/60 + 2; i++) {
-        ctx.beginPath();
-        ctx.moveTo(swOffset + i*60, Z_MIN - 25);
-        ctx.lineTo(swOffset + i*60 - 15, Z_MIN);
-        ctx.stroke();
-    }
-    
-    // 柏油馬路
-    ctx.fillStyle = '#1e293b';
-    ctx.fillRect(0, Z_MIN, GAME_WIDTH, GAME_HEIGHT - Z_MIN);
-    // 馬路虛線
-    ctx.strokeStyle = '#94a3b8';
-    ctx.lineWidth = 5;
-    ctx.setLineDash([30, 30]);
-    ctx.lineDashOffset = cameraX; // 新增：根據攝影機的位置偏移，產生真實的往前移動感
-    ctx.beginPath();
-    ctx.moveTo(0, Z_MIN + (GAME_HEIGHT - Z_MIN)/2);
-    ctx.lineTo(GAME_WIDTH, Z_MIN + (GAME_HEIGHT - Z_MIN)/2);
-    ctx.stroke();
-    ctx.setLineDash([]); // 重設
-    ctx.lineDashOffset = 0; // 重設
-    // === 背景結束 ===
-
-    const renderList = [player, ...enemies, ...crates].sort((a, b) => a.z - b.z);
-    renderList.forEach(obj => obj.draw(ctx));
-
-    particles.forEach(p => {
-        ctx.fillStyle = p.color;
-        ctx.globalAlpha = p.life * 2;
-        ctx.fillRect(p.x - cameraX, p.y, 5, 5);
-    });
-    ctx.globalAlpha = 1.0;
-
-    // 顯示「GO 👉」提示
-    if (showGoTimer > 0) {
-        if (Math.floor(showGoTimer * 4) % 2 === 0) { // 閃爍效果
-            ctx.fillStyle = '#e74c3c';
-            ctx.font = 'bold 50px 微軟正黑體';
-            ctx.fillText('GO! 👉', GAME_WIDTH - 200, GAME_HEIGHT / 2);
-        }
+    for (const key of Array.from(renderPlayers.keys())) {
+      if (!alivePlayerIds.has(key)) renderPlayers.delete(key);
     }
 
-    if (waveState === 'locked') {
-        ctx.strokeStyle = 'red';
-        ctx.lineWidth = 5;
-        ctx.strokeRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+    const aliveEnemyIds = new Set();
+    for (const e of st.enemies) {
+      aliveEnemyIds.add(e.id);
+      let re = renderEnemies.get(e.id);
+      if (!re) {
+        re = { x: e.x, z: e.z };
+        renderEnemies.set(e.id, re);
+      } else {
+        re.x += (e.x - re.x) * Math.min(1, dt * 16);
+        re.z += (e.z - re.z) * Math.min(1, dt * 16);
+      }
+      drawList.push({ kind: "enemy", z: re.z, x: re.x, data: e });
+    }
+    for (const key of Array.from(renderEnemies.keys())) {
+      if (!aliveEnemyIds.has(key)) renderEnemies.delete(key);
+    }
+
+    for (const c of st.crates) {
+      drawList.push({ kind: "crate", z: c.z, x: c.x, data: c });
+    }
+
+    drawList.sort((a, b) => a.z - b.z);
+
+    for (const item of drawList) {
+      if (item.kind === "crate") {
+        window.PixelArt.drawPixelCrate(ctx, item.x, item.z, renderCamX);
+      } else if (item.kind === "enemy") {
+        window.PixelArt.drawPixelEnemy(ctx, item.x, item.z, item.data, renderCamX, now);
+      } else {
+        const activePid = role === "host" ? hostPlayerId : myPlayerId;
+        const isMe = (role === "player" || hostIsPlaying) && item.data.id === activePid;
+        const faceImg = rosterMap.get(item.data.id)?.avatarImg || null;
+        window.PixelArt.drawPixelPlayer(ctx, item.x, item.z, item.data, renderCamX, now, isMe, faceImg);
+      }
+    }
+
+    // 3. 像素粒子特效 & 浮動戰鬥字樣
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+      ctx.fillStyle = pt.color;
+      ctx.globalAlpha = Math.max(0, pt.life * 2);
+      ctx.fillRect(Math.round(pt.x - renderCamX), Math.round(pt.y), 6, 6);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.textAlign = "center";
+    ctx.font = "900 16px Microsoft JhengHei";
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      const ft = floatingTexts[i];
+      ft.y -= 42 * dt;
+      ft.life -= dt;
+      if (ft.life <= 0) {
+        floatingTexts.splice(i, 1);
+        continue;
+      }
+      const fx = Math.round(ft.x - renderCamX);
+      const fy = Math.round(ft.y);
+      ctx.fillStyle = "#090d16";
+      ctx.fillText(ft.text, fx + 2, fy + 2);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, fx, fy);
+    }
+    ctx.textAlign = "left";
+
+    // 4. GO! 提示 & 鎖定紅框
+    if (st.showGo && Math.floor(now / 250) % 2 === 0) {
+      ctx.fillStyle = "#facc15";
+      ctx.strokeStyle = "#000";
+      ctx.lineWidth = 4;
+      ctx.font = "900 46px Microsoft JhengHei";
+      ctx.strokeText("GO! 👉", GAME_WIDTH - 210, GAME_HEIGHT / 2);
+      ctx.fillText("GO! 👉", GAME_WIDTH - 210, GAME_HEIGHT / 2);
+    }
+
+    if (st.waveState === "locked") {
+      ctx.strokeStyle = "rgba(239, 68, 68, 0.85)";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(2.5, 2.5, GAME_WIDTH - 5, GAME_HEIGHT - 5);
     }
 
     ctx.restore();
-}
+  }
 
-/** ==========================================
- * 語詞解題互動
- * ========================================== */
-function triggerVocabQuestion() {
-    const qData = VocabGen.generate();
-    if (!qData) return;
+  function drawCrate(wx, wz) {
+    const sx = wx - renderCamX;
+    const sy = wz - 40;
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(sx, wz, 22, 10, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-    isPaused = true;
-    document.getElementById('math-modal-container').classList.add('active');
-    document.getElementById('math-question').innerText = "「" + qData.question + "」";
-    
-    const optionsGrid = document.getElementById('math-options');
-    optionsGrid.innerHTML = '';
-    
-    qData.options.forEach(opt => {
-        const btn = document.createElement('button');
-        btn.className = 'math-option';
-        btn.innerText = opt;
-        btn.onclick = () => checkMathAnswer(opt === qData.correct);
-        optionsGrid.appendChild(btn);
-    });
-}
+    ctx.fillStyle = "#d97706";
+    ctx.fillRect(sx - 20, sy, 40, 40);
+    ctx.strokeStyle = "#92400e";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(sx - 20, sy, 40, 40);
+    ctx.fillStyle = "#fef08a";
+    ctx.font = "900 22px Microsoft JhengHei";
+    ctx.textAlign = "center";
+    ctx.fillText("?", sx, sy + 28);
+    ctx.textAlign = "left";
+  }
 
-function checkMathAnswer(isCorrect) {
-    const feedback = document.getElementById('math-feedback');
-    document.getElementById('math-modal-container').classList.remove('active');
-    
-    feedback.style.transition = 'none';
-    feedback.style.opacity = '1';
-    feedback.style.top = '20%';
+  function drawEnemy(wx, wz, e, now) {
+    const sx = wx - renderCamX;
+    const scale = e.boss ? 1.5 : 1;
+    const h = 80 * scale;
+    const sy = wz - h;
 
-    if (isCorrect) {
-        playSound('heal');
-        player.hp = Math.min(player.maxHp, player.hp + 1); // 修改：答對回血 1 滴
-        score += 500; // 答對加 500 分
-        feedback.innerText = "正確！HP +1, 分數+500";
-        feedback.style.color = "var(--success)";
-        createParticles(player.x, player.z - player.h/2, '#2ecc71');
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(sx, wz, 20 * scale, 9 * scale, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (e.stun && Math.floor(now / 50) % 2 === 0) return;
+
+    const headR = 15 * scale;
+    const bodyH = 30 * scale;
+    const legH = 35 * scale;
+    const headY = sy + headR;
+    const bodyY = headY + headR;
+    const bodyColor = e.boss ? "#8e44ad" : "#e74c3c";
+    const walkCycle = e.moving ? Math.sin(now / 110) : 0;
+
+    ctx.strokeStyle = bodyColor;
+    ctx.lineWidth = 8 * scale;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx, bodyY + bodyH);
+    ctx.lineTo(sx - 10 * scale * walkCycle, bodyY + bodyH + legH);
+    ctx.moveTo(sx, bodyY + bodyH);
+    ctx.lineTo(sx + 10 * scale * walkCycle, bodyY + bodyH + legH);
+    ctx.stroke();
+
+    ctx.fillStyle = bodyColor;
+    ctx.fillRect(sx - 15 * scale, bodyY, 30 * scale, bodyH);
+
+    ctx.fillStyle = e.boss ? "#c0392b" : "#f1c40f";
+    ctx.beginPath();
+    ctx.arc(sx + e.dir * 5 * scale, headY, headR, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    if (e.atk) {
+      ctx.moveTo(sx, bodyY + 10 * scale);
+      ctx.lineTo(sx + e.dir * 42 * scale, bodyY + 10 * scale);
+      ctx.strokeStyle = e.boss ? "#ef4444" : "#facc15";
+      ctx.lineWidth = 10 * scale;
     } else {
-        playSound('error');
-        feedback.innerText = "答錯了！";
-        feedback.style.color = "var(--danger)";
+      ctx.moveTo(sx, bodyY + 10 * scale);
+      ctx.lineTo(sx + e.dir * 10 * scale * walkCycle, bodyY + 25 * scale);
+      ctx.strokeStyle = bodyColor;
+      ctx.lineWidth = 8 * scale;
     }
-    
-    setTimeout(() => {
-        feedback.style.transition = 'opacity 1s, top 1s';
-        feedback.style.opacity = '0';
-        feedback.style.top = '10%';
-        isPaused = false;
-    }, 100);
-}
+    ctx.stroke();
 
-/** ==========================================
- * 事件監聽與初始化
- * ========================================== */
-window.addEventListener('keydown', e => {
-    let key = e.key.toLowerCase();
-    if (key === ' ') keys.space = true;
-    else if (keys.hasOwnProperty(key)) keys[key] = true;
-});
-window.addEventListener('keyup', e => {
-    let key = e.key.toLowerCase();
-    if (key === ' ') keys.space = false;
-    else if (keys.hasOwnProperty(key)) keys[key] = false;
-});
+    // 小怪／Boss 頭上血條
+    const barW = e.boss ? 74 : 36;
+    ctx.fillStyle = "rgba(0,0,0,0.6)";
+    ctx.fillRect(sx - barW / 2, sy - 12, barW, 6);
+    ctx.fillStyle = e.boss ? "#c084fc" : "#ef4444";
+    ctx.fillRect(sx - barW / 2, sy - 12, barW * Math.max(0, e.hp / e.maxHp), 6);
+  }
 
-// 虛擬搖桿邏輯
-const joyZone = document.getElementById('joystick-zone');
-const joyKnob = document.getElementById('joystick-knob');
-let joyActive = false;
-let joyBase = {x:0, y:0};
-let joyR = 35; 
+  function drawPlayer(wx, wz, p, now) {
+    const sx = wx - renderCamX;
+    const sy = wz - 80;
+    const isMe = role === "player" && p.id === myPlayerId;
 
-joyZone.addEventListener('touchstart', e => {
-    e.preventDefault();
-    const rect = joyZone.getBoundingClientRect();
-    joyBase = { x: rect.left + rect.width/2, y: rect.top + rect.height/2 };
-    joyActive = true;
-    updateJoystick(e.touches[0]);
-}, {passive: false});
+    // 自己腳底的亮圈標記
+    if (isMe) {
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.ellipse(sx, wz, 26 + Math.sin(now / 150) * 3, 12, 0, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
-joyZone.addEventListener('touchmove', e => {
-    e.preventDefault();
-    if(joyActive) updateJoystick(e.touches[0]);
-}, {passive: false});
+    // 陰影
+    ctx.fillStyle = "rgba(0,0,0,0.35)";
+    ctx.beginPath();
+    ctx.ellipse(sx, wz, 20, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
 
-const endJoystick = () => {
-    joyActive = false;
-    joyInput.x = 0; joyInput.y = 0;
-    joyKnob.style.transform = `translate(0px, 0px)`;
-};
-joyZone.addEventListener('touchend', endJoystick);
-joyZone.addEventListener('touchcancel', endJoystick);
+    ctx.save();
+    if (p.state === "ko") {
+      ctx.globalAlpha = 0.45;
+    }
+    if (p.stun && Math.floor(now / 50) % 2 === 0) {
+      ctx.globalAlpha = 0.25;
+    }
 
-function updateJoystick(touch) {
-    let dx = touch.clientX - joyBase.x;
-    let dy = touch.clientY - joyBase.y;
-    let dist = Math.sqrt(dx*dx + dy*dy);
-    if(dist > joyR) {
-        dx = (dx/dist) * joyR;
-        dy = (dy/dist) * joyR;
+    const headR = 15;
+    const bodyH = 30;
+    const legH = 35;
+    const headY = sy + headR;
+    const bodyY = headY + headR;
+    const walkCycle = p.moving ? Math.sin(now / 85) : 0;
+
+    // 雙腿
+    ctx.strokeStyle = p.color;
+    ctx.lineWidth = 8;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(sx, bodyY + bodyH);
+    ctx.lineTo(sx - 11 * walkCycle, bodyY + bodyH + legH);
+    ctx.moveTo(sx, bodyY + bodyH);
+    ctx.lineTo(sx + 11 * walkCycle, bodyY + bodyH + legH);
+    ctx.stroke();
+
+    // 身體
+    ctx.fillStyle = p.color;
+    ctx.fillRect(sx - 15, bodyY, 30, bodyH);
+
+    // 胸口玩家編號
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 12px Microsoft JhengHei";
+    ctx.textAlign = "center";
+    ctx.fillText(`P${p.slot}`, sx, bodyY + 20);
+
+    // 頭部（有大頭照就畫圓形頭像）
+    const rosterEntry = rosterMap.get(p.id);
+    const faceImg = rosterEntry?.avatarImg;
+    const headCx = sx + p.dir * 4;
+    if (faceImg && faceImg.complete && faceImg.naturalWidth > 0) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(headCx, headY, headR + 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(faceImg, headCx - headR - 2, headY - headR - 2, (headR + 2) * 2, (headR + 2) * 2);
+      ctx.restore();
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(headCx, headY, headR + 2, 0, Math.PI * 2);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = "#fde68a";
+      ctx.beginPath();
+      ctx.arc(headCx, headY, headR, 0, Math.PI * 2);
+      ctx.fill();
+      // 可愛眼睛
+      ctx.fillStyle = "#0f172a";
+      ctx.beginPath();
+      ctx.arc(headCx + p.dir * 5, headY - 2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // 雙手出拳
+    ctx.beginPath();
+    if (p.atk) {
+      ctx.moveTo(sx, bodyY + 10);
+      ctx.lineTo(sx + p.dir * 44, bodyY + 10);
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 10;
+    } else {
+      ctx.moveTo(sx, bodyY + 10);
+      ctx.lineTo(sx + p.dir * 10 * walkCycle, bodyY + 25);
+      ctx.strokeStyle = p.color;
+      ctx.lineWidth = 8;
+    }
+    ctx.stroke();
+
+    // 答題護盾光圈
+    if (p.quiz) {
+      ctx.strokeStyle = "#38bdf8";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sx, sy + 42, 42, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    ctx.restore();
+
+    // 頭上名牌 + 血條
+    ctx.textAlign = "center";
+    ctx.font = "900 12px Microsoft JhengHei";
+    const label = isMe ? `▼ ${p.name}` : p.name;
+    const tw = Math.max(46, ctx.measureText(label).width + 12);
+    ctx.fillStyle = isMe ? "rgba(250, 204, 21, 0.92)" : "rgba(15, 23, 42, 0.78)";
+    ctx.fillRect(sx - tw / 2, sy - 30, tw, 17);
+    ctx.fillStyle = isMe ? "#0f172a" : "#ffffff";
+    ctx.fillText(label, sx, sy - 17);
+
+    // 小血條
+    ctx.fillStyle = "rgba(0,0,0,0.65)";
+    ctx.fillRect(sx - 20, sy - 10, 40, 5);
+    ctx.fillStyle = p.hp > 2 ? "#22c55e" : "#ef4444";
+    ctx.fillRect(sx - 20, sy - 10, 40 * Math.max(0, p.hp / p.maxHp), 5);
+
+    if (p.quiz) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.font = "900 12px Microsoft JhengHei";
+      ctx.fillText("📖 答題中", sx, sy - 36);
+    } else if (p.state === "ko") {
+      ctx.fillStyle = "#f87171";
+      ctx.font = "900 12px Microsoft JhengHei";
+      ctx.fillText(`💫 復活 ${p.ko}s`, sx, sy - 36);
+    }
+    ctx.textAlign = "left";
+  }
+
+  // === 學生端多點觸控搖桿 + 鍵盤控制 ===
+  const keys = { w: false, a: false, s: false, d: false, arrowup: false, arrowdown: false, arrowleft: false, arrowright: false };
+  const joyInput = { x: 0, y: 0 };
+  let lastSentDx = 0;
+  let lastSentDz = 0;
+
+  function pushInputIfNeeded(force = false) {
+    if (role !== "player" && !hostIsPlaying) return;
+    let dx = joyInput.x;
+    let dz = joyInput.y;
+    if (keys.a || keys.arrowleft) dx = -1;
+    if (keys.d || keys.arrowright) dx = 1;
+    if (keys.w || keys.arrowup) dz = -1;
+    if (keys.s || keys.arrowdown) dz = 1;
+
+    dx = Math.round(dx * 100) / 100;
+    dz = Math.round(dz * 100) / 100;
+
+    if (force || Math.abs(dx - lastSentDx) > 0.05 || Math.abs(dz - lastSentDz) > 0.05) {
+      lastSentDx = dx;
+      lastSentDz = dz;
+      sendWS({ type: "input", dx, dz });
+    }
+  }
+
+  setInterval(() => pushInputIfNeeded(false), 50);
+
+  window.addEventListener("keydown", (e) => {
+    if ((role !== "player" && !hostIsPlaying) || currentQuizId) return;
+    if (document.activeElement && (document.activeElement.tagName === "INPUT" || document.activeElement.tagName === "SELECT")) return;
+    const k = e.key.toLowerCase();
+    if (k === " ") {
+      e.preventDefault();
+      sendWS({ type: "attack" });
+    } else if (Object.prototype.hasOwnProperty.call(keys, k)) {
+      keys[k] = true;
+      pushInputIfNeeded(true);
+    }
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    if (Object.prototype.hasOwnProperty.call(keys, k)) {
+      keys[k] = false;
+      pushInputIfNeeded(true);
+    }
+  });
+
+  const joyZone = document.getElementById("joystick-zone");
+  const joyKnob = document.getElementById("joystick-knob");
+  let joyTouchId = null;
+  let joyCenter = { x: 0, y: 0 };
+  const joyRadius = 40;
+
+  function updateJoyFromPoint(cx, cy) {
+    let dx = cx - joyCenter.x;
+    let dy = cy - joyCenter.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > joyRadius) {
+      dx = (dx / dist) * joyRadius;
+      dy = (dy / dist) * joyRadius;
     }
     joyKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-    joyInput.x = dx / joyR;
-    joyInput.y = dy / joyR;
-}
+    joyInput.x = dx / joyRadius;
+    joyInput.y = dy / joyRadius;
+    pushInputIfNeeded(false);
+  }
 
-// 虛擬攻擊鍵
-const btnAttack = document.getElementById('btn-attack');
-btnAttack.addEventListener('touchstart', e => { e.preventDefault(); isAttacking = true; });
-btnAttack.addEventListener('mousedown', e => { isAttacking = true; });
+  function resetJoy() {
+    joyTouchId = null;
+    joyInput.x = 0;
+    joyInput.y = 0;
+    joyKnob.style.transform = "translate(0px, 0px)";
+    pushInputIfNeeded(true);
+  }
 
-// 新增：點擊遊戲畫面(Canvas)也能觸發攻擊
-canvas.addEventListener('mousedown', e => {
-    if (isGameRunning && !isPaused && !isManualPaused) isAttacking = true;
-});
-canvas.addEventListener('touchstart', e => {
-    if (isGameRunning && !isPaused && !isManualPaused) isAttacking = true;
-}, {passive: true});
+  joyZone.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    if (joyTouchId !== null) return;
+    const t = e.changedTouches[0];
+    joyTouchId = t.identifier;
+    const rect = joyZone.getBoundingClientRect();
+    joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    updateJoyFromPoint(t.clientX, t.clientY);
+  }, { passive: false });
 
-// 流程控制
-function startGame() {
-    const checkboxes = document.querySelectorAll('.topic-item input:checked');
-    if (checkboxes.length === 0) {
-        alert("請至少選擇一課！");
-        return;
+  joyZone.addEventListener("touchmove", (e) => {
+    e.preventDefault();
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) {
+        updateJoyFromPoint(t.clientX, t.clientY);
+      }
     }
-    
-    const selected = Array.from(checkboxes).map(cb => cb.value);
-    VocabGen.init(selected);
+  }, { passive: false });
 
-    document.getElementById('menu-screen').classList.remove('active');
-    document.getElementById('game-screen').classList.add('active');
-    document.getElementById('result-overlay').classList.remove('active'); // 確保結算視窗隱藏
-
-    // 初始化遊戲狀態
-    player = new Player(100, (Z_MIN+Z_MAX)/2);
-    enemies = [];
-    crates = [];
-    particles = [];
-    
-    // 重設推進狀態
-    cameraX = 0;
-    lockX = 150; // 修改：將第一次遭遇點往前移，遊戲一開始為純走路，走到鎖定點才會開始出怪
-    waveState = 'cleared';
-    showGoTimer = 0;
-    
-    level = 1;
-    levelKills = 0;
-    totalKills = 0;
-    score = 0;
-    bossActive = false;
-    isPaused = false;
-    isManualPaused = false;
-    isGameRunning = true;
-    
-    document.getElementById('ui-boss-warning').style.display = 'none';
-    document.getElementById('pause-overlay').style.display = 'none';
-    
-    const btnPause = document.getElementById('btn-pause');
-    btnPause.innerText = "暫停";
-    btnPause.style.background = "var(--warning)";
-
-    lastTime = performance.now();
-    requestAnimationFrame(gameLoop);
-    
-    if(audioCtx.state === 'suspended') audioCtx.resume();
-}
-
-function returnToMenu() {
-    isGameRunning = false;
-    document.getElementById('game-screen').classList.remove('active');
-    document.getElementById('result-overlay').classList.remove('active');
-    document.getElementById('menu-screen').classList.add('active');
-}
-
-// 防止橡皮筋滾動
-document.body.addEventListener('touchmove', function(e) {
-    if(document.getElementById('game-screen').classList.contains('active')) {
-        e.preventDefault();
+  joyZone.addEventListener("touchend", (e) => {
+    for (const t of e.changedTouches) {
+      if (t.identifier === joyTouchId) resetJoy();
     }
-}, { passive: false });
+  });
+  joyZone.addEventListener("touchcancel", resetJoy);
 
+  // 滑鼠拖曳搖桿支援（方便電腦測試）
+  let mouseJoyDown = false;
+  joyZone.addEventListener("mousedown", (e) => {
+    mouseJoyDown = true;
+    const rect = joyZone.getBoundingClientRect();
+    joyCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+    updateJoyFromPoint(e.clientX, e.clientY);
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (mouseJoyDown) updateJoyFromPoint(e.clientX, e.clientY);
+  });
+  window.addEventListener("mouseup", () => {
+    if (mouseJoyDown) {
+      mouseJoyDown = false;
+      resetJoy();
+    }
+  });
+
+  const btnAttack = document.getElementById("btn-attack");
+  btnAttack.addEventListener("touchstart", (e) => {
+    e.preventDefault();
+    sendWS({ type: "attack" });
+  }, { passive: false });
+  btnAttack.addEventListener("mousedown", (e) => {
+    e.preventDefault();
+    sendWS({ type: "attack" });
+  });
+
+  // === 大頭照壓縮 (96x96 JPEG ~4KB) ===
+  document.getElementById("student-photo-file").addEventListener("change", (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement("canvas");
+        c.width = 96;
+        c.height = 96;
+        const cctx = c.getContext("2d");
+        const side = Math.min(img.width, img.height);
+        const sx = (img.width - side) / 2;
+        const sy = (img.height - side) / 2;
+        cctx.drawImage(img, sx, sy, side, side, 0, 0, 96, 96);
+        myAvatarDataUrl = c.toDataURL("image/jpeg", 0.72);
+        const previewImg = document.getElementById("student-photo-img");
+        previewImg.src = myAvatarDataUrl;
+        previewImg.style.display = "block";
+        document.querySelector("#student-photo-preview span").style.display = "none";
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // === 供按鈕呼叫的公開函式 ===
+  window.createHostRoom = () => {
+    role = "host";
+    hostIsPlaying = false;
+    hostPlayerId = null;
+    currentMaxPlayers = 6;
+    syncMaxPlayersUI();
+    updateHostJoinBtn();
+    roomCode = generateRoomCode();
+    const joinUrl = getJoinUrl(roomCode);
+    document.getElementById("host-room-code").textContent = roomCode;
+    document.getElementById("host-join-url").textContent = joinUrl;
+    document.getElementById("midgame-room-code").textContent = roomCode;
+    renderQRCode(document.getElementById("host-qr-box"), joinUrl);
+    renderQRCode(document.getElementById("midgame-qr-box"), joinUrl);
+    renderHostSlots([]);
+    showScreen("host-lobby-screen");
+    connectWS("host", roomCode);
+  };
+
+  window.hostSetMaxPlayers = (val) => {
+    const n = Math.max(1, Math.min(6, Number(val) || 6));
+    sendWS({ type: "setMaxPlayers", maxPlayers: n });
+  };
+
+  window.hostToggleJoin = () => {
+    const nameEl = document.getElementById("host-play-name");
+    const name = (nameEl?.value || "老師").trim() || "老師";
+    sendWS({ type: "hostToggleJoin", join: !hostIsPlaying, name });
+  };
+
+  window.goToStudentJoin = () => {
+    const inputCode = document.getElementById("landing-room-input").value.trim().toUpperCase();
+    document.getElementById("student-room-code").value = inputCode;
+    role = "player";
+    showScreen("student-join-screen");
+  };
+
+  window.backToLanding = () => {
+    if (ws) { try { ws.close(); } catch {} ws = null; }
+    showScreen("landing-screen");
+  };
+
+  window.copyJoinUrl = async () => {
+    const url = getJoinUrl(roomCode);
+    try {
+      await navigator.clipboard.writeText(url);
+      alert("已複製學生加入網址！");
+    } catch {
+      prompt("請複製以下網址：", url);
+    }
+  };
+
+  window.toggleAllLessons = (checked) => {
+    document.querySelectorAll("#host-topic-list input[type=checkbox]").forEach((cb) => {
+      cb.checked = checked;
+    });
+  };
+
+  window.__kickPlayer = (pid) => {
+    sendWS({ type: "kickPlayer", playerId: pid });
+  };
+
+  window.hostStartGame = () => {
+    const checked = Array.from(document.querySelectorAll("#host-topic-list input:checked")).map((c) => c.value);
+    if (checked.length === 0) {
+      alert("請至少勾選一課語詞範圍！");
+      return;
+    }
+    sendWS({ type: "startGame", lessons: checked });
+  };
+
+  window.hostTogglePause = () => {
+    sendWS({ type: "togglePause" });
+  };
+
+  window.hostReturnLobby = () => {
+    sendWS({ type: "returnLobby" });
+  };
+
+  window.toggleMidgameQr = (show) => {
+    document.getElementById("midgame-qr-modal").classList.toggle("active", show);
+  };
+
+  window.toggleSound = () => {
+    soundEnabled = !soundEnabled;
+    document.getElementById("btn-sound").textContent = soundEnabled ? "🔊 音效" : "🔇 靜音";
+  };
+
+  window.studentJoinRoom = () => {
+    const code = document.getElementById("student-room-code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const name = document.getElementById("student-name-input").value.trim();
+    const errEl = document.getElementById("student-join-error");
+    if (code.length < 3) {
+      errEl.textContent = "請輸入正確的房間代碼！";
+      return;
+    }
+    errEl.textContent = "";
+    role = "player";
+    roomCode = code;
+    connectWS("player", roomCode, () => {
+      sendWS({
+        type: "join",
+        playerId: myPlayerId,
+        name: name || "小戰士",
+        avatar: myAvatarDataUrl,
+      });
+    });
+  };
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, (m) => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+    })[m]);
+  }
+
+  // === 啟動時檢查 URL 參數 (?room=XXXX 自動進學生端) ===
+  const params = new URLSearchParams(window.location.search);
+  const urlRoom = (params.get("room") || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (urlRoom) {
+    role = "player";
+    roomCode = urlRoom;
+    document.getElementById("student-room-code").value = urlRoom;
+    showScreen("student-join-screen");
+  } else {
+    // 載入歷史班級紀錄
+    fetch(`${API_ORIGIN}/api/vocab-fight/leaderboard`)
+      .then((r) => r.json())
+      .then((data) => {
+        if (data.ok && Array.isArray(data.records) && data.records.length > 0) {
+          const box = document.getElementById("landing-leaderboard");
+          const list = document.getElementById("lb-list");
+          box.style.display = "block";
+          data.records.slice(0, 6).forEach((rec) => {
+            const pill = document.createElement("div");
+            pill.className = "lb-pill";
+            pill.textContent = `${rec.is_win ? "🌟" : "💪"} ${rec.player_count}人隊｜${rec.team_score}分｜MVP: ${rec.mvp_name}`;
+            list.appendChild(pill);
+          });
+        }
+      })
+      .catch(() => {});
+  }
+})();
 </script>
 </body>
 </html>
