@@ -61,11 +61,6 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%B4%9E%E5%AF%9F%E5%85%88%E6%A9%9F%E6%9C%89%E9%81%B8%E8%99%9F%E6%A9%9F.jpg"
   },
   {
-    "name": "康軒國語三下生字轉轉轉",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%89%E4%B8%8B%E7%94%9F%E5%AD%97%E8%BD%89%E8%BD%89%E8%BD%89.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%89%E4%B8%8B%E7%94%9F%E5%AD%97%E8%BD%89%E8%BD%89%E8%BD%89.jpg"
-  },
-  {
     "name": "康軒國語三下語詞賓果遊戲",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%89%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%B3%93%E6%9E%9C%E9%81%8A%E6%88%B2.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%89%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%B3%93%E6%9E%9C%E9%81%8A%E6%88%B2.jpg"
@@ -91,29 +86,14 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E5%8F%A5%E5%AD%90%E5%A1%AB%E7%A9%BA%E5%A1%94%E9%98%B2%E9%81%8A%E6%88%B2.jpg"
   },
   {
-    "name": "康軒國語六下打磚塊",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E6%89%93%E7%A3%9A%E5%A1%8A.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E6%89%93%E7%A3%9A%E5%A1%8A.jpg"
-  },
-  {
     "name": "康軒國語六下生字九宮格",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E7%94%9F%E5%AD%97%E4%B9%9D%E5%AE%AE%E6%A0%BC.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E7%94%9F%E5%AD%97%E4%B9%9D%E5%AE%AE%E6%A0%BC.jpg"
   },
   {
-    "name": "康軒國語六下生字轉轉轉",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E7%94%9F%E5%AD%97%E8%BD%89%E8%BD%89%E8%BD%89.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E7%94%9F%E5%AD%97%E8%BD%89%E8%BD%89%E8%BD%89.jpg"
-  },
-  {
     "name": "康軒國語六下語詞填空防禦戰",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.jpg"
-  },
-  {
-    "name": "康軒國語六下語詞小朋友下樓梯",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%B0%8F%E6%9C%8B%E5%8F%8B%E4%B8%8B%E6%A8%93%E6%A2%AF.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%B0%8F%E6%9C%8B%E5%8F%8B%E4%B8%8B%E6%A8%93%E6%A2%AF.jpg"
   },
   {
     "name": "康軒國語六下語詞解釋塔防遊戲",
