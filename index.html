@@ -483,7 +483,6 @@
         </main>
     </div>
 
-    <script src="./games.js"></script>
     <script>
         // --- 遠端資源網址相容處理 ---
         // 若部署在 happy690331.github.io/teacher/ 直接使用相對路徑；
@@ -491,7 +490,9 @@
         const UPSTREAM_BASE = 'https://happy690331.github.io/teacher/';
         const IS_UPSTREAM_HOST = window.location.hostname === 'happy690331.github.io';
         const LOCAL_ASSETS = new Set([
-            '%E6%95%B8%E5%AD%B8%E6%B3%A1%E6%B3%A1%E5%B0%84%E6%93%8A%E9%81%8A%E6%88%B2.html'
+            '%E6%95%B8%E5%AD%B8%E6%B3%A1%E6%B3%A1%E5%B0%84%E6%93%8A%E9%81%8A%E6%88%B2.html',
+            '%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.html',
+            '%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E6%A0%BC%E9%AC%A5.html'
         ]);
 
         function resolveAssetUrl(path) {
@@ -653,8 +654,19 @@
             return allFiles.filter(item => item.category === category).length;
         }
 
+        // --- 動態載入遊戲清單（附時間戳避免瀏覽器快取舊清單） ---
+        function loadGameCatalogScript() {
+            return new Promise((resolve, reject) => {
+                const script = document.createElement('script');
+                script.src = `./games.js?v=${Date.now()}`;
+                script.onload = () => resolve();
+                script.onerror = () => reject(new Error('無法載入 games.js'));
+                document.head.appendChild(script);
+            });
+        }
+
         // --- 讀取遊戲清單 ---
-        function fetchFileList() {
+        async function fetchFileList() {
             const loading = document.getElementById('loading');
             const grid = document.getElementById('game-grid');
 
@@ -662,6 +674,7 @@
             grid.innerHTML = '';
 
             try {
+                await loadGameCatalogScript();
                 if (!Array.isArray(window.GAME_CATALOG)) throw new Error('遊戲清單未載入');
                 allFiles = window.GAME_CATALOG.map(item => ({
                     ...item,
