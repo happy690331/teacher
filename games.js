@@ -61,11 +61,6 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%B4%9E%E5%AF%9F%E5%85%88%E6%A9%9F%E6%9C%89%E9%81%B8%E8%99%9F%E6%A9%9F.jpg"
   },
   {
-    "name": "康軒國語三下語詞賓果遊戲",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%89%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%B3%93%E6%9E%9C%E9%81%8A%E6%88%B2.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%89%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%B3%93%E6%9E%9C%E9%81%8A%E6%88%B2.jpg"
-  },
-  {
     "name": "康軒國語上學期森林語詞塔防",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E6%A3%AE%E6%9E%97%E8%AA%9E%E8%A9%9E%E5%A1%94%E9%98%B2.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E6%A3%AE%E6%9E%97%E8%AA%9E%E8%A9%9E%E5%A1%94%E9%98%B2.jpg"
