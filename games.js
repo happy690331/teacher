@@ -91,11 +91,6 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.jpg"
   },
   {
-    "name": "康軒國語六下語詞解釋塔防遊戲",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%A7%A3%E9%87%8B%E5%A1%94%E9%98%B2%E9%81%8A%E6%88%B2.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%A7%A3%E9%87%8B%E5%A1%94%E9%98%B2%E9%81%8A%E6%88%B2.jpg"
-  },
-  {
     "name": "康軒國語六下語詞解釋貪食蛇",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%A7%A3%E9%87%8B%E8%B2%AA%E9%A3%9F%E8%9B%87.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E8%A7%A3%E9%87%8B%E8%B2%AA%E9%A3%9F%E8%9B%87.jpg"
