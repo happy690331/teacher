@@ -86,11 +86,6 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E5%8F%A5%E5%AD%90%E5%A1%AB%E7%A9%BA%E5%A1%94%E9%98%B2%E9%81%8A%E6%88%B2.jpg"
   },
   {
-    "name": "康軒國語六下生字九宮格",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E7%94%9F%E5%AD%97%E4%B9%9D%E5%AE%AE%E6%A0%BC.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E7%94%9F%E5%AD%97%E4%B9%9D%E5%AE%AE%E6%A0%BC.jpg"
-  },
-  {
     "name": "康軒國語六下語詞填空防禦戰",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%A1%AB%E7%A9%BA%E9%98%B2%E7%A6%A6%E6%88%B0.jpg"
