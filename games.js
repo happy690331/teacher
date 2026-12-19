@@ -51,11 +51,6 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B1-9%E8%AA%B2%E7%94%9F%E5%AD%97%E5%A4%9A%E5%AF%B6%E9%81%8A%E6%88%B2.jpg"
   },
   {
-    "name": "康軒六下語詞打磚塊",
-    "url": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%89%93%E7%A3%9A%E5%A1%8A.html",
-    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%89%93%E7%A3%9A%E5%A1%8A.jpg"
-  },
-  {
     "name": "康軒六下語詞洞察先機有選號機",
     "url": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%B4%9E%E5%AF%9F%E5%85%88%E6%A9%9F%E6%9C%89%E9%81%B8%E8%99%9F%E6%A9%9F.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%B4%9E%E5%AF%9F%E5%85%88%E6%A9%9F%E6%9C%89%E9%81%B8%E8%99%9F%E6%A9%9F.jpg"
@@ -74,6 +69,11 @@ window.GAME_CATALOG = [
     "name": "康軒國語上學期聽語詞找卡片",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%81%BD%E8%AA%9E%E8%A9%9E%E6%89%BE%E5%8D%A1%E7%89%87.jpg"
+  },
+  {
+    "name": "康軒國語上學期語詞打磚塊",
+    "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E6%89%93%E7%A3%9A%E5%A1%8A.html",
+    "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E4%B8%8A%E5%AD%B8%E6%9C%9F%E8%AA%9E%E8%A9%9E%E6%89%93%E7%A3%9A%E5%A1%8A.jpg"
   },
   {
     "name": "康軒國語上學期語詞格鬥",
