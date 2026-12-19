@@ -1254,8 +1254,10 @@
   }
 
   function getJoinUrl(code) {
-    const dir = window.location.pathname.replace(/[^/]*$/, "");
-    return `${window.location.origin}${dir}vocab-fight.html?room=${encodeURIComponent(code)}`;
+    if (isLocalOrWorker) {
+      return `${window.location.origin}/vocab-fight.html?room=${encodeURIComponent(code)}`;
+    }
+    return `https://${WORKER_HOST}/vocab-fight.html?room=${encodeURIComponent(code)}`;
   }
 
   function renderQRCode(containerEl, text) {
