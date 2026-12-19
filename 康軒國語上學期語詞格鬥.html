@@ -1202,40 +1202,148 @@
   let floatingTexts = [];
   let currentQuizId = null;
 
-  // === 音效 (Web Audio API) ===
+  // === 8-Bit 復古街機音效合成器 (Web Audio API) ===
   let audioCtx = null;
+  let noiseBuffer = null;
+
+  function ensureAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      const len = audioCtx.sampleRate * 0.5;
+      noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+      const data = noiseBuffer.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playTone(wave, fStart, fEnd, dur, vol = 0.16, delay = 0) {
+    const ctx = ensureAudio();
+    const t0 = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = wave;
+    osc.frequency.setValueAtTime(fStart, t0);
+    if (fEnd !== fStart) {
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, fEnd), t0 + dur);
+    }
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(t0);
+    osc.stop(t0 + dur + 0.01);
+  }
+
+  function playNoise(dur, vol = 0.16, filterFreq = 1200, filterType = "bandpass", delay = 0) {
+    const ctx = ensureAudio();
+    const t0 = ctx.currentTime + delay;
+    const src = ctx.createBufferSource();
+    src.buffer = noiseBuffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = filterType;
+    filter.frequency.setValueAtTime(filterFreq, t0);
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(vol, t0);
+    gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(ctx.destination);
+    src.start(t0);
+    src.stop(t0 + dur + 0.01);
+  }
+
   function playSound(type) {
     if (!soundEnabled) return;
     try {
-      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioCtx.state === "suspended") audioCtx.resume();
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      const now = audioCtx.currentTime;
-
-      if (type === "hit") {
-        osc.type = "square";
-        osc.frequency.setValueAtTime(160, now);
-        osc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.09);
-        osc.start(now); osc.stop(now + 0.09);
-      } else if (type === "heal") {
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(440, now);
-        osc.frequency.setValueAtTime(660, now + 0.09);
-        gain.gain.setValueAtTime(0.18, now);
-        gain.gain.linearRampToValueAtTime(0, now + 0.28);
-        osc.start(now); osc.stop(now + 0.28);
-      } else if (type === "error") {
-        osc.type = "sawtooth";
-        osc.frequency.setValueAtTime(120, now);
-        osc.frequency.linearRampToValueAtTime(75, now + 0.2);
-        gain.gain.setValueAtTime(0.2, now);
-        gain.gain.linearRampToValueAtTime(0, now + 0.2);
-        osc.start(now); osc.stop(now + 0.2);
+      ensureAudio();
+      switch (type) {
+        case "swing":
+          // 輕快揮拳風聲「咻！」
+          playNoise(0.07, 0.08, 1800, "bandpass", 0);
+          playTone("triangle", 360, 140, 0.06, 0.06, 0);
+          break;
+        case "hit":
+          // 紮實打擊敵人「砰啪！」
+          playTone("square", 220, 55, 0.09, 0.2, 0);
+          playNoise(0.08, 0.22, 900, "lowpass", 0);
+          break;
+        case "hurt":
+          // 玩家受擊低沉警示
+          playTone("sawtooth", 180, 75, 0.14, 0.18, 0);
+          playTone("square", 110, 65, 0.12, 0.12, 0.04);
+          break;
+        case "enemyDie":
+          // 敵人死掉：經典街機擊飛消滅聲
+          playTone("square", 440, 110, 0.16, 0.16, 0);
+          playTone("sawtooth", 240, 48, 0.24, 0.16, 0.06);
+          playNoise(0.22, 0.18, 650, "lowpass", 0.05);
+          break;
+        case "bossDie":
+          // Boss 擊敗連環爆炸！
+          playNoise(0.22, 0.26, 500, "lowpass", 0);
+          playNoise(0.24, 0.26, 420, "lowpass", 0.16);
+          playNoise(0.35, 0.28, 320, "lowpass", 0.34);
+          playTone("sawtooth", 320, 40, 0.55, 0.2, 0);
+          break;
+        case "bossAppear":
+          // Boss 登場警報聲
+          playTone("square", 620, 440, 0.16, 0.15, 0);
+          playTone("square", 620, 440, 0.16, 0.15, 0.22);
+          playTone("square", 620, 440, 0.22, 0.16, 0.44);
+          break;
+        case "crate":
+          // 打破木箱「喀啦啪！」
+          playNoise(0.14, 0.24, 1400, "bandpass", 0);
+          playTone("square", 300, 120, 0.07, 0.16, 0);
+          playTone("triangle", 520, 260, 0.08, 0.14, 0.05);
+          break;
+        case "heal":
+        case "treasure":
+          // 獲得寶物／答對回血：8-bit 上升琶音「登登登登～叮！」
+          playTone("square", 523.25, 523.25, 0.09, 0.14, 0);     // C5
+          playTone("square", 659.25, 659.25, 0.09, 0.14, 0.08);  // E5
+          playTone("square", 783.99, 783.99, 0.09, 0.14, 0.16);  // G5
+          playTone("square", 1046.5, 1046.5, 0.24, 0.16, 0.24);  // C6
+          break;
+        case "error":
+          // 答錯提示「嘟—咚」
+          playTone("sawtooth", 210, 180, 0.12, 0.15, 0);
+          playTone("sawtooth", 145, 110, 0.22, 0.16, 0.13);
+          break;
+        case "ko":
+          // 玩家倒地降調
+          playTone("square", 392, 330, 0.12, 0.14, 0);
+          playTone("square", 311, 240, 0.14, 0.14, 0.12);
+          playTone("sawtooth", 220, 95, 0.26, 0.15, 0.26);
+          break;
+        case "revive":
+          // 復活回神音效
+          playTone("triangle", 440, 587, 0.1, 0.15, 0);
+          playTone("square", 587, 880, 0.18, 0.15, 0.1);
+          break;
+        case "go":
+          // 一波清空 GO! 推進提示音
+          playTone("square", 784, 784, 0.09, 0.13, 0);
+          playTone("square", 1046.5, 1046.5, 0.16, 0.14, 0.11);
+          break;
+        case "win":
+          // 過關勝利號角旋律
+          playTone("square", 523.25, 523.25, 0.11, 0.15, 0);
+          playTone("square", 659.25, 659.25, 0.11, 0.15, 0.11);
+          playTone("square", 783.99, 783.99, 0.11, 0.15, 0.22);
+          playTone("square", 1046.5, 1046.5, 0.22, 0.16, 0.33);
+          playTone("square", 783.99, 783.99, 0.11, 0.14, 0.56);
+          playTone("square", 1046.5, 1046.5, 0.38, 0.17, 0.68);
+          break;
+        case "lose":
+          // 全隊陣亡 Game Over 旋律
+          playTone("sawtooth", 392, 370, 0.2, 0.14, 0);
+          playTone("sawtooth", 349, 330, 0.2, 0.14, 0.22);
+          playTone("sawtooth", 311, 293, 0.22, 0.14, 0.44);
+          playTone("sawtooth", 261, 130, 0.45, 0.15, 0.68);
+          break;
       }
     } catch {}
   }
@@ -1436,19 +1544,41 @@
         if (msg.shake > 0) screenShake = Math.max(screenShake, msg.shake);
         if (Array.isArray(msg.fx) && msg.fx.length > 0) {
           for (const fx of msg.fx) {
-            spawnParticles(fx.x, fx.y, fx.color);
-            if (fx.kind === "hit") {
+            if (fx.kind !== "swing" && fx.kind !== "bossAppear" && fx.kind !== "go") {
+              spawnParticles(fx.x, fx.y, fx.color);
+            }
+            if (fx.kind === "swing") {
+              playSound("swing");
+            } else if (fx.kind === "hit") {
               floatingTexts.push({ x: fx.x, y: fx.y - 16, text: "HIT!", color: "#facc15", life: 0.65 });
               playSound("hit");
+            } else if (fx.kind === "hurt") {
+              floatingTexts.push({ x: fx.x, y: fx.y - 16, text: "-1 HP", color: "#f87171", life: 0.65 });
+              playSound("hurt");
+            } else if (fx.kind === "enemyDie") {
+              spawnParticles(fx.x, fx.y, "#facc15");
+              floatingTexts.push({ x: fx.x, y: fx.y - 26, text: "KO! +100", color: "#fb923c", life: 0.85 });
+              playSound("enemyDie");
+            } else if (fx.kind === "bossDie") {
+              spawnParticles(fx.x, fx.y, "#facc15");
+              spawnParticles(fx.x, fx.y, "#c084fc");
+              floatingTexts.push({ x: fx.x, y: fx.y - 34, text: "BOSS 擊破! +2000", color: "#fde047", life: 1.4 });
+              playSound("bossDie");
+            } else if (fx.kind === "bossAppear") {
+              playSound("bossAppear");
             } else if (fx.kind === "crate") {
               floatingTexts.push({ x: fx.x, y: fx.y - 16, text: "📦 語詞題!", color: "#38bdf8", life: 0.85 });
-              playSound("hit");
+              playSound("crate");
             } else if (fx.kind === "heal") {
-              floatingTexts.push({ x: fx.x, y: fx.y - 20, text: "+2 HP!", color: "#4ade80", life: 0.9 });
-              playSound("heal");
+              floatingTexts.push({ x: fx.x, y: fx.y - 20, text: "🎁 寶物! +2 HP", color: "#4ade80", life: 1.0 });
+              playSound("treasure");
+            } else if (fx.kind === "ko") {
+              playSound("ko");
             } else if (fx.kind === "revive") {
               floatingTexts.push({ x: fx.x, y: fx.y - 20, text: "REVIVE!", color: "#38bdf8", life: 0.9 });
-              playSound("heal");
+              playSound("revive");
+            } else if (fx.kind === "go") {
+              playSound("go");
             }
           }
         }
@@ -1713,6 +1843,7 @@
 
   function showResultOverlay(msg) {
     document.getElementById("quiz-modal").classList.remove("active");
+    playSound(msg.isWin ? "win" : "lose");
     const title = document.getElementById("result-title");
     if (msg.isWin) {
       title.textContent = "🌟 全隊過關！打倒 Boss！🌟";
