@@ -191,11 +191,6 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E6%95%B8%E5%AD%B8%E5%9F%BA%E7%A4%8E%E8%A8%88%E7%AE%97%E6%89%93%E7%A3%9A%E5%A1%8A%E9%81%8A%E6%88%B2.jpg"
   },
   {
-    "name": "數學基礎計算拔河遊戲",
-    "url": "./%E6%95%B8%E5%AD%B8%E5%9F%BA%E7%A4%8E%E8%A8%88%E7%AE%97%E6%8B%94%E6%B2%B3%E9%81%8A%E6%88%B2.html",
-    "imgUrl": "./%E6%95%B8%E5%AD%B8%E5%9F%BA%E7%A4%8E%E8%A8%88%E7%AE%97%E6%8B%94%E6%B2%B3%E9%81%8A%E6%88%B2.jpg"
-  },
-  {
     "name": "數學基礎計算拔河遊戲_四選一版",
     "url": "./%E6%95%B8%E5%AD%B8%E5%9F%BA%E7%A4%8E%E8%A8%88%E7%AE%97%E6%8B%94%E6%B2%B3%E9%81%8A%E6%88%B2_%E5%9B%9B%E9%81%B8%E4%B8%80%E7%89%88.html",
     "imgUrl": "./%E6%95%B8%E5%AD%B8%E5%9F%BA%E7%A4%8E%E8%A8%88%E7%AE%97%E6%8B%94%E6%B2%B3%E9%81%8A%E6%88%B2_%E5%9B%9B%E9%81%B8%E4%B8%80%E7%89%88.jpg"
