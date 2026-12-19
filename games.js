@@ -111,7 +111,7 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E5%B0%8F%E6%9C%8B%E5%8F%8B%E4%B8%8B%E6%A8%93%E6%A2%AF.jpg"
   },
   {
-    "name": "康軒國語六下語詞格鬥遊戲",
+    "name": "康軒國語上學期語詞格鬥",
     "url": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%A0%BC%E9%AC%A5%E9%81%8A%E6%88%B2.html",
     "imgUrl": "./%E5%BA%B7%E8%BB%92%E5%9C%8B%E8%AA%9E%E5%85%AD%E4%B8%8B%E8%AA%9E%E8%A9%9E%E6%A0%BC%E9%AC%A5%E9%81%8A%E6%88%B2.jpg"
   },
