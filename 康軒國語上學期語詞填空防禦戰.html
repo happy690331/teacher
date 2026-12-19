@@ -526,11 +526,10 @@
     }
 
     .hud-card {
-      background: rgba(15, 23, 42, 0.82);
+      background: rgba(15, 23, 42, 0.92);
       border: 2px solid rgba(255, 213, 79, 0.45);
       border-radius: 16px;
       padding: 8px 14px;
-      backdrop-filter: blur(8px);
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
       display: flex;
       align-items: center;
@@ -995,8 +994,6 @@
   <!-- 知識水晶語詞填空彈窗 -->
   <div id="quiz-modal" class="overlay hidden">
     <div class="modal-panel">
-      <div id="quiz-lesson-tag" class="quiz-tag">康軒國語</div>
-      <h2 class="quiz-title">💎 觸發知識水晶！</h2>
       <p class="quiz-sub">選出正確的語詞填入空格，答對立刻召喚 <b>+1 把旋轉聖劍</b> 並回復 10 點生命！</p>
 
       <div id="question-text" class="question-box"></div>
@@ -1175,9 +1172,10 @@
     renderLessonList();
 
     // =========================================================================
-    // 2. 預載入 3D 風格圖片素材
+    // 2. 預載入 3D 風格圖片素材與離屏快取（大幅提升多敵人／多武器流暢度）
     // =========================================================================
     const SPRITES = {};
+    const SPRITE_FLASH = {};
     const SPRITE_SOURCES = {
       knight: 'assets/knight-defense/knight.png',
       goblin: 'assets/knight-defense/goblin.png',
@@ -1188,6 +1186,124 @@
       ground: 'assets/knight-defense/arena-ground.jpg',
     };
 
+    function buildFlashSprite(img, tintColor) {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      g.globalCompositeOperation = 'source-atop';
+      g.fillStyle = tintColor;
+      g.fillRect(0, 0, c.width, c.height);
+      return c;
+    }
+
+    // 離屏預繪：旋轉符文聖劍（免去每幀 shadowBlur 與漸層重建）
+    const SWORD_SPRITE = (() => {
+      const c = document.createElement('canvas');
+      c.width = 56;
+      c.height = 84;
+      const g = c.getContext('2d');
+      g.translate(28, 42);
+      const aura = g.createRadialGradient(0, -4, 4, 0, -4, 26);
+      aura.addColorStop(0, 'rgba(253, 224, 71, 0.55)');
+      aura.addColorStop(0.6, 'rgba(56, 189, 248, 0.2)');
+      aura.addColorStop(1, 'rgba(253, 224, 71, 0)');
+      g.fillStyle = aura;
+      g.beginPath();
+      g.arc(0, -4, 26, 0, Math.PI * 2);
+      g.fill();
+
+      const bladeGrad = g.createLinearGradient(-5, -24, 5, 10);
+      bladeGrad.addColorStop(0, '#ffffff');
+      bladeGrad.addColorStop(0.5, '#bae6fd');
+      bladeGrad.addColorStop(1, '#38bdf8');
+      g.fillStyle = bladeGrad;
+      g.beginPath();
+      g.moveTo(0, -25);
+      g.lineTo(6, -12);
+      g.lineTo(4.5, 8);
+      g.lineTo(-4.5, 8);
+      g.lineTo(-6, -12);
+      g.closePath();
+      g.fill();
+      g.strokeStyle = '#fde047';
+      g.lineWidth = 1.6;
+      g.stroke();
+
+      g.fillStyle = '#f59e0b';
+      g.fillRect(-10, 7, 20, 4.5);
+      g.strokeStyle = '#fef08a';
+      g.lineWidth = 1;
+      g.strokeRect(-10, 7, 20, 4.5);
+
+      g.fillStyle = '#78350f';
+      g.fillRect(-2.5, 11.5, 5, 8);
+      g.fillStyle = '#38bdf8';
+      g.beginPath();
+      g.arc(0, 21, 3.8, 0, Math.PI * 2);
+      g.fill();
+      return c;
+    })();
+
+    // 離屏預繪：知識水晶本體與光暈
+    const CRYSTAL_SPRITE = (() => {
+      const c = document.createElement('canvas');
+      c.width = 96;
+      c.height = 112;
+      const g = c.getContext('2d');
+      g.translate(48, 60);
+
+      const halo = g.createRadialGradient(0, 0, 4, 0, 0, 38);
+      halo.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+      halo.addColorStop(0.55, 'rgba(56, 189, 248, 0.16)');
+      halo.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      g.fillStyle = halo;
+      g.beginPath();
+      g.arc(0, 0, 38, 0, Math.PI * 2);
+      g.fill();
+
+      g.fillStyle = '#38bdf8';
+      g.beginPath();
+      g.moveTo(0, -24); g.lineTo(-16, -2); g.lineTo(0, 22); g.closePath(); g.fill();
+      g.fillStyle = '#1d4ed8';
+      g.beginPath();
+      g.moveTo(0, -24); g.lineTo(16, -2); g.lineTo(0, 22); g.closePath(); g.fill();
+      g.fillStyle = '#e0f2fe';
+      g.beginPath();
+      g.moveTo(0, -20); g.lineTo(-6, -2); g.lineTo(0, 12); g.lineTo(5, -2); g.closePath(); g.fill();
+      g.strokeStyle = '#fde047';
+      g.lineWidth = 2.2;
+      g.beginPath();
+      g.moveTo(0, -24); g.lineTo(16, -2); g.lineTo(0, 22); g.lineTo(-16, -2); g.closePath(); g.stroke();
+
+      g.font = '900 12px "Noto Sans TC", sans-serif';
+      g.textAlign = 'center';
+      g.strokeStyle = 'rgba(0,0,0,0.85)';
+      g.lineWidth = 3;
+      g.strokeText('知識水晶', 0, -32);
+      g.fillStyle = '#bae6fd';
+      g.fillText('知識水晶', 0, -32);
+      return c;
+    })();
+
+    // 離屏預繪：魔君暗紫烈焰光環
+    const BOSS_AURA_SPRITE = (() => {
+      const c = document.createElement('canvas');
+      c.width = 140;
+      c.height = 70;
+      const g = c.getContext('2d');
+      const grad = g.createRadialGradient(70, 35, 8, 70, 35, 66);
+      grad.addColorStop(0, 'rgba(168, 85, 247, 0.48)');
+      grad.addColorStop(0.6, 'rgba(249, 115, 22, 0.22)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.ellipse(70, 35, 66, 31, 0, 0, Math.PI * 2);
+      g.fill();
+      return c;
+    })();
+
     let groundPattern = null;
     for (const [key, src] of Object.entries(SPRITE_SOURCES)) {
       const img = new Image();
@@ -1195,6 +1311,10 @@
       img.onload = () => {
         if (key === 'ground') {
           groundPattern = ctx.createPattern(img, 'repeat');
+        } else if (key === 'goblin' || key === 'orc' || key === 'boss') {
+          SPRITE_FLASH[key] = buildFlashSprite(img, 'rgba(255, 255, 255, 0.72)');
+        } else if (key === 'knight') {
+          SPRITE_FLASH[key] = buildFlashSprite(img, 'rgba(239, 68, 68, 0.65)');
         }
       };
       SPRITES[key] = img;
@@ -1235,8 +1355,14 @@
       osc.stop(now + duration);
     }
 
+    let lastHitSfxTime = 0;
     const SFX = {
-      hit: () => playTone(520, 180, 0.08, 'sawtooth', 0.07),
+      hit: () => {
+        const now = performance.now();
+        if (now - lastHitSfxTime < 50) return;
+        lastHitSfxTime = now;
+        playTone(520, 180, 0.08, 'sawtooth', 0.07);
+      },
       kill: () => {
         playTone(320, 740, 0.13, 'triangle', 0.11);
         setTimeout(() => playTone(580, 960, 0.12, 'sine', 0.08), 55);
@@ -1348,6 +1474,9 @@
       handleRadius: 28,
     };
 
+    let cachedSunGrad = null;
+    let cachedVigGrad = null;
+
     function resize() {
       canvas.width = window.innerWidth;
       canvas.height = window.innerHeight;
@@ -1359,6 +1488,19 @@
         joystick.currentX = joystick.baseX;
         joystick.currentY = joystick.baseY;
       }
+      cachedSunGrad = ctx.createRadialGradient(
+        canvas.width * 0.18, canvas.height * 0.12, 10,
+        canvas.width * 0.18, canvas.height * 0.12, Math.max(canvas.width, canvas.height) * 0.65
+      );
+      cachedSunGrad.addColorStop(0, 'rgba(255, 243, 176, 0.14)');
+      cachedSunGrad.addColorStop(1, 'rgba(255, 243, 176, 0)');
+
+      cachedVigGrad = ctx.createRadialGradient(
+        canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.36,
+        canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.72
+      );
+      cachedVigGrad.addColorStop(0, 'rgba(0, 0, 0, 0)');
+      cachedVigGrad.addColorStop(1, 'rgba(5, 10, 18, 0.42)');
     }
     window.addEventListener('resize', resize);
     resize();
@@ -1611,7 +1753,9 @@
     }
 
     function spawnParticles(x, y, color, count, speed = 120, size = 4) {
-      for (let i = 0; i < count; i++) {
+      if (particles.length > 90) return;
+      const allowed = Math.min(count, 96 - particles.length);
+      for (let i = 0; i < allowed; i++) {
         const a = Math.random() * Math.PI * 2;
         const spd = speed * (0.35 + Math.random() * 0.85);
         particles.push({
@@ -1621,40 +1765,43 @@
           vy: Math.sin(a) * spd - 20,
           size: size * (0.6 + Math.random() * 0.8),
           color,
-          life: 0.35 + Math.random() * 0.35,
-          maxLife: 0.7,
+          life: 0.32 + Math.random() * 0.3,
+          maxLife: 0.62,
         });
       }
     }
 
     function spawnFootDust(x, y) {
-      for (let i = 0; i < 3; i++) {
+      if (particles.length > 85) return;
+      for (let i = 0; i < 2; i++) {
         particles.push({
           x: x + (Math.random() - 0.5) * 14,
           y: y + 18 + (Math.random() - 0.5) * 6,
           vx: (Math.random() - 0.5) * 28,
           vy: -12 - Math.random() * 18,
-          size: 4 + Math.random() * 4,
+          size: 4 + Math.random() * 3,
           color: 'rgba(235, 224, 196, 0.75)',
-          life: 0.35 + Math.random() * 0.2,
-          maxLife: 0.55,
+          life: 0.3 + Math.random() * 0.18,
+          maxLife: 0.48,
         });
       }
     }
 
     function spawnShockwave(x, y, maxRadius, color) {
+      if (shockwaves.length > 10) shockwaves.shift();
       shockwaves.push({
         x,
         y,
         radius: 14,
         maxRadius,
         color,
-        life: 0.42,
-        maxLife: 0.42,
+        life: 0.38,
+        maxLife: 0.38,
       });
     }
 
-    function addDamageText(x, y, text, color, life = 0.85, size = 22) {
+    function addDamageText(x, y, text, color, life = 0.8, size = 22) {
+      if (damageTexts.length > 22) damageTexts.shift();
       damageTexts.push({ x, y, text, color, life, maxLife: life, size });
     }
 
@@ -1865,7 +2012,6 @@
       currentQuestion = generateQuizQuestion();
       SFX.crystal();
 
-      document.getElementById('quiz-lesson-tag').textContent = `${currentQuestion.gradeLabel}・${currentQuestion.lessonTitle}`;
       document.getElementById('question-text').innerHTML = formatBlankSentenceHtml(currentQuestion.rawSentence, currentQuestion.answer);
 
       hintBtn.classList.remove('hidden');
@@ -2057,10 +2203,10 @@
       // 旋轉聖劍角度
       player.weaponAngle += player.weaponSpeed * dt;
 
-      // 怪獸生成
+      // 怪獸生成（上限 38 隻，兼顧刺激感與滿幀流暢度）
       gameTimer += dt;
-      const spawnRate = Math.max(0.28, (level === 2 ? 0.9 : 1.35) - gameTimer * 0.008);
-      if (enemies.length < 52 && Math.random() < dt / spawnRate) {
+      const spawnRate = Math.max(0.32, (level === 2 ? 0.95 : 1.38) - gameTimer * 0.008);
+      if (enemies.length < 38 && Math.random() < dt / spawnRate) {
         spawnEnemy();
       }
 
@@ -2111,19 +2257,21 @@
           });
         }
 
-        // 怪獸之間分離力
+        // 怪獸之間分離力（先平方距離快篩，避免多餘開根號）
         for (let j = i - 1; j >= 0; j--) {
           const other = enemies[j];
           const oDx = e.x - other.x;
           const oDy = e.y - other.y;
-          const oDist = Math.hypot(oDx, oDy) || 1;
           const minSep = e.radius + other.radius;
-          if (oDist < minSep) {
+          const distSq = oDx * oDx + oDy * oDy;
+          if (distSq < minSep * minSep && distSq > 0.01) {
+            const oDist = Math.sqrt(distSq);
             const push = (minSep - oDist) * 0.25;
-            e.x += (oDx / oDist) * push;
-            e.y += (oDy / oDist) * push;
-            other.x -= (oDx / oDist) * push;
-            other.y -= (oDy / oDist) * push;
+            const inv = push / oDist;
+            e.x += oDx * inv;
+            e.y += oDy * inv;
+            other.x -= oDx * inv;
+            other.y -= oDy * inv;
           }
         }
 
@@ -2164,10 +2312,14 @@
           }
         }
 
-        // 旋轉聖劍命中判定
+        // 旋轉聖劍命中判定（平方距離快篩）
         let hitWeapon = null;
-        for (const w of currentWeapons) {
-          if (Math.hypot(w.x - e.x, w.y - e.y) < w.radius + e.radius) {
+        for (let wi = 0; wi < currentWeapons.length; wi++) {
+          const w = currentWeapons[wi];
+          const wdx = w.x - e.x;
+          const wdy = w.y - e.y;
+          const hitR = w.radius + e.radius;
+          if (wdx * wdx + wdy * wdy < hitR * hitR) {
             hitWeapon = w;
             break;
           }
@@ -2176,31 +2328,33 @@
         if (hitWeapon && e.hitCooldown <= 0) {
           e.hp -= 1;
           e.hitCooldown = 0.36;
-          e.hitFlash = 0.16;
+          e.hitFlash = 0.14;
           e.x -= (ex / distToPlayer) * 28;
           e.y -= (ey / distToPlayer) * 28;
-          screenShake = Math.max(screenShake, 3.2);
+          screenShake = Math.max(screenShake, 2.8);
           SFX.hit();
 
-          slashArcs.push({
-            x: e.x,
-            y: e.y - 10,
-            angle: hitWeapon.angle + Math.PI / 2,
-            life: 0.22,
-            maxLife: 0.22,
-          });
-          spawnParticles(e.x, e.y - 8, '#fde047', 7, 130, 3.5);
-          addDamageText(e.x, e.y - e.spriteH * 0.55, '-1', '#fff', 0.55, 20);
+          if (slashArcs.length < 16) {
+            slashArcs.push({
+              x: e.x,
+              y: e.y - 10,
+              angle: hitWeapon.angle + Math.PI / 2,
+              life: 0.2,
+              maxLife: 0.2,
+            });
+          }
+          spawnParticles(e.x, e.y - 8, '#fde047', 4, 120, 3.5);
+          addDamageText(e.x, e.y - e.spriteH * 0.55, '-1', '#fff', 0.5, 19);
 
           if (e.hp <= 0) {
             score++;
             SFX.kill();
             updateHUD();
             const burstColor = e.type === 'goblin' ? '#4ade80' : e.type === 'orc' ? '#f87171' : '#c084fc';
-            spawnParticles(e.x, e.y - 10, burstColor, 18, 175, 5);
-            spawnParticles(e.x, e.y - 10, '#fde047', 10, 140, 4);
+            spawnParticles(e.x, e.y - 10, burstColor, 10, 165, 5);
+            spawnParticles(e.x, e.y - 10, '#fde047', 6, 135, 4);
             spawnShockwave(e.x, e.y, e.radius * 2.4, burstColor);
-            addDamageText(e.x, e.y - e.spriteH * 0.6, e.type === 'boss' ? '🔥 魔君擊破！' : '擊破！', '#fde047', 0.9, 24);
+            addDamageText(e.x, e.y - e.spriteH * 0.6, e.type === 'boss' ? '🔥 魔君擊破！' : '擊破！', '#fde047', 0.8, 22);
             enemies.splice(i, 1);
 
             if (level === 1 && score >= 30) {
@@ -2263,94 +2417,35 @@
     // 10. 華麗 2.5D 立體繪圖引擎（Y-Sort 景深排序 + 動態陰影 + 光影特效）
     // =========================================================================
     function drawShadow(x, y, rx, ry, alpha = 0.36) {
-      ctx.save();
       ctx.fillStyle = `rgba(8, 12, 20, ${alpha})`;
       ctx.beginPath();
       ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.restore();
     }
 
     function drawKnowledgeCrystal(t, now) {
       const hover = Math.sin(now * 0.0045 + t.x * 0.02) * 8;
-      const pulse = 1 + Math.sin(now * 0.006) * 0.12;
+      const pulse = 1 + Math.sin(now * 0.006) * 0.1;
 
       ctx.save();
       ctx.translate(t.x, t.y);
 
-      // 地面魔法光陣
-      const glowGrad = ctx.createRadialGradient(0, 8, 4, 0, 8, 44 * pulse);
-      glowGrad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-      glowGrad.addColorStop(0.55, 'rgba(37, 99, 235, 0.25)');
-      glowGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
-      ctx.fillStyle = glowGrad;
+      // 地面魔法光陣（免漸層快速繪製）
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.28)';
       ctx.beginPath();
-      ctx.ellipse(0, 8, 44 * pulse, 22 * pulse, 0, 0, Math.PI * 2);
+      ctx.ellipse(0, 8, 38 * pulse, 18 * pulse, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // 旋轉金色符文環
       ctx.strokeStyle = 'rgba(253, 224, 71, 0.78)';
       ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.ellipse(0, 8, 28, 13, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      // 懸浮立體切面藍寶石水晶
+      // 預繪離屏立體知識水晶
       ctx.translate(0, -18 + hover);
       ctx.scale(pulse, pulse);
-
-      ctx.shadowColor = '#38bdf8';
-      ctx.shadowBlur = 22;
-
-      // 左側面（亮藍）
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(0, -24);
-      ctx.lineTo(-16, -2);
-      ctx.lineTo(0, 22);
-      ctx.closePath();
-      ctx.fill();
-
-      // 右側面（深藍立體陰影）
-      ctx.fillStyle = '#1d4ed8';
-      ctx.beginPath();
-      ctx.moveTo(0, -24);
-      ctx.lineTo(16, -2);
-      ctx.lineTo(0, 22);
-      ctx.closePath();
-      ctx.fill();
-
-      // 中央高光切面
-      ctx.fillStyle = '#e0f2fe';
-      ctx.beginPath();
-      ctx.moveTo(0, -20);
-      ctx.lineTo(-6, -2);
-      ctx.lineTo(0, 12);
-      ctx.lineTo(5, -2);
-      ctx.closePath();
-      ctx.fill();
-
-      // 金色鑲邊環
-      ctx.strokeStyle = '#fde047';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.moveTo(0, -24);
-      ctx.lineTo(16, -2);
-      ctx.lineTo(0, 22);
-      ctx.lineTo(-16, -2);
-      ctx.closePath();
-      ctx.stroke();
-
-      // 上方小標籤
-      ctx.shadowBlur = 0;
-      ctx.font = '900 12px "Noto Sans TC", sans-serif';
-      ctx.textAlign = 'center';
-      ctx.strokeStyle = 'rgba(0,0,0,0.85)';
-      ctx.lineWidth = 3;
-      ctx.strokeText('知識水晶', 0, -30);
-      ctx.fillStyle = '#bae6fd';
-      ctx.fillText('知識水晶', 0, -30);
-
+      ctx.drawImage(CRYSTAL_SPRITE, -48, -60);
       ctx.restore();
     }
 
@@ -2383,63 +2478,49 @@
     }
 
     function drawEnemySprite(e) {
-      const sprite = SPRITES[e.type] || SPRITES.goblin;
+      const sprite = (e.hitFlash > 0 && SPRITE_FLASH[e.type]) ? SPRITE_FLASH[e.type] : (SPRITES[e.type] || SPRITES.goblin);
       const hop = Math.abs(Math.sin(e.walkPhase)) * (e.type === 'goblin' ? 7 : 4.5);
-      const tilt = Math.sin(e.walkPhase) * 0.085;
-      const squash = Math.sin(e.walkPhase * 2) * 0.035;
+      const tilt = Math.sin(e.walkPhase) * 0.08;
 
       // 腳下立體陰影
       const shadowScale = 1 - hop * 0.025;
       drawShadow(e.x, e.y + 18, e.radius * 1.15 * shadowScale, e.radius * 0.48 * shadowScale, 0.42);
 
-      // 魔君暗紫烈焰光環
+      // 魔君暗紫烈焰光環（離屏快取）
       if (e.type === 'boss') {
-        const g = ctx.createRadialGradient(e.x, e.y + 12, 6, e.x, e.y + 12, e.radius * 1.55);
-        g.addColorStop(0, 'rgba(168, 85, 247, 0.45)');
-        g.addColorStop(0.6, 'rgba(249, 115, 22, 0.22)');
-        g.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = g;
-        ctx.beginPath();
-        ctx.ellipse(e.x, e.y + 12, e.radius * 1.55, e.radius * 0.72, 0, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.drawImage(BOSS_AURA_SPRITE, e.x - 70, e.y - 22);
       }
 
-      if (sprite && sprite.complete && sprite.naturalWidth > 0) {
-        const aspect = sprite.naturalWidth / sprite.naturalHeight;
+      const sw = sprite.naturalWidth || sprite.width;
+      const sh = sprite.naturalHeight || sprite.height;
+      if (sw > 0 && sh > 0) {
         const drawH = e.spriteH;
-        const drawW = drawH * aspect;
+        const drawW = drawH * (sw / sh);
 
         ctx.save();
         ctx.translate(e.x, e.y + 18 - hop);
         ctx.rotate(tilt);
-        ctx.scale(e.facing * (1 + squash), 1 - squash);
-
-        if (e.hitFlash > 0) {
-          ctx.filter = 'brightness(2.2) contrast(1.1)';
-        }
+        ctx.scale(e.facing, 1);
         ctx.drawImage(sprite, -drawW / 2, -drawH, drawW, drawH);
         ctx.restore();
       }
 
-      // 怪獸立體血條 + 血量數字
+      // 怪獸血條＋簡潔血量標籤（免去耗時的 strokeText）
       const barW = e.type === 'boss' ? 62 : 44;
       const barY = e.y - e.spriteH + 6 - hop;
       const pct = Math.max(0, e.hp / e.maxHp);
 
-      ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.72)';
       ctx.fillRect(e.x - barW / 2 - 1, barY - 1, barW + 2, 8);
       ctx.fillStyle = e.type === 'boss' ? '#c084fc' : e.type === 'orc' ? '#f97316' : '#ef4444';
       ctx.fillRect(e.x - barW / 2, barY, barW * pct, 6);
 
-      ctx.font = '900 11px "Noto Sans TC", sans-serif';
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+      ctx.fillRect(e.x - 16, barY - 15, 32, 12);
+      ctx.font = '900 10px "Noto Sans TC", sans-serif';
       ctx.textAlign = 'center';
-      ctx.strokeStyle = 'rgba(0,0,0,0.9)';
-      ctx.lineWidth = 3;
-      ctx.strokeText(`HP ${e.hp}`, e.x, barY - 4);
       ctx.fillStyle = '#fff';
-      ctx.fillText(`HP ${e.hp}`, e.x, barY - 4);
-      ctx.restore();
+      ctx.fillText(e.hp, e.x, barY - 5);
     }
 
     function drawKnightSprite(now) {
@@ -2480,19 +2561,18 @@
         ctx.restore();
       }
 
-      // 繪製 3D 聖光騎士本體（走路步伐起伏 + 傾斜 + 左右翻轉）
-      if (sprite && sprite.complete && sprite.naturalWidth > 0) {
+      // 繪製 3D 聖光騎士本體（使用預繪受擊快取，零 ctx.filter 開銷）
+      const knightDrawSprite = (player.hitFlash > 0 && SPRITE_FLASH.knight) ? SPRITE_FLASH.knight : sprite;
+      const kw = knightDrawSprite && (knightDrawSprite.naturalWidth || knightDrawSprite.width);
+      const kh = knightDrawSprite && (knightDrawSprite.naturalHeight || knightDrawSprite.height);
+      if (kw > 0 && kh > 0) {
         const drawH = 104;
-        const drawW = drawH * (sprite.naturalWidth / sprite.naturalHeight);
+        const drawW = drawH * (kw / kh);
         ctx.save();
         ctx.translate(player.x, player.y + 24 - stride);
         ctx.rotate(lean);
         ctx.scale(player.facing * squashX, squashY);
-
-        if (player.hitFlash > 0) {
-          ctx.filter = 'brightness(2.1) sepia(1) saturate(5) hue-rotate(-30deg)';
-        }
-        ctx.drawImage(sprite, -drawW / 2, -drawH, drawW, drawH);
+        ctx.drawImage(knightDrawSprite, -drawW / 2, -drawH, drawW, drawH);
         ctx.restore();
       }
 
@@ -2527,68 +2607,26 @@
     }
 
     function drawOrbitingSwords() {
+      // 一次繪製所有流光弧線（大幅減少狀態切換）
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = 'rgba(253, 224, 71, 0.45)';
+      ctx.lineWidth = 5;
+      for (let i = 0; i < player.weaponCount; i++) {
+        const angle = player.weaponAngle + (Math.PI * 2 / player.weaponCount) * i;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, player.weaponRadius, angle - 0.45, angle);
+        ctx.stroke();
+      }
+
+      // 使用離屏預繪聖劍貼圖（即使 20+ 把也滿幀不卡頓）
       for (let i = 0; i < player.weaponCount; i++) {
         const angle = player.weaponAngle + (Math.PI * 2 / player.weaponCount) * i;
         const wx = player.x + Math.cos(angle) * player.weaponRadius;
         const wy = player.y + Math.sin(angle) * player.weaponRadius;
-
-        // 聖劍流光軌跡弧線
-        ctx.save();
-        ctx.strokeStyle = 'rgba(253, 224, 71, 0.48)';
-        ctx.lineWidth = 6;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.weaponRadius, angle - 0.52, angle);
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(player.x, player.y, player.weaponRadius, angle - 0.35, angle);
-        ctx.stroke();
-        ctx.restore();
-
-        // 立體符文聖劍本體
         ctx.save();
         ctx.translate(wx, wy);
         ctx.rotate(angle + Math.PI / 2);
-
-        ctx.shadowColor = '#fbbf24';
-        ctx.shadowBlur = 16;
-
-        // 劍刃（亮銀＋金邊）
-        const bladeGrad = ctx.createLinearGradient(-5, -24, 5, 10);
-        bladeGrad.addColorStop(0, '#ffffff');
-        bladeGrad.addColorStop(0.5, '#bae6fd');
-        bladeGrad.addColorStop(1, '#38bdf8');
-        ctx.fillStyle = bladeGrad;
-        ctx.beginPath();
-        ctx.moveTo(0, -25);
-        ctx.lineTo(6, -12);
-        ctx.lineTo(4.5, 8);
-        ctx.lineTo(-4.5, 8);
-        ctx.lineTo(-6, -12);
-        ctx.closePath();
-        ctx.fill();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        // 黃金護手
-        ctx.fillStyle = '#f59e0b';
-        ctx.fillRect(-10, 7, 20, 4.5);
-        ctx.strokeStyle = '#fef08a';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(-10, 7, 20, 4.5);
-
-        // 劍柄與藍寶石劍首
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(-2.5, 11.5, 5, 8);
-        ctx.fillStyle = '#38bdf8';
-        ctx.beginPath();
-        ctx.arc(0, 21, 3.8, 0, Math.PI * 2);
-        ctx.fill();
-
+        ctx.drawImage(SWORD_SPRITE, -28, -42);
         ctx.restore();
       }
     }
@@ -2686,61 +2724,49 @@
         ctx.restore();
       }
 
-      // 6. 戰鬥粒子
-      for (const p of particles) {
-        ctx.save();
+      // 6. 戰鬥粒子（批量免 save/restore 繪製）
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
         ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
         ctx.fillStyle = p.color;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
+        ctx.fillRect(p.x - p.size, p.y - p.size, p.size * 2, p.size * 2);
       }
+      ctx.globalAlpha = 1;
 
       // 7. 飄浮傷害與擊破文字
-      for (const d of damageTexts) {
-        ctx.save();
+      ctx.textAlign = 'center';
+      for (let i = 0; i < damageTexts.length; i++) {
+        const d = damageTexts[i];
         ctx.globalAlpha = Math.max(0, d.life / d.maxLife);
         ctx.font = `900 ${d.size}px "Noto Sans TC", sans-serif`;
-        ctx.textAlign = 'center';
-        ctx.strokeStyle = 'rgba(0, 0, 0, 0.9)';
-        ctx.lineWidth = 4;
-        ctx.strokeText(d.text, d.x, d.y);
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.78)';
+        ctx.fillText(d.text, d.x + 2, d.y + 2);
         ctx.fillStyle = d.color;
         ctx.fillText(d.text, d.x, d.y);
-        ctx.restore();
       }
+      ctx.globalAlpha = 1;
 
       ctx.restore();
 
-      // 8. 畫面電影光感：暖陽光暈 + 漂浮光點 + 暗角景深
-      ctx.save();
-      const sunGrad = ctx.createRadialGradient(canvas.width * 0.18, canvas.height * 0.12, 10, canvas.width * 0.18, canvas.height * 0.12, Math.max(canvas.width, canvas.height) * 0.65);
-      sunGrad.addColorStop(0, 'rgba(255, 243, 176, 0.14)');
-      sunGrad.addColorStop(1, 'rgba(255, 243, 176, 0)');
-      ctx.fillStyle = sunGrad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      // 8. 畫面電影光感（使用快取漸層，零每幀重建）
+      if (cachedSunGrad) {
+        ctx.fillStyle = cachedSunGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
 
-      // 漂浮陽光微粒
-      for (const m of ambientMotes) {
+      // 漂浮陽光微粒（精簡數量至 18 顆以維持流暢）
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.42)';
+      for (let i = 0; i < Math.min(18, ambientMotes.length); i++) {
+        const m = ambientMotes[i];
         const sx = ((m.x - camera.x * 0.35) % canvas.width + canvas.width) % canvas.width;
         const sy = ((m.y - camera.y * 0.35) % canvas.height + canvas.height) % canvas.height;
-        const alpha = 0.25 + 0.35 * Math.sin(m.phase);
-        ctx.fillStyle = `rgba(254, 240, 138, ${alpha})`;
-        ctx.beginPath();
-        ctx.arc(sx, sy, m.r, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.fillRect(sx, sy, m.r * 1.8, m.r * 1.8);
       }
 
-      const vig = ctx.createRadialGradient(
-        canvas.width / 2, canvas.height / 2, Math.min(canvas.width, canvas.height) * 0.36,
-        canvas.width / 2, canvas.height / 2, Math.max(canvas.width, canvas.height) * 0.72
-      );
-      vig.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      vig.addColorStop(1, 'rgba(5, 10, 18, 0.44)');
-      ctx.fillStyle = vig;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.restore();
+      if (cachedVigGrad) {
+        ctx.fillStyle = cachedVigGrad;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
 
       // 9. UI 畫布：虛擬搖桿 + 場外知識水晶方向指標
       uiCtx.clearRect(0, 0, uiCanvas.width, uiCanvas.height);
