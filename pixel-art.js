@@ -512,8 +512,9 @@
     { text: "KO 挑戰", color: "#4ade80", glow: "rgba(74,222,128,0.45)" },
   ];
 
-  function drawArcadeBackground(ctx, camX, GAME_WIDTH, GAME_HEIGHT, Z_MIN, now) {
+  function drawArcadeBackground(ctx, camX, GAME_WIDTH, GAME_HEIGHT, Z_MIN, now, customSigns) {
     ctx.imageSmoothingEnabled = false;
+    const signs = Array.isArray(customSigns) && customSigns.length > 0 ? customSigns : NEON_SIGNS;
 
     // 1. 8-bit banded retro night sky gradient
     const skyBands = ["#060918", "#0b1128", "#111b3c", "#18244e", "#202c5e"];
@@ -584,7 +585,7 @@
       ctx.fillStyle = "#334155";
       ctx.fillRect(bx + 204, 72, 188, 6);
 
-      const sign = NEON_SIGNS[Math.abs(i) % NEON_SIGNS.length];
+      const sign = signs[Math.abs(i) % signs.length];
       ctx.fillStyle = "#090d16";
       ctx.fillRect(bx + 226, 92, 144, 34);
       ctx.strokeStyle = sign.color;
