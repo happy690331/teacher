@@ -1,635 +1,2054 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>森林數學大冒險：塔防守護戰</title>
-    <style>
-        :root {
-            --forest-green: #2ecc71;
-            --dark-green: #27ae60;
-            --path-brown: #d3a676;
-            --castle-pink: #ff7979;
-            --ui-bg: rgba(44, 62, 80, 0.9);
-            --text-color: #ffffff;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>森林數學大冒險：基本計算塔防守護戰</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --gold: #ffd54f;
+      --gold-dark: #d48c00;
+      --emerald: #2ecc71;
+      --emerald-dark: #1d8a4b;
+      --wood-dark: #2c1e14;
+      --wood-mid: #4a3321;
+      --cream: #fffaf0;
+      --ink: #2a2118;
+    }
 
-        body {
-            margin: 0;
-            padding: 0;
-            font-family: 'Comic Sans MS', 'Chalkboard SE', 'Microsoft JhengHei', sans-serif;
-            background-color: #1e272e;
-            color: var(--text-color);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            height: 100vh;
-            overflow-y: auto;
-        }
+    * {
+      box-sizing: border-box;
+      font-family: 'Noto Sans TC', 'Microsoft JhengHei', sans-serif;
+      user-select: none;
+    }
 
-        #game-wrapper {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            transform: scale(0.9);
-            transform-origin: top center;
-            padding-bottom: 50px;
-        }
+    body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 20% 15%, rgba(64, 145, 76, 0.35), transparent 45%),
+        radial-gradient(circle at 80% 85%, rgba(212, 140, 0, 0.2), transparent 50%),
+        linear-gradient(160deg, #132217 0%, #1c3122 50%, #111c15 100%);
+      color: #fff;
+      overflow-x: hidden;
+    }
 
-        #ui-layer {
-            width: 800px;
-            display: flex;
-            justify-content: space-around;
-            padding: 8px 10px;
-            background: var(--ui-bg);
-            border-bottom: 4px solid #34495e;
-            border-radius: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
-            z-index: 10;
-        }
+    .page {
+      display: none;
+      width: 100%;
+      min-height: 100vh;
+    }
+    .page.active {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
 
-        .stat-box { text-align: center; }
-        .stat-label { font-size: 13px; opacity: 0.8; }
-        .stat-value { font-size: 20px; font-weight: bold; color: #f1c40f; }
+    /* ================= PAGE 1: SETUP ================= */
+    #setup-page {
+      position: relative;
+      padding: 20px 16px 32px;
+      background:
+        linear-gradient(180deg, rgba(16, 32, 20, 0.72) 0%, rgba(16, 32, 20, 0.88) 100%),
+        url('assets/forest-td/meadow-bg.jpg') center/cover fixed no-repeat;
+    }
 
-        #game-container {
-            position: relative;
-            margin-top: 15px;
-            border: 6px solid #3d3d3d;
-            border-radius: 15px;
-            overflow: hidden;
-            background-color: var(--forest-green);
-            width: 800px;
-            height: 480px;
-        }
+    .setup-shell {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
 
-        canvas { display: block; cursor: crosshair; }
+    .hero-banner {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 26px;
+      border-radius: 24px;
+      background: linear-gradient(135deg, rgba(44, 30, 20, 0.92) 0%, rgba(69, 46, 28, 0.9) 100%);
+      border: 3px solid rgba(255, 213, 79, 0.55);
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45), inset 0 2px 0 rgba(255, 255, 255, 0.15);
+      overflow: hidden;
+    }
 
-        /* 題目顯示區 - 移至遊戲下方 */
-        #quiz-container {
-            width: 800px;
-            min-height: 140px; /* 固定高度避免晃動 */
-            background: rgba(255, 255, 255, 0.95);
-            color: #2d3436;
-            padding: 20px;
-            border-radius: 15px;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-            text-align: center;
-            margin-top: 15px;
-            border: 4px solid #f1c40f;
-            display: none;
-        }
+    .hero-title-wrap h1 {
+      margin: 0;
+      font-size: clamp(1.55rem, 3.2vw, 2.3rem);
+      font-weight: 900;
+      background: linear-gradient(180deg, #fff5c0 0%, #ffd54f 55%, #f39c12 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6));
+      letter-spacing: 1px;
+    }
 
-        #quiz-question {
-            font-size: 26px;
-            font-weight: bold;
-            margin-bottom: 15px;
-        }
+    .hero-title-wrap p {
+      margin: 6px 0 0;
+      color: #e9f5db;
+      font-size: 0.98rem;
+      font-weight: 500;
+    }
 
-        .options-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-        }
+    .hero-sprites {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
 
-        .option-btn {
-            background: #3498db;
-            color: white;
-            border: none;
-            padding: 12px;
-            border-radius: 10px;
-            font-size: 18px;
-            cursor: pointer;
-            transition: all 0.2s;
-            box-shadow: 0 4px 0 #2980b9;
-        }
+    .hero-sprites img {
+      height: 68px;
+      width: 68px;
+      object-fit: contain;
+      filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.5));
+      animation: floatY 3.2s ease-in-out infinite;
+    }
+    .hero-sprites img:nth-child(2) { animation-delay: 0.6s; }
+    .hero-sprites img:nth-child(3) { animation-delay: 1.2s; }
 
-        .option-btn:hover { background: #2980b9; transform: translateY(-2px); }
-        .option-btn:active { transform: translateY(2px); box-shadow: 0 0 0; }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
 
-        #start-screen, #overlay-screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(8px);
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            z-index: 200;
-        }
+    .panel-card {
+      background: rgba(255, 250, 240, 0.96);
+      color: var(--ink);
+      border-radius: 22px;
+      padding: 20px 22px;
+      border: 3px solid #d7b377;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.38);
+    }
 
-        #start-screen h1 { font-size: 36px; color: #f1c40f; margin-bottom: 10px; text-shadow: 2px 2px 4px #000; }
-        #start-screen p { margin-bottom: 20px; color: #ffffff; font-weight: bold; }
-        
-        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 90%; max-width: 600px; margin-bottom: 25px; }
+    .step-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
 
-        .mode-btn {
-            padding: 15px;
-            font-size: 17px;
-            background: rgba(44, 62, 80, 0.95);
-            color: white;
-            border: 3px solid rgba(255, 255, 255, 0.2);
-            border-radius: 12px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .mode-btn.selected {
-            background: #27ae60;
-            border-color: #f1c40f;
-            transform: scale(1.05);
-        }
+    .step-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      color: #3d2817;
+    }
 
-        #overlay-screen { display: none; }
-        #overlay-screen h2 { font-size: 48px; margin: 10px; color: #f1c40f; }
+    .step-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: linear-gradient(180deg, #f39c12, #d35400);
+      color: #fff;
+      font-size: 0.9rem;
+      font-weight: 900;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.25);
+    }
 
-        .btn {
-            padding: 12px 28px;
-            font-size: 18px;
-            background: #e67e22;
-            color: white;
-            border: none;
-            border-radius: 30px;
-            cursor: pointer;
-            transition: all 0.2s;
-            margin: 8px;
-            box-shadow: 0 4px 0 #d35400;
-            font-weight: bold;
-        }
+    .quick-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
 
-        .btn:hover:not(:disabled) { background: #d35400; transform: translateY(-2px); }
-        .btn:active:not(:disabled) { transform: translateY(2px); box-shadow: 0 0 0; }
-        .btn:disabled { background: #7f8c8d; cursor: not-allowed; opacity: 0.6; }
+    .mini-btn {
+      border: 2px solid #c9ad82;
+      background: #fff7e6;
+      color: #5c3d1e;
+      padding: 6px 13px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .mini-btn:hover {
+      background: #ffe8b8;
+      border-color: #e67e22;
+    }
 
-        .btn-green { background: #27ae60; box-shadow: 0 4px 0 #1e8449; }
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px;
+    }
 
-        #controls-container {
-            margin-top: 20px;
-            display: flex;
-            gap: 20px;
-        }
+    .mode-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px;
+      border-radius: 16px;
+      border: 2.5px solid #dfd0b8;
+      background: linear-gradient(180deg, #ffffff 0%, #faf3e6 100%);
+      color: #3a2a1c;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      text-align: left;
+      box-shadow: 0 3px 0 #d5c1a1;
+    }
 
-        .legend { font-size: 14px; color: #bdc3c7; margin-top: 10px; }
-    </style>
+    .mode-card:hover {
+      border-color: #2ecc71;
+      background: #f4fdf7;
+      transform: translateY(-2px);
+    }
+
+    .mode-card.selected {
+      background: linear-gradient(135deg, #e8fff0 0%, #c8f7d9 100%);
+      border-color: #1e9e54;
+      box-shadow: 0 4px 0 #157a40, 0 4px 12px rgba(30, 158, 84, 0.25);
+      transform: translateY(-2px);
+    }
+
+    .mode-card-left {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .mode-title {
+      font-size: 1.08rem;
+      font-weight: 900;
+      color: #2b1d12;
+    }
+
+    .mode-desc {
+      font-size: 0.84rem;
+      color: #6b533b;
+      font-weight: 500;
+    }
+
+    .mode-example {
+      flex-shrink: 0;
+      font-size: 0.92rem;
+      font-weight: 900;
+      padding: 5px 11px;
+      border-radius: 10px;
+      background: #f1e6d2;
+      color: #6b4e2e;
+      white-space: nowrap;
+    }
+
+    .mode-card.selected .mode-example {
+      background: #1e9e54;
+      color: #fff;
+    }
+
+    .preview-box {
+      background: #f7efe0;
+      border: 2px dashed #d3b88c;
+      border-radius: 16px;
+      padding: 14px 16px;
+      min-height: 62px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .mode-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 5px 13px;
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1.5px solid #d5bc92;
+      color: #3d2817;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .empty-hint {
+      color: #8c7355;
+      font-size: 0.94rem;
+      width: 100%;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .setup-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      padding-top: 12px;
+    }
+
+    .selection-summary {
+      font-size: 0.96rem;
+      font-weight: 700;
+      color: #4a3520;
+    }
+    .selection-summary strong {
+      color: #1b8a47;
+      font-size: 1.12rem;
+    }
+
+    .btn-3d {
+      border: none;
+      border-radius: 999px;
+      padding: 12px 26px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      cursor: pointer;
+      color: #fff;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-start {
+      background: linear-gradient(180deg, #34d678 0%, #1c9950 100%);
+      box-shadow: 0 5px 0 #116b36, 0 8px 20px rgba(28, 153, 80, 0.45);
+      padding: 14px 36px;
+      font-size: 1.15rem;
+    }
+    .btn-start:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.06);
+    }
+    .btn-start:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 #116b36;
+    }
+    .btn-start:disabled {
+      background: #9ea8a1;
+      box-shadow: 0 4px 0 #707873;
+      cursor: not-allowed;
+      opacity: 0.72;
+    }
+
+    .btn-amber {
+      background: linear-gradient(180deg, #f7a733 0%, #d97706 100%);
+      box-shadow: 0 4px 0 #9a4f00;
+    }
+    .btn-amber:hover { transform: translateY(-2px); filter: brightness(1.06); }
+    .btn-amber:active { transform: translateY(2px); box-shadow: 0 1px 0 #9a4f00; }
+
+    .btn-slate {
+      background: linear-gradient(180deg, #64748b 0%, #475569 100%);
+      box-shadow: 0 4px 0 #2b3544;
+    }
+    .btn-slate:hover { transform: translateY(-2px); filter: brightness(1.08); }
+
+    /* ================= PAGE 2: GAME ================= */
+    #game-page {
+      padding: 8px 12px 10px;
+      height: 100dvh;
+      max-height: 100dvh;
+      justify-content: space-between;
+      align-items: center;
+      gap: 7px;
+      overflow: hidden;
+    }
+
+    #hud-bar {
+      width: 100%;
+      max-width: 960px;
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 14px;
+      background: linear-gradient(180deg, rgba(48, 33, 22, 0.95) 0%, rgba(32, 22, 15, 0.96) 100%);
+      border: 2px solid rgba(255, 213, 79, 0.5);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    .stat-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      border-radius: 10px;
+      padding: 4px 8px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .stat-label {
+      font-size: 0.78rem;
+      color: #d6cbb8;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .stat-value {
+      font-size: 1.12rem;
+      font-weight: 900;
+      color: var(--gold);
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    #arena-stage {
+      width: 100%;
+      max-width: 960px;
+      flex: 1 1 0;
+      min-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #arena-frame {
+      position: relative;
+      width: min(100%, calc((100dvh - 215px) * 900 / 540));
+      max-height: 100%;
+      aspect-ratio: 900 / 540;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 4px solid #4e3622;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 213, 79, 0.45);
+      background: #234d2c;
+    }
+
+    #gameCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* 獨立底部答題區（完全不遮擋遊戲畫面，四選一橫式排列） */
+    #quiz-dock {
+      width: 100%;
+      max-width: 960px;
+      flex-shrink: 0;
+      min-height: 106px;
+      background: linear-gradient(180deg, rgba(255, 253, 245, 0.98) 0%, rgba(250, 242, 224, 0.98) 100%);
+      color: #2b2118;
+      padding: 9px 14px 10px;
+      border-radius: 16px;
+      border: 3px solid #f5b041;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    #quiz-container {
+      display: none;
+      width: 100%;
+    }
+
+    #quiz-waiting {
+      text-align: center;
+      color: #8c6b3f;
+      font-size: 0.96rem;
+      font-weight: 700;
+      padding: 18px 0;
+    }
+
+    .quiz-header-line {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+    }
+
+    #quiz-question {
+      flex: 1;
+      text-align: center;
+      font-size: clamp(1.35rem, 2.7vw, 1.8rem);
+      font-weight: 900;
+      line-height: 1.3;
+      margin: 0;
+      color: #241911;
+      letter-spacing: 1px;
+    }
+
+    .blank-paren {
+      color: #c05600;
+      font-weight: 900;
+    }
+
+    .read-aloud-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 13px;
+      border-radius: 999px;
+      border: 2px solid #d97706;
+      background: linear-gradient(180deg, #fff4d2 0%, #fde08d 100%);
+      color: #7c3f00;
+      font-size: 0.88rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 2px 0 #c46a05;
+      transition: all 0.15s ease;
+    }
+
+    .read-aloud-btn:hover {
+      filter: brightness(1.05);
+      transform: translateY(-1px);
+    }
+
+    .read-aloud-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #c46a05;
+    }
+
+    .read-aloud-btn.speaking {
+      background: linear-gradient(180deg, #34d678 0%, #1c9950 100%);
+      border-color: #146c3a;
+      color: #fff;
+      box-shadow: 0 2px 0 #0f522b;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .option-btn {
+      background: linear-gradient(180deg, #3b9ae1 0%, #2471a3 100%);
+      color: #fff;
+      border: 2px solid #1b5882;
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: clamp(1rem, 2vw, 1.22rem);
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 3px 0 #154360;
+      transition: all 0.14s ease;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .option-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #154360;
+    }
+
+    .option-btn.correct-flash {
+      background: linear-gradient(180deg, #2ecc71 0%, #1e8449 100%) !important;
+      border-color: #145a32 !important;
+      box-shadow: 0 3px 0 #0e4425 !important;
+    }
+
+    .option-btn.wrong-flash {
+      background: linear-gradient(180deg, #e74c3c 0%, #b03a2e 100%) !important;
+      border-color: #78281f !important;
+      box-shadow: 0 3px 0 #5b1d16 !important;
+    }
+
+    /* Toast feedback */
+    #feedback-toast {
+      position: absolute;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 20px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 1rem;
+      z-index: 80;
+      display: none;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    /* Overlay Screen (Pause / Win / Lose) */
+    #overlay-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(12, 22, 16, 0.74);
+      backdrop-filter: blur(5px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      z-index: 120;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #overlay-screen h2 {
+      margin: 0;
+      font-size: clamp(1.9rem, 4vw, 2.7rem);
+      color: var(--gold);
+      text-shadow: 0 4px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    #overlay-desc {
+      margin: 0;
+      font-size: 1.1rem;
+      color: #f4f1e6;
+      max-width: 520px;
+      line-height: 1.5;
+    }
+
+    #overlay-btns {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 8px;
+    }
+
+    .controls-bar {
+      width: 100%;
+      max-width: 960px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .controls-left {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .controls-bar .btn-3d {
+      padding: 7px 14px;
+      font-size: 0.86rem;
+    }
+
+    .legend-tip {
+      font-size: 0.8rem;
+      color: #d6e8d4;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    @media (max-width: 760px) {
+      .hero-sprites { display: none; }
+      #hud-bar { grid-template-columns: repeat(2, 1fr); gap: 5px; padding: 5px 8px; }
+      .legend-tip { display: none; }
+      .options-grid { gap: 6px; }
+      .option-btn { padding: 7px 4px; font-size: 0.96rem; }
+    }
+  </style>
 </head>
 <body>
 
-    <div id="game-wrapper">
-        <div id="ui-layer">
-            <div class="stat-box">
-                <div class="stat-label">積分</div>
-                <div id="score-val" class="stat-value">0</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">進度</div>
-                <div id="monster-progress-val" class="stat-value">0 / 60</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">可用大砲</div>
-                <div id="tower-count" class="stat-value">0</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">狀態</div>
-                <div id="mode-val" class="stat-value" style="color: #2ecc71;">待機</div>
-            </div>
+  <!-- ==================== PAGE 1: 計算模式選擇頁 ==================== -->
+  <section id="setup-page" class="page active">
+    <div class="setup-shell">
+      <div class="hero-banner">
+        <div class="hero-title-wrap">
+          <h1>🏰 森林數學大冒險：基本計算塔防</h1>
+          <p>選擇想練習的加減乘除模式，答對數學題贏取立體大砲，擊退恐龍大軍守護城堡！</p>
         </div>
-
-        <div id="game-container">
-            <canvas id="gameCanvas" width="800" height="480"></canvas>
-            
-            <div id="start-screen">
-                <h1>森林數學大探險</h1>
-                <p>選擇挑戰模式開始守護城堡</p>
-                <div class="menu-grid">
-                    <div class="mode-btn" data-mode="add_1" onclick="toggleMode(this)">一位數加法</div>
-                    <div class="mode-btn" data-mode="add_2" onclick="toggleMode(this)">二位數進位加法</div>
-                    <div class="mode-btn" data-mode="sub_1" onclick="toggleMode(this)">一位數減法</div>
-                    <div class="mode-btn" data-mode="sub_2" onclick="toggleMode(this)">二位數退位減法</div>
-                    <div class="mode-btn" data-mode="mul" onclick="toggleMode(this)">九九乘法</div>
-                    <div class="mode-btn" data-mode="div" onclick="toggleMode(this)">整除練習</div>
-                </div>
-                <button id="start-game-btn" class="btn btn-green" style="width: 260px;" onclick="confirmStart()" disabled>開始守護森林</button>
-            </div>
-
-            <div id="overlay-screen">
-                <h2 id="overlay-title">暫停中</h2>
-                <p id="overlay-desc" style="font-size: 20px;"></p>
-                <div id="overlay-btns">
-                    <button id="resume-btn" class="btn btn-green" onclick="togglePause()">回到遊戲</button>
-                    <button class="btn" onclick="backToMenu()">回到設置選單</button>
-                </div>
-            </div>
+        <div class="hero-sprites">
+          <img src="assets/forest-td/cannon.png" alt="立體大砲" />
+          <img src="assets/forest-td/dino-green.png" alt="恐龍怪物" />
+          <img src="assets/forest-td/castle.png" alt="森林城堡" />
         </div>
+      </div>
 
-        <!-- 題目區域 -->
-        <div id="quiz-container">
-            <div id="quiz-question">準備中...</div>
-            <div class="options-grid" id="quiz-options"></div>
+      <!-- 步驟 1：選擇挑戰模式 -->
+      <div class="panel-card">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-badge">1</span>
+            選擇基本計算練習模式（可複選）
+          </div>
+          <div class="quick-actions">
+            <button class="mini-btn" onclick="selectAllModes()">✅ 全部勾選</button>
+            <button class="mini-btn" onclick="clearModeSelection()">🔄 重新選擇</button>
+          </div>
         </div>
+        <div class="mode-grid" id="mode-grid"></div>
+      </div>
 
-        <div id="controls-container">
-            <button id="pause-btn" class="btn" onclick="togglePause()">遊戲暫停</button>
-            <button class="btn" onclick="backToMenu()">回到遊戲設置</button>
+      <!-- 步驟 2：已選模式預覽與開始遊戲 -->
+      <div class="panel-card">
+        <div class="step-header">
+          <div class="step-title">
+            <span class="step-badge">2</span>
+            本場挑戰範圍預覽
+          </div>
         </div>
+        <div class="preview-box" id="mode-preview-box">
+          <div class="empty-hint">👆 請先點選上方至少一種計算模式，就可以進入森林戰場！</div>
+        </div>
+        <div class="setup-footer">
+          <div class="selection-summary" id="selection-summary">
+            已選擇 <strong>0</strong> 種計算模式
+          </div>
+          <button id="start-game-btn" class="btn-3d btn-start" onclick="goToGamePage()" disabled>
+            ⚔️ 開始森林守護戰
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
 
-        <div class="legend">提示：答完題需等 3 秒才會出現下一題。答錯扣大砲配額並換題。</div>
+  <!-- ==================== PAGE 2: 塔防遊戲頁 ==================== -->
+  <section id="game-page" class="page">
+    <div id="hud-bar">
+      <div class="stat-box">
+        <div class="stat-label">🏆 積分</div>
+        <div id="score-val" class="stat-value">0</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">🦖 擊退進度</div>
+        <div id="monster-progress-val" class="stat-value">0 / 120</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">💣 可用大砲</div>
+        <div id="tower-count" class="stat-value">3</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">🔢 挑戰模式</div>
+        <div id="mode-val" class="stat-value" style="color:#6ee7b7;font-size:1.02rem;">待機</div>
+      </div>
     </div>
 
-    <script>
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
-        const startScreen = document.getElementById('start-screen');
-        const startGameBtn = document.getElementById('start-game-btn');
-        const quizContainer = document.getElementById('quiz-container');
-        const quizQuestion = document.getElementById('quiz-question');
-        const quizOptions = document.getElementById('quiz-options');
-        const scoreDisplay = document.getElementById('score-val');
-        const monsterProgressDisplay = document.getElementById('monster-progress-val');
-        const towerDisplay = document.getElementById('tower-count');
-        const modeDisplay = document.getElementById('mode-val');
-        const overlayScreen = document.getElementById('overlay-screen');
-        const overlayTitle = document.getElementById('overlay-title');
-        const overlayDesc = document.getElementById('overlay-desc');
-        const pauseBtn = document.getElementById('pause-btn');
+    <div id="arena-stage">
+      <div id="arena-frame">
+        <canvas id="gameCanvas" width="900" height="540"></canvas>
+        <div id="feedback-toast"></div>
 
-        const MAX_MONSTERS = 60;
-        let score = 0;
-        let availableTowers = 0;
-        let isGameOver = false;
-        let isPaused = true;
-        let monstersSpawned = 0;
-        let monstersDefeated = 0;
-        let selectedModes = []; 
-        let penalizedAmmoQueue = []; 
-        
-        let monsters = [];
-        let towers = [];
-        let bullets = [];
-        let decorativeTrees = [];
-        
-        let spawnTimer = null;
-        let nextQuizTimeout = null;
+        <!-- 暫停與結算覆蓋層 -->
+        <div id="overlay-screen">
+          <h2 id="overlay-title">遊戲暫停中</h2>
+          <p id="overlay-desc"></p>
+          <div id="overlay-btns">
+            <button id="resume-btn" class="btn-3d btn-start" style="padding:11px 28px;font-size:1rem;" onclick="togglePause()">▶ 回到遊戲</button>
+            <button id="restart-btn" class="btn-3d btn-amber" onclick="restartCurrentGame()">🔄 再玩一次</button>
+            <button class="btn-3d btn-slate" onclick="backToSetupPage()">🏠 回到選單頁</button>
+          </div>
+        </div>
+      </div>
+    </div>
 
-        const path = [
-            {x: -50, y: 100}, {x: 150, y: 100}, {x: 150, y: 220}, {x: 50, y: 220},
-            {x: 50, y: 400}, {x: 350, y: 400}, {x: 350, y: 50}, {x: 600, y: 50},
-            {x: 600, y: 320}, {x: 850, y: 320}
-        ];
+    <!-- 獨立答題區（固定在畫布下方，四選一橫式排列，完全不擋住遊戲畫面） -->
+    <div id="quiz-dock">
+      <div id="quiz-waiting">✨ 題目準備中… 答對 +1 座大砲、答錯 -1 座大砲</div>
+      <div id="quiz-container">
+        <div class="quiz-header-line">
+          <div id="quiz-question">準備出現題目...</div>
+          <button id="read-aloud-btn" class="read-aloud-btn" type="button" onclick="readCurrentQuestion()" title="朗讀題目（台灣國語）">
+            🔊 念讀
+          </button>
+        </div>
+        <div class="options-grid" id="quiz-options"></div>
+      </div>
+    </div>
 
-        function initDecorations() {
-            decorativeTrees = [];
-            for(let i=0; i<25; i++) {
-                let tx, ty;
-                do { tx = Math.random() * canvas.width; ty = Math.random() * canvas.height; }
-                while (isPointOnPath(tx, ty));
-                decorativeTrees.push({x: tx, y: ty, size: 8 + Math.random()*12});
-            }
+    <div class="controls-bar">
+      <div class="controls-left">
+        <button id="pause-btn" class="btn-3d btn-amber" onclick="togglePause()">⏸ 遊戲暫停</button>
+        <button id="sound-btn" class="btn-3d btn-slate" onclick="toggleSound()">🔊 音效：開</button>
+        <button class="btn-3d btn-slate" onclick="backToSetupPage()">🏠 回到選單頁</button>
+      </div>
+      <div class="legend-tip">💡 點草地放置大砲｜點已放置的大砲可回收（該配額下次彈藥減半）｜答對贏大砲、答錯扣大砲</div>
+    </div>
+  </section>
+
+  <script>
+    // ==================== 1. 圖片素材預載 ====================
+    const ASSETS = {
+      bg: loadImg('assets/forest-td/meadow-bg.jpg'),
+      castle: loadImg('assets/forest-td/castle.png'),
+      cannon: loadImg('assets/forest-td/cannon.png'),
+      dinoGreen: loadImg('assets/forest-td/dino-green.png'),
+      dinoRaptor: loadImg('assets/forest-td/dino-raptor.png'),
+      dinoBoss: loadImg('assets/forest-td/dino-boss.png'),
+      tree: loadImg('assets/forest-td/tree.png'),
+    };
+
+    function loadImg(src) {
+      const img = new Image();
+      img.src = src;
+      return img;
+    }
+
+    // ==================== 2. 簡易音效合成 (Web Audio) ====================
+    let soundEnabled = true;
+    let audioCtx = null;
+
+    function playTone(freq, type, duration, vol = 0.08, endFreq = null) {
+      if (!soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, audioCtx.currentTime + duration);
+        gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function sfxShoot() { playTone(260, 'triangle', 0.09, 0.06, 95); }
+    function sfxHit() { playTone(180, 'sawtooth', 0.06, 0.04, 70); }
+    function sfxCorrect() {
+      playTone(523, 'sine', 0.12, 0.09, 659);
+      setTimeout(() => playTone(784, 'sine', 0.18, 0.09, 1046), 90);
+    }
+    function sfxWrong() { playTone(220, 'sawtooth', 0.22, 0.08, 120); }
+    function sfxPlace() { playTone(380, 'triangle', 0.12, 0.08, 560); }
+
+    function toggleSound() {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').innerText = soundEnabled ? '🔊 音效：開' : '🔇 音效：關';
+    }
+
+    // ==================== 2.5 台灣國語自然發音報讀 (Web Speech API) ====================
+    let currentSpeechText = '';
+    let preferredTwVoice = null;
+
+    function pickTaiwanVoice() {
+      if (!('speechSynthesis' in window)) return null;
+      const voices = window.speechSynthesis.getVoices() || [];
+      if (voices.length === 0) return null;
+      const twVoices = voices.filter(v =>
+        (v.lang || '').toLowerCase().replace('_', '-') === 'zh-tw' ||
+        /taiwan|臺灣|台灣|國語/i.test(v.name || '')
+      );
+      const preferredOrder = [/HsiaoChen/i, /Google.*國語|Google.*zh-TW/i, /Meijia/i, /YunJhe/i, /HsiaoYu/i, /Yating/i, /Hanhan/i];
+      for (const pat of preferredOrder) {
+        const hit = twVoices.find(v => pat.test(v.name || ''));
+        if (hit) return hit;
+      }
+      return twVoices[0] || voices.find(v => (v.lang || '').toLowerCase().startsWith('zh')) || null;
+    }
+
+    if ('speechSynthesis' in window) {
+      preferredTwVoice = pickTaiwanVoice();
+      window.speechSynthesis.onvoiceschanged = () => {
+        preferredTwVoice = pickTaiwanVoice();
+      };
+    }
+
+    function stopReading() {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+      const btn = document.getElementById('read-aloud-btn');
+      if (btn) {
+        btn.classList.remove('speaking');
+        btn.innerText = '🔊 念讀';
+      }
+    }
+
+    function readCurrentQuestion() {
+      if (!currentSpeechText) return;
+      if (!('speechSynthesis' in window)) {
+        showToast('此瀏覽器不支援語音念讀功能', false);
+        return;
+      }
+      const btn = document.getElementById('read-aloud-btn');
+      window.speechSynthesis.cancel();
+
+      const utter = new SpeechSynthesisUtterance(currentSpeechText);
+      utter.lang = 'zh-TW';
+      utter.rate = 0.94;
+      utter.pitch = 1.02;
+      const voice = preferredTwVoice || pickTaiwanVoice();
+      if (voice) utter.voice = voice;
+
+      utter.onstart = () => {
+        if (btn) {
+          btn.classList.add('speaking');
+          btn.innerText = '🔊 念讀中…';
+        }
+      };
+      utter.onend = utter.onerror = () => {
+        if (btn) {
+          btn.classList.remove('speaking');
+          btn.innerText = '🔊 念讀';
+        }
+      };
+      window.speechSynthesis.speak(utter);
+    }
+
+    // ==================== 3. PAGE 1: 數學計算模式選單 ====================
+    const MATH_MODES = [
+      { id: 'add_1',    name: '一位數加法',       desc: '1～9 基礎加法心算',         example: '7 + 8 = ?' },
+      { id: 'add_2',    name: '二位數進位加法',   desc: '二位數加一位數進位練習',     example: '37 + 8 = ?' },
+      { id: 'sub_1',    name: '一位數減法',       desc: '1～9 基礎減法心算',         example: '9 - 4 = ?' },
+      { id: 'sub_2',    name: '二位數退位減法',   desc: '二位數減一位數借位練習',     example: '43 - 7 = ?' },
+      { id: 'mul',      name: '九九乘法',         desc: '1×1 到 9×9 熟練練習',       example: '6 × 7 = ?' },
+      { id: 'div',      name: '整除練習',         desc: '表內乘法反推整除心算',       example: '56 ÷ 8 = ?' },
+      { id: 'brackets', name: '數學四則運算有括號', desc: '先算括號內的加減乘除混合題', example: '4 × (3 + 5) = ?' },
+    ];
+
+    let selectedModes = [];
+
+    const setupPage = document.getElementById('setup-page');
+    const gamePage = document.getElementById('game-page');
+    const modeGridEl = document.getElementById('mode-grid');
+    const modePreviewBox = document.getElementById('mode-preview-box');
+    const selectionSummary = document.getElementById('selection-summary');
+    const startGameBtn = document.getElementById('start-game-btn');
+
+    function initSetupPage() {
+      renderModes();
+      updateModePreview();
+    }
+
+    function renderModes() {
+      modeGridEl.innerHTML = '';
+      MATH_MODES.forEach(m => {
+        const isSel = selectedModes.includes(m.id);
+        const card = document.createElement('button');
+        card.className = 'mode-card' + (isSel ? ' selected' : '');
+        card.innerHTML = `
+          <div class="mode-card-left">
+            <span class="mode-title">${m.name}</span>
+            <span class="mode-desc">${m.desc}</span>
+          </div>
+          <span class="mode-example">${m.example}</span>
+        `;
+        card.onclick = () => {
+          if (selectedModes.includes(m.id)) {
+            selectedModes = selectedModes.filter(id => id !== m.id);
+          } else {
+            selectedModes.push(m.id);
+          }
+          renderModes();
+          updateModePreview();
+        };
+        modeGridEl.appendChild(card);
+      });
+    }
+
+    function selectAllModes() {
+      selectedModes = MATH_MODES.map(m => m.id);
+      renderModes();
+      updateModePreview();
+    }
+
+    function clearModeSelection() {
+      selectedModes = [];
+      renderModes();
+      updateModePreview();
+    }
+
+    function updateModePreview() {
+      selectionSummary.innerHTML = `已選擇 <strong>${selectedModes.length}</strong> 種計算模式`;
+      startGameBtn.disabled = selectedModes.length === 0;
+
+      if (selectedModes.length === 0) {
+        modePreviewBox.innerHTML = '<div class="empty-hint">👆 請先點選上方至少一種計算模式，就可以進入森林戰場！</div>';
+        return;
+      }
+
+      const pills = selectedModes.map(id => {
+        const m = MATH_MODES.find(x => x.id === id);
+        return `<span class="mode-pill">✨ ${m.name}（${m.example}）</span>`;
+      }).join('');
+      modePreviewBox.innerHTML = pills;
+    }
+
+    function goToGamePage() {
+      if (selectedModes.length === 0) return;
+      setupPage.classList.remove('active');
+      gamePage.classList.add('active');
+      startGame();
+    }
+
+    function backToSetupPage() {
+      stopReading();
+      isPaused = true;
+      isGameOver = false;
+      clearInterval(spawnTimer);
+      clearTimeout(nextQuizTimeout);
+      monsters = [];
+      towers = [];
+      bullets = [];
+      particles = [];
+      floatingTexts = [];
+      quizContainer.style.display = 'none';
+      overlayScreen.style.display = 'none';
+      gamePage.classList.remove('active');
+      setupPage.classList.add('active');
+    }
+
+    // ==================== 4. PAGE 2: 塔防遊戲引擎 ====================
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const quizContainer = document.getElementById('quiz-container');
+    const quizWaiting = document.getElementById('quiz-waiting');
+    const quizQuestion = document.getElementById('quiz-question');
+    const quizOptions = document.getElementById('quiz-options');
+    const feedbackToast = document.getElementById('feedback-toast');
+    const scoreDisplay = document.getElementById('score-val');
+    const monsterProgressDisplay = document.getElementById('monster-progress-val');
+    const towerDisplay = document.getElementById('tower-count');
+    const modeDisplay = document.getElementById('mode-val');
+    const overlayScreen = document.getElementById('overlay-screen');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayDesc = document.getElementById('overlay-desc');
+    const pauseBtn = document.getElementById('pause-btn');
+
+    const MAX_MONSTERS = 120;
+    let score = 0;
+    let availableTowers = 3;
+    let isGameOver = false;
+    let isPaused = true;
+    let monstersSpawned = 0;
+    let monstersDefeated = 0;
+    let penalizedAmmoQueue = [];
+    let usedEquations = new Set();
+
+    let monsters = [];
+    let towers = [];
+    let bullets = [];
+    let particles = [];
+    let floatingTexts = [];
+    let decorativeTrees = [];
+    let pathStones = [];
+
+    let spawnTimer = null;
+    let nextQuizTimeout = null;
+    let hoverPos = null;
+    let frameTick = 0;
+
+    // 900x540 S 型彎曲道路
+    const path = [
+      { x: -45, y: 112 },
+      { x: 170, y: 112 },
+      { x: 170, y: 248 },
+      { x: 64,  y: 248 },
+      { x: 64,  y: 446 },
+      { x: 394, y: 446 },
+      { x: 394, y: 66  },
+      { x: 676, y: 66  },
+      { x: 676, y: 360 },
+      { x: 865, y: 360 }
+    ];
+
+    const CASTLE_POS = { x: 828, y: 344 };
+
+    function isPointOnPath(x, y, pad = 34) {
+      for (let i = 0; i < path.length - 1; i++) {
+        const p1 = path[i];
+        const p2 = path[i + 1];
+        const minX = Math.min(p1.x, p2.x) - pad;
+        const maxX = Math.max(p1.x, p2.x) + pad;
+        const minY = Math.min(p1.y, p2.y) - pad;
+        const maxY = Math.max(p1.y, p2.y) + pad;
+        if (x >= minX && x <= maxX && y >= minY && y <= maxY) return true;
+      }
+      const dc = Math.hypot(x - CASTLE_POS.x, y - CASTLE_POS.y);
+      if (dc < 76) return true;
+      return false;
+    }
+
+    function initDecorations() {
+      decorativeTrees = [];
+      const candidates = [
+        { x: 54, y: 46, s: 68 }, { x: 265, y: 52, s: 72 }, { x: 278, y: 175, s: 66 },
+        { x: 280, y: 318, s: 74 }, { x: 185, y: 350, s: 60 }, { x: 530, y: 165, s: 78 },
+        { x: 535, y: 286, s: 70 }, { x: 515, y: 445, s: 74 }, { x: 788, y: 92, s: 78 },
+        { x: 816, y: 204, s: 66 }, { x: 760, y: 472, s: 72 }, { x: 625, y: 486, s: 64 },
+        { x: 24,  y: 176, s: 56 }, { x: 26,  y: 342, s: 58 }, { x: 860, y: 475, s: 66 }
+      ];
+      candidates.forEach(c => {
+        if (!isPointOnPath(c.x, c.y, 44)) {
+          decorativeTrees.push({ ...c, swayOffset: Math.random() * Math.PI * 2 });
+        }
+      });
+
+      pathStones = [];
+      for (let i = 0; i < path.length - 1; i++) {
+        const p1 = path[i];
+        const p2 = path[i + 1];
+        const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+        const steps = Math.floor(dist / 28);
+        for (let s = 0; s < steps; s++) {
+          const t = (s + 0.5) / steps;
+          const bx = p1.x + (p2.x - p1.x) * t + (Math.random() - 0.5) * 18;
+          const by = p1.y + (p2.y - p1.y) * t + (Math.random() - 0.5) * 18;
+          pathStones.push({
+            x: bx, y: by,
+            rx: 5 + Math.random() * 5,
+            ry: 3.5 + Math.random() * 3,
+            rot: Math.random() * Math.PI,
+            shade: Math.random() > 0.5 ? 'rgba(255,244,218,0.28)' : 'rgba(130,90,48,0.22)'
+          });
+        }
+      }
+    }
+
+    // ==================== 5. 遊戲實體類別 ====================
+    class Monster {
+      constructor(hp, speed, kind = 'green', isBoss = false) {
+        this.x = path[0].x;
+        this.y = path[0].y;
+        this.targetIndex = 1;
+        this.speed = speed;
+        this.hp = hp;
+        this.maxHp = hp;
+        this.kind = kind;
+        this.isBoss = isBoss;
+        this.facingLeft = false;
+        this.walkPhase = Math.random() * Math.PI * 2;
+        this.hitFlash = 0;
+      }
+
+      update() {
+        if (isPaused || isGameOver) return;
+        if (this.hitFlash > 0) this.hitFlash--;
+        this.walkPhase += this.speed * 0.14;
+
+        const target = path[this.targetIndex];
+        if (!target) { endGame(); return; }
+
+        const dx = target.x - this.x;
+        const dy = target.y - this.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (Math.abs(dx) > 0.5) {
+          this.facingLeft = dx < 0;
         }
 
-        function isPointOnPath(x, y) {
-            const pWidth = 60;
-            for (let i = 0; i < path.length - 1; i++) {
-                const p1 = path[i]; const p2 = path[i+1];
-                const minX = Math.min(p1.x, p2.x) - pWidth/2;
-                const maxX = Math.max(p1.x, p2.x) + pWidth/2;
-                const minY = Math.min(p1.y, p2.y) - pWidth/2;
-                const maxY = Math.max(p1.y, p2.y) + pWidth/2;
-                if (x >= minX && x <= maxX && y >= minY && y <= maxY) return true;
-            }
-            return false;
+        if (dist < this.speed) {
+          this.targetIndex++;
+          if (this.targetIndex >= path.length) endGame();
+        } else {
+          this.x += (dx / dist) * this.speed;
+          this.y += (dy / dist) * this.speed;
+        }
+      }
+
+      draw() {
+        const bounceY = Math.abs(Math.sin(this.walkPhase)) * (this.isBoss ? 5 : 4);
+        const tilt = Math.sin(this.walkPhase) * 0.06;
+        const size = this.isBoss ? 86 : (this.kind === 'raptor' ? 60 : 54);
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + size * 0.32, size * 0.34, size * 0.13, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (this.isBoss) {
+          const pulse = 0.7 + 0.3 * Math.sin(frameTick * 0.12);
+          const grad = ctx.createRadialGradient(this.x, this.y + 8, 8, this.x, this.y + 8, 46);
+          grad.addColorStop(0, `rgba(255, 110, 30, ${0.42 * pulse})`);
+          grad.addColorStop(1, 'rgba(255, 60, 0, 0)');
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.arc(this.x, this.y + 8, 46, 0, Math.PI * 2);
+          ctx.fill();
         }
 
-        function drawDinosaur(x, y, hp, maxHp, isBoss) {
-            ctx.save();
-            ctx.translate(x, y);
-            const scale = isBoss ? 1.4 : 1.0;
-            ctx.scale(scale, scale);
-            ctx.fillStyle = isBoss ? "#e74c3c" : "#2ecc71";
-            ctx.beginPath(); ctx.ellipse(0, 0, 18, 12, 0, 0, Math.PI * 2); ctx.fill();
-            ctx.beginPath(); ctx.arc(12, -10, 10, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "white"; ctx.beginPath(); ctx.arc(15, -12, 3, 0, Math.PI * 2); ctx.fill();
-            ctx.fillStyle = "black"; ctx.beginPath(); ctx.arc(16, -12, 1.5, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
-            const barW = 40 * scale;
-            ctx.fillStyle = "rgba(0,0,0,0.5)"; ctx.fillRect(x - barW/2, y - 35, barW, 6);
-            ctx.fillStyle = "#e74c3c"; ctx.fillRect(x - barW/2, y - 35, (hp / maxHp) * barW, 6);
+        ctx.translate(this.x, this.y - bounceY);
+        if (this.facingLeft) ctx.scale(-1, 1);
+        ctx.rotate(tilt);
+
+        const img = this.kind === 'boss'
+          ? ASSETS.dinoBoss
+          : (this.kind === 'raptor' ? ASSETS.dinoRaptor : ASSETS.dinoGreen);
+
+        if (img.complete && img.naturalWidth > 0) {
+          if (this.hitFlash > 0) ctx.filter = 'brightness(1.65)';
+          ctx.drawImage(img, -size / 2, -size / 2 - 4, size, size);
+          ctx.filter = 'none';
+        } else {
+          ctx.fillStyle = this.isBoss ? '#e74c3c' : '#2ecc71';
+          ctx.beginPath();
+          ctx.arc(0, 0, size * 0.35, 0, Math.PI * 2);
+          ctx.fill();
         }
+        ctx.restore();
 
-        function drawCannon(x, y, angle, shotsRemaining) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.fillStyle = "white"; ctx.font = "bold 11px Arial"; ctx.textAlign = "center";
-            ctx.fillText(shotsRemaining, 0, 26);
-            ctx.fillStyle = "#34495e"; ctx.beginPath(); ctx.arc(0, 5, 18, Math.PI, 0); ctx.fill();
-            ctx.rotate(angle || 0);
-            ctx.fillStyle = "#2c3e50"; ctx.fillRect(0, -8, 26, 16);
-            ctx.strokeStyle = "#bdc3c7"; ctx.lineWidth = 2; ctx.strokeRect(0, -8, 26, 16);
-            ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
-            ctx.restore();
+        const barW = this.isBoss ? 68 : 42;
+        const barH = this.isBoss ? 8 : 6;
+        const bx = this.x - barW / 2;
+        const by = this.y - size * 0.56 - bounceY;
+        const ratio = Math.max(0, this.hp / this.maxHp);
+
+        ctx.fillStyle = 'rgba(20, 15, 10, 0.78)';
+        roundRect(ctx, bx - 1.5, by - 1.5, barW + 3, barH + 3, 4);
+        ctx.fill();
+
+        const hpColor = this.isBoss ? '#ff5252' : (ratio > 0.5 ? '#2ecc71' : '#f39c12');
+        ctx.fillStyle = hpColor;
+        roundRect(ctx, bx, by, barW * ratio, barH, 3);
+        ctx.fill();
+
+        if (this.isBoss) {
+          ctx.fillStyle = '#ffd54f';
+          ctx.font = '900 11px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(`👑 BOSS ${this.hp}`, this.x, by - 4);
+        } else {
+          ctx.font = '900 10px "Noto Sans TC", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.85)';
+          ctx.lineWidth = 2.5;
+          ctx.strokeText(`${this.hp}`, this.x, by - 3);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillText(`${this.hp}`, this.x, by - 3);
         }
+      }
+    }
 
-        function drawCastle(x, y) {
-            ctx.save();
-            ctx.translate(x, y);
-            ctx.fillStyle = "#ecf0f1"; ctx.fillRect(-25, -20, 50, 40);
-            ctx.fillStyle = "#bdc3c7"; ctx.fillRect(-35, -40, 15, 40); ctx.fillRect(20, -40, 15, 40);
-            ctx.fillStyle = "#ff7979"; 
-            ctx.beginPath(); ctx.moveTo(-35,-40); ctx.lineTo(-27.5,-55); ctx.lineTo(-20,-40); ctx.fill();
-            ctx.beginPath(); ctx.moveTo(20,-40); ctx.lineTo(27.5,-55); ctx.lineTo(35,-40); ctx.fill();
-            ctx.restore();
-        }
+    class Tower {
+      constructor(x, y, maxAmmo = 50) {
+        this.x = x;
+        this.y = y;
+        this.range = 155;
+        this.cooldown = 0;
+        this.fireRate = 38;
+        this.angle = 0;
+        this.shotsFired = 0;
+        this.maxShots = maxAmmo;
+        this.recoil = 0;
+        this.placePop = 1.0;
+      }
 
-        class Monster {
-            constructor(hp, speed, isBoss = false) {
-                this.x = path[0].x; this.y = path[0].y; this.targetIndex = 1;
-                this.speed = speed; this.hp = hp; this.maxHp = hp; this.isBoss = isBoss;
-            }
-            update() {
-                if (isPaused || isGameOver) return;
-                const target = path[this.targetIndex];
-                if (!target) { endGame(); return; }
-                const dx = target.x - this.x; const dy = target.y - this.y;
-                const dist = Math.sqrt(dx*dx + dy*dy);
-                if (dist < this.speed) {
-                    this.targetIndex++;
-                    if (this.targetIndex >= path.length) endGame();
-                } else {
-                    this.x += (dx / dist) * this.speed;
-                    this.y += (dy / dist) * this.speed;
-                }
-            }
-            draw() { drawDinosaur(this.x, this.y, this.hp, this.maxHp, this.isBoss); }
-        }
+      update() {
+        if (isPaused || isGameOver) return;
+        if (this.cooldown > 0) this.cooldown--;
+        if (this.recoil > 0) this.recoil *= 0.78;
+        if (this.placePop > 0.01) this.placePop *= 0.84;
 
-        class Tower {
-            constructor(x, y, maxAmmo = 20) {
-                this.x = x; this.y = y; this.range = 140; this.cooldown = 0; 
-                this.fireRate = 40; this.angle = 0;
-                this.shotsFired = 0; 
-                this.maxShots = maxAmmo; 
-            }
-            update() {
-                if (isPaused || isGameOver) return;
-                if (this.cooldown > 0) this.cooldown--;
-                let target = null; let minDist = this.range;
-                monsters.forEach(m => {
-                    const d = Math.sqrt((m.x-this.x)**2 + (m.y-this.y)**2);
-                    if (d < minDist) { minDist = d; target = m; }
-                });
-                if (target) {
-                    this.angle = Math.atan2(target.y - this.y, target.x - this.x);
-                    if (this.cooldown <= 0) {
-                        bullets.push(new Bullet(this.x, this.y, target));
-                        this.cooldown = this.fireRate;
-                        this.shotsFired++;
-                        if (this.shotsFired >= this.maxShots) {
-                            const tIdx = towers.indexOf(this);
-                            if (tIdx > -1) towers.splice(tIdx, 1);
-                        }
-                    }
-                }
-            }
-            draw() { drawCannon(this.x, this.y, this.angle, this.maxShots - this.shotsFired); }
-        }
-
-        class Bullet {
-            constructor(x, y, target) {
-                this.x = x; this.y = y; this.target = target; this.speed = 7; this.finished = false;
-            }
-            update() {
-                if (isPaused || isGameOver) return;
-                const dx = this.target.x - this.x; const dy = this.target.y - this.y;
-                const dist = Math.sqrt(dx*dx + dy*dy);
-                if (dist < this.speed) {
-                    this.target.hp--;
-                    this.finished = true;
-                    if (this.target.hp <= 0) {
-                        const idx = monsters.indexOf(this.target);
-                        if (idx > -1) {
-                            monsters.splice(idx, 1); score += 2; monstersDefeated++;
-                            scoreDisplay.innerText = score; updateProgress();
-                        }
-                    }
-                } else { this.x += (dx/dist)*this.speed; this.y += (dy/dist)*this.speed; }
-            }
-            draw() { ctx.fillStyle = "#2c3e50"; ctx.beginPath(); ctx.arc(this.x, this.y, 4, 0, Math.PI*2); ctx.fill(); }
-        }
-
-        function toggleMode(element) {
-            const mode = element.getAttribute('data-mode');
-            if (selectedModes.includes(mode)) {
-                selectedModes = selectedModes.filter(m => m !== mode);
-                element.classList.remove('selected');
-            } else {
-                selectedModes.push(mode);
-                element.classList.add('selected');
-            }
-            startGameBtn.disabled = selectedModes.length === 0;
-        }
-
-        function confirmStart() {
-            if (selectedModes.length === 0) return;
-            startGame();
-        }
-
-        function startGame() {
-            isPaused = false; isGameOver = false;
-            startScreen.style.display = 'none';
-            overlayScreen.style.display = 'none';
-            quizContainer.style.display = 'block'; 
-            pauseBtn.innerText = "遊戲暫停";
-            
-            modeDisplay.innerText = selectedModes.length > 1 ? "混合模式" : "專項練習";
-
-            score = 0; availableTowers = 0; monstersSpawned = 0; monstersDefeated = 0; 
-            penalizedAmmoQueue = []; 
-            monsters = []; towers = []; bullets = [];
-            scoreDisplay.innerText = "0"; towerDisplay.innerText = "0"; updateProgress();
-            
-            clearInterval(spawnTimer);
-            clearTimeout(nextQuizTimeout);
-            spawnTimer = setInterval(spawnMonster, 5000);
-            
-            // 首次出題
-            generateQuiz();
-        }
-
-        function updateProgress() {
-            monsterProgressDisplay.innerText = `${monstersDefeated} / ${MAX_MONSTERS}`;
-        }
-
-        function spawnMonster() {
-            if (isGameOver || isPaused || monstersSpawned >= MAX_MONSTERS) return;
-            monstersSpawned++;
-            
-            let hp = 5; 
-            let speed = 1.3; let isBoss = false;
-            
-            if (monstersSpawned > 50) { hp = 20; speed = 1.8; }
-            else if (monstersSpawned === 50) { hp = 100; speed = 1.0; isBoss = true; }
-            else if (monstersSpawned === 30) { hp = 70; speed = 1.1; isBoss = true; }
-            else if (monstersSpawned % 10 === 0) { hp = 50; speed = 1.2; isBoss = true; }
-            else if (monstersSpawned > 20) { speed = 1.8; }
-
-            monsters.push(new Monster(hp, speed, isBoss));
-            
-            if (monstersSpawned === 20) {
-                clearInterval(spawnTimer);
-                spawnTimer = setInterval(spawnMonster, 1000);
-            }
-            if (monstersSpawned >= MAX_MONSTERS) clearInterval(spawnTimer);
-        }
-
-        function generateQuiz() {
-            if (isGameOver || isPaused) return;
-
-            const mode = selectedModes[Math.floor(Math.random() * selectedModes.length)];
-            let n1, n2, correct;
-            switch(mode) {
-                case 'add_1': n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * 9) + 1; correct = n1 + n2; quizQuestion.innerText = `${n1} + ${n2} = ?`; break;
-                case 'add_2': n2 = Math.floor(Math.random() * 9) + 1; n1 = Math.floor(Math.random() * 8) + 1; n1 = n1 * 10 + Math.floor(Math.random() * n2) + (10 - n2); correct = n1 + n2; quizQuestion.innerText = `${n1} + ${n2} = ?`; break;
-                case 'sub_1': n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * n1) + 1; correct = n1 - n2; quizQuestion.innerText = `${n1} - ${n2} = ?`; break;
-                case 'sub_2': n1 = Math.floor(Math.random() * 80) + 11; n2 = (n1 % 10) + Math.floor(Math.random() * 5) + 1; if (n2 > 9) n2 = 9; if (n1 % 10 >= n2) { n1 = Math.floor(n1/10)*10 + (n2 - 1); } correct = n1 - n2; quizQuestion.innerText = `${n1} - ${n2} = ?`; break;
-                case 'mul': n1 = Math.floor(Math.random() * 9) + 1; n2 = Math.floor(Math.random() * 9) + 1; correct = n1 * n2; quizQuestion.innerText = `${n1} × ${n2} = ?`; break;
-                case 'div': n2 = Math.floor(Math.random() * 8) + 2; let quotient = Math.floor(Math.random() * 10) + 2; n1 = n2 * quotient; correct = quotient; quizQuestion.innerText = `${n1} ÷ ${n2} = ?`; break;
-            }
-
-            let choices = [correct];
-            while(choices.length < 4) {
-                let offset = Math.floor(Math.random() * 10) + 1;
-                let r = Math.random() > 0.5 ? correct + offset : correct - offset;
-                if(r >= 0 && r <= 99 && !choices.includes(r)) choices.push(r);
-            }
-            choices.sort(() => Math.random() - 0.5);
-
-            quizOptions.innerHTML = "";
-            choices.forEach(c => {
-                const btn = document.createElement('button');
-                btn.className = "option-btn"; btn.innerText = c;
-                btn.onclick = () => {
-                    if (c === correct) {
-                        availableTowers++;
-                        towerDisplay.innerText = availableTowers;
-                        quizQuestion.innerText = "答對了！休息一下，3 秒後出下一題...";
-                        quizOptions.innerHTML = ""; // 清空選項
-                        clearTimeout(nextQuizTimeout);
-                        nextQuizTimeout = setTimeout(generateQuiz, 3000);
-                    } else {
-                        if (availableTowers > 0) availableTowers--;
-                        towerDisplay.innerText = availableTowers;
-                        quizQuestion.innerText = "答錯了！扣掉 1 個配額，3 秒後換下一題...";
-                        quizOptions.innerHTML = ""; // 清空選項
-                        clearTimeout(nextQuizTimeout);
-                        nextQuizTimeout = setTimeout(generateQuiz, 3000);
-                    }
-                };
-                quizOptions.appendChild(btn);
-            });
-        }
-
-        function togglePause() {
-            if (isGameOver || startScreen.style.display === 'flex') return;
-            isPaused = !isPaused;
-            overlayScreen.style.display = isPaused ? "flex" : "none";
-            quizContainer.style.opacity = isPaused ? "0.3" : "1"; 
-            overlayTitle.innerText = "遊戲暫停中";
-            pauseBtn.innerText = isPaused ? "回到遊戲" : "遊戲暫停";
-        }
-
-        function backToMenu() {
-            isPaused = true; isGameOver = false;
-            clearInterval(spawnTimer);
-            clearTimeout(nextQuizTimeout);
-            monsters = []; towers = []; bullets = [];
-            score = 0; availableTowers = 0; monstersSpawned = 0; monstersDefeated = 0; penalizedAmmoQueue = [];
-            scoreDisplay.innerText = "0"; towerDisplay.innerText = "0";
-            updateProgress();
-            modeDisplay.innerText = "待機"; pauseBtn.innerText = "遊戲暫停";
-            overlayScreen.style.display = "none";
-            startScreen.style.display = "flex";
-            quizContainer.style.display = "none";
-        }
-
-        function winGame() {
-            if (isGameOver) return;
-            isGameOver = true;
-            overlayTitle.innerText = "森林大獲全勝！";
-            overlayDesc.innerText = `森林和平了！得分：${score}`;
-            overlayScreen.style.display = "flex";
-            quizContainer.style.display = "none";
-            document.getElementById('resume-btn').style.display = "none";
-            clearInterval(spawnTimer);
-            clearTimeout(nextQuizTimeout);
-        }
-
-        function endGame() {
-            if (isGameOver) return;
-            isGameOver = true;
-            overlayTitle.innerText = "森林失守了！";
-            overlayDesc.innerText = `城堡陷落。擊退：${monstersDefeated} 隻。`;
-            overlayScreen.style.display = "flex";
-            quizContainer.style.display = "none";
-            document.getElementById('resume-btn').style.display = "none";
-            clearInterval(spawnTimer);
-            clearTimeout(nextQuizTimeout);
-        }
-
-        canvas.addEventListener('click', (e) => {
-            if (isGameOver || isPaused) return;
-            const rect = canvas.getBoundingClientRect();
-            const scaleX = canvas.width / rect.width;
-            const scaleY = canvas.height / rect.height;
-            const mx = (e.clientX - rect.left) * scaleX;
-            const my = (e.clientY - rect.top) * scaleY;
-            
-            const tIdx = towers.findIndex(t => Math.sqrt((t.x-mx)**2 + (t.y-my)**2) < 30);
-            if (tIdx > -1) {
-                const recycledTower = towers[tIdx];
-                const nextLimit = Math.floor(recycledTower.maxShots / 2);
-                penalizedAmmoQueue.push(nextLimit); 
-                towers.splice(tIdx, 1);
-                availableTowers++;
-                towerDisplay.innerText = availableTowers;
-                return;
-            }
-            
-            if (availableTowers > 0 && !isPointOnPath(mx, my)) {
-                let ammoLimit = 20; 
-                if (penalizedAmmoQueue.length > 0) {
-                    ammoLimit = penalizedAmmoQueue.shift();
-                }
-                towers.push(new Tower(mx, my, ammoLimit));
-                availableTowers--;
-                towerDisplay.innerText = availableTowers;
-            }
+        let target = null;
+        let minDist = this.range;
+        monsters.forEach(m => {
+          const d = Math.hypot(m.x - this.x, m.y - this.y);
+          if (d < minDist) {
+            minDist = d;
+            target = m;
+          }
         });
 
-        function gameLoop() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.fillStyle = "#2ecc71"; ctx.fillRect(0, 0, 800, 480);
-            decorativeTrees.forEach(t => { ctx.fillStyle="#196f3d"; ctx.beginPath(); ctx.arc(t.x, t.y, t.size, 0, Math.PI*2); ctx.fill(); });
-            ctx.strokeStyle = "#c09060"; ctx.lineWidth = 60; ctx.lineCap="round"; ctx.lineJoin="round";
-            ctx.beginPath(); ctx.moveTo(path[0].x, path[0].y);
-            for(let i=1; i<path.length; i++) ctx.lineTo(path[i].x, path[i].y);
-            ctx.stroke(); ctx.strokeStyle = "#d3a676"; ctx.lineWidth = 45; ctx.stroke();
-            drawCastle(path[path.length-1].x - 60, path[path.length-1].y);
-            if (!isPaused) {
-                monsters.forEach(m => m.update());
-                towers.forEach(t => t.update());
-                for(let i=bullets.length-1; i>=0; i--) { bullets[i].update(); if(bullets[i].finished) bullets.splice(i, 1); }
+        if (target) {
+          this.angle = Math.atan2(target.y - this.y, target.x - this.x);
+          if (this.cooldown <= 0) {
+            const muzzleX = this.x + Math.cos(this.angle) * 26;
+            const muzzleY = this.y + Math.sin(this.angle) * 26;
+            bullets.push(new Bullet(muzzleX, muzzleY, target));
+            spawnMuzzleFlash(muzzleX, muzzleY, this.angle);
+            sfxShoot();
+            this.recoil = 7;
+            this.cooldown = this.fireRate;
+            this.shotsFired++;
+            if (this.shotsFired >= this.maxShots) {
+              const tIdx = towers.indexOf(this);
+              if (tIdx > -1) towers.splice(tIdx, 1);
             }
-            monsters.forEach(m => m.draw());
-            towers.forEach(t => t.draw());
-            bullets.forEach(b => b.draw());
-            if (!isGameOver && monstersSpawned === MAX_MONSTERS && monsters.length === 0) winGame();
-            requestAnimationFrame(gameLoop);
+          }
+        }
+      }
+
+      draw() {
+        const popScale = 1 + Math.sin(this.placePop * Math.PI) * 0.22;
+        const size = 62 * popScale;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+        ctx.beginPath();
+        ctx.ellipse(this.x, this.y + 8, 28, 22, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 213, 79, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 26, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.translate(this.x, this.y);
+        ctx.rotate(this.angle);
+        ctx.translate(-this.recoil, 0);
+
+        if (ASSETS.cannon.complete && ASSETS.cannon.naturalWidth > 0) {
+          ctx.drawImage(ASSETS.cannon, -size / 2, -size / 2, size, size);
+        } else {
+          ctx.fillStyle = '#34495e';
+          ctx.beginPath();
+          ctx.arc(0, 0, 20, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const remain = this.maxShots - this.shotsFired;
+        ctx.save();
+        const badgeY = this.y + 30;
+        ctx.fillStyle = remain <= 10 ? 'rgba(192, 57, 43, 0.92)' : 'rgba(34, 24, 16, 0.88)';
+        roundRect(ctx, this.x - 16, badgeY - 9, 32, 17, 8);
+        ctx.fill();
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.font = '900 11px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(remain, this.x, badgeY);
+        ctx.restore();
+      }
+    }
+
+    class Bullet {
+      constructor(x, y, target) {
+        this.x = x;
+        this.y = y;
+        this.target = target;
+        this.speed = 9;
+        this.finished = false;
+      }
+
+      update() {
+        if (isPaused || isGameOver) return;
+        const dx = this.target.x - this.x;
+        const dy = this.target.y - this.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (Math.random() < 0.7) {
+          particles.push({
+            x: this.x, y: this.y,
+            vx: (Math.random() - 0.5) * 0.8,
+            vy: (Math.random() - 0.5) * 0.8,
+            life: 10, maxLife: 10,
+            color: '#67e8f9', size: 3.5
+          });
         }
 
-        initDecorations();
-        gameLoop();
-    </script>
+        if (dist < this.speed) {
+          this.target.hp--;
+          this.target.hitFlash = 5;
+          this.finished = true;
+          spawnHitSparks(this.target.x, this.target.y);
+          sfxHit();
+
+          if (this.target.hp <= 0) {
+            const idx = monsters.indexOf(this.target);
+            if (idx > -1) {
+              const pts = this.target.isBoss ? 10 : 2;
+              spawnExplosion(this.target.x, this.target.y, this.target.isBoss);
+              floatingTexts.push({
+                x: this.target.x, y: this.target.y - 16,
+                text: `+${pts}`, color: '#ffd54f', life: 36, maxLife: 36
+              });
+              monsters.splice(idx, 1);
+              score += pts;
+              monstersDefeated++;
+              scoreDisplay.innerText = score;
+              updateProgress();
+            }
+          }
+        } else {
+          this.x += (dx / dist) * this.speed;
+          this.y += (dy / dist) * this.speed;
+        }
+      }
+
+      draw() {
+        ctx.save();
+        const grad = ctx.createRadialGradient(this.x - 1.5, this.y - 1.5, 1, this.x, this.y, 7);
+        grad.addColorStop(0, '#ffffff');
+        grad.addColorStop(0.45, '#fde047');
+        grad.addColorStop(1, '#f97316');
+        ctx.fillStyle = grad;
+        ctx.shadowColor = '#f59e0b';
+        ctx.shadowBlur = 10;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function spawnMuzzleFlash(x, y, angle) {
+      for (let i = 0; i < 6; i++) {
+        const a = angle + (Math.random() - 0.5) * 0.7;
+        const sp = 1.5 + Math.random() * 2.5;
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 12, maxLife: 12, color: '#fde047', size: 4
+        });
+      }
+    }
+
+    function spawnHitSparks(x, y) {
+      for (let i = 0; i < 6; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.2 + Math.random() * 2.5;
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 14, maxLife: 14, color: '#fb923c', size: 3.5
+        });
+      }
+    }
+
+    function spawnExplosion(x, y, isBoss) {
+      const count = isBoss ? 24 : 12;
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const sp = 1.5 + Math.random() * (isBoss ? 5 : 3.2);
+        particles.push({
+          x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+          life: 24, maxLife: 24,
+          color: i % 2 === 0 ? '#ffd54f' : '#ff6b6b',
+          size: isBoss ? 6 : 4.5
+        });
+      }
+    }
+
+    function roundRect(c, x, y, w, h, r) {
+      c.beginPath();
+      c.moveTo(x + r, y);
+      c.arcTo(x + w, y, x + w, y + h, r);
+      c.arcTo(x + w, y + h, x, y + h, r);
+      c.arcTo(x, y + h, x, y, r);
+      c.arcTo(x, y, x + w, y, r);
+      c.closePath();
+    }
+
+    // ==================== 6. 遊戲流程與數學出題系統 ====================
+    function startGame() {
+      if (selectedModes.length === 0) return;
+
+      isPaused = false;
+      isGameOver = false;
+      overlayScreen.style.display = 'none';
+      document.getElementById('resume-btn').style.display = 'inline-flex';
+      pauseBtn.innerText = '⏸ 遊戲暫停';
+
+      if (selectedModes.length === 1) {
+        const m = MATH_MODES.find(x => x.id === selectedModes[0]);
+        modeDisplay.innerText = m ? m.name : '專項練習';
+      } else {
+        modeDisplay.innerText = `${selectedModes.length} 種混合`;
+      }
+
+      score = 0;
+      availableTowers = 3;
+      monstersSpawned = 0;
+      monstersDefeated = 0;
+      penalizedAmmoQueue = [];
+      usedEquations = new Set();
+
+      monsters = [];
+      towers = [];
+      bullets = [];
+      particles = [];
+      floatingTexts = [];
+
+      scoreDisplay.innerText = '0';
+      towerDisplay.innerText = '3';
+      updateProgress();
+      quizContainer.style.display = 'none';
+      quizWaiting.style.display = 'block';
+
+      clearInterval(spawnTimer);
+      clearTimeout(nextQuizTimeout);
+      spawnTimer = setInterval(spawnMonster, 3000);
+
+      setTimeout(generateQuiz, 400);
+    }
+
+    function restartCurrentGame() {
+      startGame();
+    }
+
+    function updateProgress() {
+      monsterProgressDisplay.innerText = `${monstersDefeated} / ${MAX_MONSTERS}`;
+    }
+
+    function spawnMonster() {
+      if (isGameOver || isPaused || monstersSpawned >= MAX_MONSTERS) return;
+      monstersSpawned++;
+
+      // 小隻敵人 10 滴血（打 10 次才消失），總數 120 隻
+      let hp = 10;
+      let speed = 1.35;
+      let isBoss = false;
+      let kind = 'green';
+
+      if (monstersSpawned === 120) {
+        hp = 130; speed = 1.05; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned === 100) {
+        hp = 110; speed = 1.08; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned > 100) {
+        hp = 20; speed = 1.85; kind = 'raptor';
+      } else if (monstersSpawned === 60) {
+        hp = 80; speed = 1.15; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned % 20 === 0) {
+        hp = 60; speed = 1.25; isBoss = true; kind = 'boss';
+      } else if (monstersSpawned > 40) {
+        hp = 10; speed = 1.8; kind = 'raptor';
+      }
+
+      monsters.push(new Monster(hp, speed, kind, isBoss));
+
+      if (monstersSpawned === 30) {
+        clearInterval(spawnTimer);
+        spawnTimer = setInterval(spawnMonster, 900);
+      }
+      if (monstersSpawned >= MAX_MONSTERS) {
+        clearInterval(spawnTimer);
+      }
+    }
+
+    function showToast(text, isSuccess) {
+      feedbackToast.innerText = text;
+      feedbackToast.style.background = isSuccess
+        ? 'linear-gradient(180deg, #2ecc71, #1e8449)'
+        : 'linear-gradient(180deg, #e74c3c, #b03a2e)';
+      feedbackToast.style.color = '#fff';
+      feedbackToast.style.display = 'block';
+      clearTimeout(feedbackToast._tid);
+      feedbackToast._tid = setTimeout(() => {
+        feedbackToast.style.display = 'none';
+      }, 1150);
+    }
+
+    function buildBracketQuestion() {
+      const patterns = [
+        // 0: A + (B - C)
+        () => {
+          const b = Math.floor(Math.random() * 20) + 2;
+          const c = Math.floor(Math.random() * (b - 1)) + 1;
+          const a = Math.floor(Math.random() * Math.max(10, 99 - (b - c))) + 1;
+          return { expr: `${a} + (${b} - ${c})`, result: a + (b - c) };
+        },
+        // 1: A - (B + C)
+        () => {
+          const a = Math.floor(Math.random() * 50) + 45;
+          const b = Math.floor(Math.random() * 20) + 1;
+          const c = Math.floor(Math.random() * Math.max(1, a - b - 1)) + 1;
+          return { expr: `${a} - (${b} + ${c})`, result: a - (b + c) };
+        },
+        // 2: A × (B + C)
+        () => {
+          const a = Math.floor(Math.random() * 8) + 2;
+          const maxSum = Math.max(3, Math.floor(99 / a));
+          const b = Math.floor(Math.random() * (maxSum - 1)) + 1;
+          const c = Math.floor(Math.random() * Math.max(1, maxSum - b)) + 1;
+          return { expr: `${a} × (${b} + ${c})`, result: a * (b + c) };
+        },
+        // 3: A × (B - C)
+        () => {
+          const a = Math.floor(Math.random() * 8) + 2;
+          const maxDiff = Math.max(2, Math.floor(99 / a));
+          const diff = Math.floor(Math.random() * maxDiff) + 1;
+          const c = Math.floor(Math.random() * 15) + 1;
+          const b = c + diff;
+          return { expr: `${a} × (${b} - ${c})`, result: a * (b - c) };
+        },
+        // 4: (A + B) × C
+        () => {
+          const c = Math.floor(Math.random() * 8) + 2;
+          const maxSum = Math.max(3, Math.floor(99 / c));
+          const a = Math.floor(Math.random() * (maxSum - 1)) + 1;
+          const b = Math.floor(Math.random() * Math.max(1, maxSum - a)) + 1;
+          return { expr: `(${a} + ${b}) × ${c}`, result: (a + b) * c };
+        },
+        // 5: (A - B) × C
+        () => {
+          const c = Math.floor(Math.random() * 8) + 2;
+          const maxDiff = Math.max(2, Math.floor(99 / c));
+          const diff = Math.floor(Math.random() * maxDiff) + 1;
+          const b = Math.floor(Math.random() * 15) + 1;
+          const a = b + diff;
+          return { expr: `(${a} - ${b}) × ${c}`, result: (a - b) * c };
+        },
+        // 6: (A + B) ÷ C
+        () => {
+          const c = Math.floor(Math.random() * 8) + 2;
+          const result = Math.floor(Math.random() * 9) + 2;
+          const sum = c * result;
+          const a = Math.floor(Math.random() * (sum - 1)) + 1;
+          const b = sum - a;
+          return { expr: `(${a} + ${b}) ÷ ${c}`, result };
+        },
+        // 7: (A - B) ÷ C
+        () => {
+          const c = Math.floor(Math.random() * 8) + 2;
+          const result = Math.floor(Math.random() * 9) + 2;
+          const sum = c * result;
+          const b = Math.floor(Math.random() * 20) + 1;
+          const a = sum + b;
+          return { expr: `(${a} - ${b}) ÷ ${c}`, result };
+        },
+        // 8: A ÷ (B + C)
+        () => {
+          const divisor = Math.floor(Math.random() * 8) + 2;
+          const result = Math.floor(Math.random() * 9) + 2;
+          const a = divisor * result;
+          const b = Math.floor(Math.random() * (divisor - 1)) + 1;
+          const c = divisor - b;
+          return { expr: `${a} ÷ (${b} + ${c})`, result };
+        },
+        // 9: A ÷ (B - C)
+        () => {
+          const divisor = Math.floor(Math.random() * 8) + 2;
+          const result = Math.floor(Math.random() * 9) + 2;
+          const a = divisor * result;
+          const c = Math.floor(Math.random() * 10) + 1;
+          const b = divisor + c;
+          return { expr: `${a} ÷ (${b} - ${c})`, result };
+        }
+      ];
+      const picked = patterns[Math.floor(Math.random() * patterns.length)]();
+      const speechExpr = picked.expr
+        .replace(/\(/g, '括號 ')
+        .replace(/\)/g, ' 括號')
+        .replace(/\+/g, '加')
+        .replace(/-/g, '減')
+        .replace(/×/g, '乘以')
+        .replace(/÷/g, '除以');
+      return {
+        displayText: `${picked.expr} = `,
+        speechText: `${speechExpr}，等於多少？`,
+        correct: picked.result,
+        key: `brackets:${picked.expr}`
+      };
+    }
+
+    function buildMathQuestion(mode) {
+      if (mode === 'brackets') return buildBracketQuestion();
+      let n1, n2, correct, displayText, speechText;
+      switch (mode) {
+        case 'add_1':
+          n1 = Math.floor(Math.random() * 9) + 1;
+          n2 = Math.floor(Math.random() * 9) + 1;
+          correct = n1 + n2;
+          displayText = `${n1} + ${n2} = `;
+          speechText = `${n1} 加 ${n2} 等於多少？`;
+          break;
+        case 'add_2':
+          n2 = Math.floor(Math.random() * 9) + 1;
+          n1 = (Math.floor(Math.random() * 8) + 1) * 10 + Math.floor(Math.random() * n2) + (10 - n2);
+          correct = n1 + n2;
+          displayText = `${n1} + ${n2} = `;
+          speechText = `${n1} 加 ${n2} 等於多少？`;
+          break;
+        case 'sub_1':
+          n1 = Math.floor(Math.random() * 9) + 1;
+          n2 = Math.floor(Math.random() * n1) + 1;
+          correct = n1 - n2;
+          displayText = `${n1} - ${n2} = `;
+          speechText = `${n1} 減 ${n2} 等於多少？`;
+          break;
+        case 'sub_2':
+          n1 = Math.floor(Math.random() * 80) + 11;
+          n2 = (n1 % 10) + Math.floor(Math.random() * 5) + 1;
+          if (n2 > 9) n2 = 9;
+          if (n1 % 10 >= n2) {
+            n1 = Math.floor(n1 / 10) * 10 + (n2 - 1);
+          }
+          correct = n1 - n2;
+          displayText = `${n1} - ${n2} = `;
+          speechText = `${n1} 減 ${n2} 等於多少？`;
+          break;
+        case 'mul':
+          n1 = Math.floor(Math.random() * 9) + 1;
+          n2 = Math.floor(Math.random() * 9) + 1;
+          correct = n1 * n2;
+          displayText = `${n1} × ${n2} = `;
+          speechText = `${n1} 乘以 ${n2} 等於多少？`;
+          break;
+        case 'div': {
+          n2 = Math.floor(Math.random() * 8) + 2;
+          const quotient = Math.floor(Math.random() * 9) + 2;
+          n1 = n2 * quotient;
+          correct = quotient;
+          displayText = `${n1} ÷ ${n2} = `;
+          speechText = `${n1} 除以 ${n2} 等於多少？`;
+          break;
+        }
+      }
+      return { displayText, speechText, correct, key: `${mode}:${displayText}` };
+    }
+
+    function generateQuiz() {
+      if (isGameOver || isPaused) return;
+      if (selectedModes.length === 0) return;
+
+      // 盡量避免重複出同一題
+      let q = null;
+      for (let tries = 0; tries < 30; tries++) {
+        const mode = selectedModes[Math.floor(Math.random() * selectedModes.length)];
+        const cand = buildMathQuestion(mode);
+        if (!usedEquations.has(cand.key)) {
+          q = cand;
+          break;
+        }
+      }
+      if (!q) {
+        usedEquations.clear();
+        const mode = selectedModes[Math.floor(Math.random() * selectedModes.length)];
+        q = buildMathQuestion(mode);
+      }
+      usedEquations.add(q.key);
+
+      quizQuestion.innerHTML = `${q.displayText}<span class="blank-paren">（　　）</span>`;
+      currentSpeechText = q.speechText;
+      stopReading();
+
+      // 產生 4 個合理干擾選項
+      const choices = [q.correct];
+      let attempts = 0;
+      while (choices.length < 4 && attempts < 80) {
+        attempts++;
+        const offset = Math.floor(Math.random() * 9) + 1;
+        const candVal = Math.random() > 0.5 ? q.correct + offset : q.correct - offset;
+        if (candVal >= 0 && candVal <= 120 && !choices.includes(candVal)) {
+          choices.push(candVal);
+        }
+      }
+      choices.sort(() => Math.random() - 0.5);
+
+      quizOptions.innerHTML = '';
+      let locked = false;
+
+      choices.forEach(c => {
+        const btn = document.createElement('button');
+        btn.className = 'option-btn';
+        btn.innerText = c;
+        btn.onclick = () => {
+          if (locked) return;
+          locked = true;
+          stopReading();
+          const allBtns = quizOptions.querySelectorAll('.option-btn');
+          allBtns.forEach(b => b.disabled = true);
+
+          if (c === q.correct) {
+            btn.classList.add('correct-flash');
+            availableTowers++;
+            towerDisplay.innerText = availableTowers;
+            sfxCorrect();
+            showToast(`✅ 答對了！${q.displayText}${q.correct}（獲得 +1 座大砲）`, true);
+          } else {
+            btn.classList.add('wrong-flash');
+            allBtns.forEach(b => {
+              if (Number(b.innerText) === q.correct) b.classList.add('correct-flash');
+            });
+            if (availableTowers > 0) availableTowers--;
+            towerDisplay.innerText = availableTowers;
+            sfxWrong();
+            showToast(`❌ 答錯了！正確答案是 ${q.correct}（扣除 1 座大砲）`, false);
+          }
+
+          clearTimeout(nextQuizTimeout);
+          setTimeout(() => {
+            if (isGameOver) return;
+            quizContainer.style.display = 'none';
+            quizWaiting.style.display = 'block';
+            nextQuizTimeout = setTimeout(generateQuiz, 1200);
+          }, 420);
+        };
+        quizOptions.appendChild(btn);
+      });
+
+      quizWaiting.style.display = 'none';
+      quizContainer.style.display = 'block';
+    }
+
+    function togglePause() {
+      if (isGameOver || !gamePage.classList.contains('active')) return;
+      isPaused = !isPaused;
+      if (isPaused) {
+        stopReading();
+        clearTimeout(nextQuizTimeout);
+      } else if (quizContainer.style.display !== 'block') {
+        nextQuizTimeout = setTimeout(generateQuiz, 600);
+      }
+      overlayScreen.style.display = isPaused ? 'flex' : 'none';
+      overlayTitle.innerText = '⏸ 遊戲暫停中';
+      overlayDesc.innerText = '深呼吸一下，準備好就可以繼續守護森林城堡！';
+      document.getElementById('resume-btn').style.display = 'inline-flex';
+      pauseBtn.innerText = isPaused ? '▶ 回到遊戲' : '⏸ 遊戲暫停';
+    }
+
+    function winGame() {
+      if (isGameOver) return;
+      isGameOver = true;
+      stopReading();
+      overlayTitle.innerText = '🏆 森林大獲全勝！';
+      overlayDesc.innerText = `太厲害了！你成功擊退全部 ${MAX_MONSTERS} 隻怪物，守護了森林城堡！最終積分：${score} 分`;
+      overlayScreen.style.display = 'flex';
+      document.getElementById('resume-btn').style.display = 'none';
+      quizContainer.style.display = 'none';
+      clearInterval(spawnTimer);
+      clearTimeout(nextQuizTimeout);
+      sfxCorrect();
+    }
+
+    function endGame() {
+      if (isGameOver) return;
+      isGameOver = true;
+      stopReading();
+      overlayTitle.innerText = '💥 森林城堡失守了！';
+      overlayDesc.innerText = `恐龍大軍突破了防線！本次共擊退 ${monstersDefeated} 隻怪物，獲得 ${score} 分。再挑戰一次吧！`;
+      overlayScreen.style.display = 'flex';
+      document.getElementById('resume-btn').style.display = 'none';
+      quizContainer.style.display = 'none';
+      clearInterval(spawnTimer);
+      clearTimeout(nextQuizTimeout);
+      sfxWrong();
+    }
+
+    // ==================== 7. 滑鼠互動（放砲塔／回收砲塔／預覽射程） ====================
+    function getCanvasCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+      };
+    }
+
+    canvas.addEventListener('mousemove', e => {
+      if (isGameOver || isPaused) { hoverPos = null; return; }
+      hoverPos = getCanvasCoords(e);
+    });
+    canvas.addEventListener('mouseleave', () => { hoverPos = null; });
+
+    canvas.addEventListener('click', e => {
+      if (isGameOver || isPaused) return;
+      const { x: mx, y: my } = getCanvasCoords(e);
+
+      const tIdx = towers.findIndex(t => Math.hypot(t.x - mx, t.y - my) < 32);
+      if (tIdx > -1) {
+        const recycled = towers[tIdx];
+        const nextLimit = Math.max(5, Math.floor(recycled.maxShots / 2));
+        penalizedAmmoQueue.push(nextLimit);
+        towers.splice(tIdx, 1);
+        availableTowers++;
+        towerDisplay.innerText = availableTowers;
+        showToast(`♻️ 已回收大砲（此配額下次彈藥為 ${nextLimit} 發）`, true);
+        return;
+      }
+
+      if (availableTowers > 0 && !isPointOnPath(mx, my)) {
+        const tooClose = towers.some(t => Math.hypot(t.x - mx, t.y - my) < 48);
+        if (tooClose) return;
+        const ammoLimit = penalizedAmmoQueue.length > 0 ? penalizedAmmoQueue.shift() : 50;
+        towers.push(new Tower(mx, my, ammoLimit));
+        availableTowers--;
+        towerDisplay.innerText = availableTowers;
+        sfxPlace();
+      }
+    });
+
+    // ==================== 8. 華麗 2.5D 場景繪製迴圈 ====================
+    function drawForestRoad() {
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y + 4);
+      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y + 4);
+      ctx.strokeStyle = 'rgba(42, 28, 12, 0.55)';
+      ctx.lineWidth = 68;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y);
+      for (let i = 1; i < path.length; i++) ctx.lineTo(path[i].x, path[i].y);
+      ctx.strokeStyle = '#9c7448';
+      ctx.lineWidth = 62;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#d7b07c';
+      ctx.lineWidth = 50;
+      ctx.stroke();
+
+      ctx.strokeStyle = '#e7c998';
+      ctx.lineWidth = 30;
+      ctx.stroke();
+
+      pathStones.forEach(s => {
+        ctx.save();
+        ctx.translate(s.x, s.y);
+        ctx.rotate(s.rot);
+        ctx.fillStyle = s.shade;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, s.rx, s.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      ctx.restore();
+    }
+
+    function drawCastle3D() {
+      const { x, y } = CASTLE_POS;
+      ctx.save();
+      const pulse = 0.75 + 0.25 * Math.sin(frameTick * 0.06);
+      const aura = ctx.createRadialGradient(x, y + 18, 18, x, y + 18, 72);
+      aura.addColorStop(0, `rgba(255, 224, 130, ${0.38 * pulse})`);
+      aura.addColorStop(1, 'rgba(255, 224, 130, 0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath();
+      ctx.arc(x, y + 18, 72, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+      ctx.beginPath();
+      ctx.ellipse(x, y + 42, 54, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (ASSETS.castle.complete && ASSETS.castle.naturalWidth > 0) {
+        ctx.drawImage(ASSETS.castle, x - 64, y - 74, 128, 128);
+      }
+      ctx.restore();
+    }
+
+    function drawTree3D(t) {
+      const sway = Math.sin(frameTick * 0.025 + t.swayOffset) * 1.8;
+      ctx.save();
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.30)';
+      ctx.beginPath();
+      ctx.ellipse(t.x + 3, t.y + t.s * 0.34, t.s * 0.36, t.s * 0.14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      if (ASSETS.tree.complete && ASSETS.tree.naturalWidth > 0) {
+        ctx.drawImage(ASSETS.tree, t.x - t.s / 2 + sway * 0.4, t.y - t.s * 0.62, t.s, t.s);
+      }
+      ctx.restore();
+    }
+
+    function drawPlacementPreview() {
+      if (!hoverPos || availableTowers <= 0 || isPaused || isGameOver) return;
+      const onPath = isPointOnPath(hoverPos.x, hoverPos.y);
+      const nearTower = towers.some(t => Math.hypot(t.x - hoverPos.x, t.y - hoverPos.y) < 48);
+      const valid = !onPath && !nearTower;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(hoverPos.x, hoverPos.y, 155, 0, Math.PI * 2);
+      ctx.fillStyle = valid ? 'rgba(46, 204, 113, 0.14)' : 'rgba(231, 76, 60, 0.14)';
+      ctx.fill();
+      ctx.strokeStyle = valid ? 'rgba(46, 204, 113, 0.75)' : 'rgba(231, 76, 60, 0.8)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 6]);
+      ctx.stroke();
+
+      if (ASSETS.cannon.complete && ASSETS.cannon.naturalWidth > 0) {
+        ctx.globalAlpha = valid ? 0.68 : 0.38;
+        ctx.drawImage(ASSETS.cannon, hoverPos.x - 30, hoverPos.y - 30, 60, 60);
+      }
+      ctx.restore();
+    }
+
+    function gameLoop() {
+      frameTick++;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      if (ASSETS.bg.complete && ASSETS.bg.naturalWidth > 0) {
+        ctx.drawImage(ASSETS.bg, 0, 0, canvas.width, canvas.height);
+      } else {
+        ctx.fillStyle = '#2ecc71';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      }
+
+      drawForestRoad();
+      drawPlacementPreview();
+
+      if (!isPaused && !isGameOver) {
+        monsters.forEach(m => m.update());
+        towers.forEach(t => t.update());
+        for (let i = bullets.length - 1; i >= 0; i--) {
+          bullets[i].update();
+          if (bullets[i].finished) bullets.splice(i, 1);
+        }
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.life--;
+          if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) {
+          const ft = floatingTexts[i];
+          ft.y -= 0.9;
+          ft.life--;
+          if (ft.life <= 0) floatingTexts.splice(i, 1);
+        }
+        if (monstersSpawned === MAX_MONSTERS && monsters.length === 0) {
+          winGame();
+        }
+      }
+
+      const renderables = [];
+      decorativeTrees.forEach(t => renderables.push({ y: t.y, draw: () => drawTree3D(t) }));
+      towers.forEach(t => renderables.push({ y: t.y, draw: () => t.draw() }));
+      monsters.forEach(m => renderables.push({ y: m.y, draw: () => m.draw() }));
+      renderables.push({ y: CASTLE_POS.y + 12, draw: drawCastle3D });
+
+      renderables.sort((a, b) => a.y - b.y);
+      renderables.forEach(r => r.draw());
+
+      bullets.forEach(b => b.draw());
+      particles.forEach(p => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * (p.life / p.maxLife), 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      floatingTexts.forEach(ft => {
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = '900 16px "Noto Sans TC", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(ft.text, ft.x, ft.y);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.restore();
+      });
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    initSetupPage();
+    initDecorations();
+    gameLoop();
+  </script>
 </body>
 </html>
