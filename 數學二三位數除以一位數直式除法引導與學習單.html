@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直式除法引導與學習單（二、三位數除以一位數）</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            font-family: "Noto Sans TC", "Inter", "Microsoft JhengHei", sans-serif;
+            color: #1e293b;
+            background-color: #f8fafc;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 24px 16px 40px;
+            background-color: #f8fafc;
+            min-height: 100vh;
+        }
+        button, input, select {
+            font: inherit;
+        }
+        button {
+            cursor: pointer;
+        }
+        button:focus-visible, select:focus-visible, a:focus-visible {
+            outline: 3px solid #2563eb;
+            outline-offset: 2px;
+        }
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        /* 頁首與題型切換 */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .page-header h1 {
+            margin: 0 0 4px;
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .page-header p {
+            margin: 0;
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        .mode-switcher {
+            display: inline-flex;
+            background-color: #e2e8f0;
+            padding: 4px;
+            border-radius: 0.9rem;
+            gap: 4px;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-weight: 700;
+            font-size: 1rem;
+            padding: 0.55rem 1.25rem;
+            border-radius: 0.7rem;
+            transition: all 0.2s;
+        }
+        .mode-btn:hover {
+            color: #1e293b;
+        }
+        .mode-btn.active {
+            background-color: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+        }
+
+        /* 卡片面板 */
+        .panel {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 2rem 2.25rem;
+            margin-bottom: 20px;
+        }
+
+        /* 主互動三欄佈局 */
+        .practice-layout {
+            display: flex;
+            flex-direction: row;
+            gap: 1.5rem;
+            align-items: flex-start;
+        }
+
+        /* 左側：垂直乘法表 */
+        .helper-sidebar {
+            flex: 0 0 155px;
+            background-color: #f1f5f9;
+            padding: 1.2rem;
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+            margin-top: 1.5rem;
+        }
+        .helper-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.8rem;
+            text-align: center;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 0.4rem;
+        }
+        .mult-item {
+            font-size: 1.12rem;
+            color: #334155;
+            margin-bottom: 0.4rem;
+            font-family: "Courier New", Consolas, monospace;
+            white-space: nowrap;
+            text-align: center;
+        }
+
+        /* 中間：計算區 */
+        .game-content {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .problem-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 700;
+            font-size: 1.25rem;
+            padding: 0.4rem 1.2rem;
+            border-radius: 999px;
+            margin-bottom: 1.4rem;
+        }
+
+        /* 除法直式結構：二位數 (4欄8列) 與 三位數 (5欄11列) */
+        .division-grid {
+            display: grid;
+            font-weight: 700;
+            color: #334155;
+            margin-bottom: 1.2rem;
+            position: relative;
+            line-height: 1.1;
+        }
+        .division-grid.mode-2 {
+            grid-template-columns: 0.8fr 0.2fr 1fr 1fr;
+            grid-template-rows: repeat(8, auto);
+            font-size: 2.4rem;
+            width: 300px;
+        }
+        .division-grid.mode-3 {
+            grid-template-columns: 0.8fr 0.2fr 1fr 1fr 1fr;
+            grid-template-rows: repeat(11, auto);
+            font-size: 2.15rem;
+            width: 360px;
+        }
+
+        .division-symbol {
+            position: absolute;
+            border-left: 4px solid #334155;
+            border-top: 4px solid #334155;
+            border-top-left-radius: 0.5rem;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .division-grid.mode-2 .division-symbol {
+            top: calc((100% / 8) * 1 + 6px);
+            left: 25%;
+            width: 72%;
+            height: calc(100% / 8);
+        }
+        .division-grid.mode-3 .division-symbol {
+            top: calc((100% / 11) * 1 + 6px);
+            left: 17%;
+            width: 82%;
+            height: calc(100% / 11);
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 1;
+        }
+        .division-grid.mode-2 .cell {
+            min-height: 3.9rem;
+        }
+        .division-grid.mode-3 .cell {
+            min-height: 3.4rem;
+        }
+
+        .quotient-cell .box {
+            transform: translateY(-14px);
+        }
+
+        .box {
+            width: 85%;
+            height: 85%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px dashed #94a3b8;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-weight: 700;
+            color: #94a3b8;
+            transition: all 0.2s;
+            background-color: #ffffff;
+            user-select: none;
+        }
+        .static-num {
+            font-weight: 700;
+            color: #1e293b;
+            border: none;
+            cursor: default;
+        }
+        .box.auto-filled {
+            border-style: solid;
+            border-color: #cbd5e1;
+            background-color: #f8fafc;
+            color: #475569;
+        }
+        .box.selected {
+            border-style: solid;
+            border-color: #3b82f6;
+            background-color: #dbeafe;
+            color: #2563eb;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+            transform: scale(1.04);
+        }
+        .quotient-cell .box.selected {
+            transform: translateY(-14px) scale(1.04);
+        }
+        .box.incorrect {
+            border-style: solid;
+            border-color: #ef4444;
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+        .box.correct {
+            border-style: solid;
+            border-color: #22c55e;
+            background-color: #dcfce7;
+            color: #16a34a;
+        }
+
+        /* 橫線樣式 */
+        .line {
+            border-bottom: 4px solid #334155;
+            margin: 0;
+            z-index: 1;
+            height: 1px;
+        }
+        .division-grid.mode-2 .line {
+            min-height: 0;
+            height: 4px;
+            transform: translateY(-4px);
+        }
+        .division-grid.mode-3 .line {
+            min-height: 0;
+            height: 4px;
+            transform: translateY(-4px);
+        }
+
+        /* 控制按鈕區 */
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 0.5rem;
+        }
+        .btn {
+            padding: 0.72rem 1.55rem;
+            font-size: 1.05rem;
+            font-weight: 700;
+            border-radius: 0.7rem;
+            cursor: pointer;
+            transition: all 0.18s;
+            border: none;
+        }
+        .btn-blue {
+            background-color: #2563eb;
+            color: #ffffff;
+        }
+        .btn-blue:hover { background-color: #1d4ed8; }
+        .btn-green {
+            background-color: #059669;
+            color: #ffffff;
+        }
+        .btn-green:hover { background-color: #047857; }
+        .btn-gray {
+            background-color: #edf2f7;
+            color: #334155;
+        }
+        .btn-gray:hover { background-color: #e2e8f0; }
+        .btn-red {
+            background-color: #dc2626;
+            color: #ffffff;
+        }
+        .btn-red:hover { background-color: #b91c1c; }
+        .btn-purple {
+            background-color: #7c3aed;
+            color: #ffffff;
+        }
+        .btn-purple:hover { background-color: #6d28d9; }
+
+        #message {
+            margin-top: 1rem;
+            font-size: 1.1rem;
+            font-weight: 700;
+            min-height: 1.6rem;
+            text-align: center;
+        }
+
+        .guide-note {
+            margin-top: 0.9rem;
+            width: 100%;
+            max-width: 540px;
+            background-color: #eff6ff;
+            border-radius: 0.75rem;
+            padding: 0.85rem 1.1rem;
+            font-size: 0.92rem;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        /* 右側：固定數字鍵盤 */
+        .numpad-sidebar {
+            flex: 0 0 170px;
+            background-color: #f8fafc;
+            padding: 1.2rem;
+            border-radius: 1rem;
+            border: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            margin-top: 1.5rem;
+            position: sticky;
+            top: 1.5rem;
+            transition: all 0.25s ease;
+        }
+        .numpad-sidebar.active {
+            border-color: #3b82f6;
+            background-color: #ffffff;
+            box-shadow: 0 8px 20px -5px rgba(59, 130, 246, 0.18);
+        }
+        .numpad-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.85rem;
+            text-align: center;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 0.4rem;
+        }
+        .pad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+        .num-btn {
+            padding: 0.7rem 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            background-color: #ffffff;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            color: #1e293b;
+        }
+        .num-btn:hover {
+            background-color: #eff6ff;
+            border-color: #93c5fd;
+            transform: scale(1.04);
+        }
+        .num-btn:active {
+            transform: scale(0.96);
+        }
+        .num-btn-erase {
+            grid-column: span 2;
+            font-size: 0.95rem;
+            color: #475569;
+            background-color: #f1f5f9;
+        }
+        .pad-hint {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin: 0.75rem 0 0;
+            line-height: 1.45;
+        }
+
+        /* 下方學習單產生面板（參考範例圖片版型） */
+        .worksheet-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 18px;
+        }
+        .worksheet-info h2 {
+            font-size: 1.2rem;
+            margin: 0 0 8px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .ws-type-tag {
+            font-size: 0.82rem;
+            font-weight: 700;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+        .muted {
+            color: #64748b;
+            font-size: 0.92rem;
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+        .answer-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            margin: 8px 0;
+            cursor: pointer;
+            user-select: none;
+        }
+        .answer-option input {
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+        }
+        .worksheet-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .worksheet-controls label {
+            font-weight: 700;
+            color: #334155;
+            font-size: 0.95rem;
+        }
+        .worksheet-controls select {
+            background-color: #ffffff;
+            border: 1px solid #b8c6d8;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .worksheet-message {
+            width: 100%;
+            margin: 0;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f766e;
+            min-height: 1.2em;
+        }
+
+        /* 預覽視窗 */
+        .preview-dialog {
+            width: min(960px, 96vw);
+            height: 92vh;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 0;
+            background: #f1f5f9;
+        }
+        .preview-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.55);
+        }
+        .preview-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            flex-wrap: wrap;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .preview-bar-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .preview-bar p {
+            font-size: 13px;
+            color: #475569;
+            margin: 0;
+            width: 100%;
+        }
+        .preview-dialog iframe {
+            display: block;
+            width: 100%;
+            height: calc(100% - 98px);
+            border: 0;
+            background: #ffffff;
+        }
+
+        .page-footer {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 880px) {
+            .panel {
+                padding: 1.4rem 1.1rem;
+            }
+            .practice-layout {
+                flex-direction: column;
+                align-items: center;
+            }
+            .helper-sidebar, .numpad-sidebar {
+                width: 100%;
+                flex: none;
+                margin-top: 0;
+                position: static;
+            }
+            #mult-list {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.35rem 0.9rem;
+            }
+            .pad-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            .num-btn-erase {
+                grid-column: span 2;
+            }
+            .division-grid.mode-3 {
+                font-size: 1.85rem;
+                width: 310px;
+            }
+            .division-grid.mode-3 .cell {
+                min-height: 2.95rem;
+            }
+            .worksheet-controls {
+                width: 100%;
+            }
+            .worksheet-controls .btn {
+                flex: 1;
+                padding: 0.72rem 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header class="page-header">
+            <div>
+                <h1>直式除法引導練習與學習單</h1>
+                <p>點選虛線空格輸入數字，輸入商數會自動帶出乘積，對照左側乘法表一步一步完成直式除法。</p>
+            </div>
+            <div class="mode-switcher" role="tablist" aria-label="除法題型選擇">
+                <button type="button" class="mode-btn active" id="mode-2-btn" data-mode="2" role="tab" aria-selected="true">二位數 ÷ 一位數</button>
+                <button type="button" class="mode-btn" id="mode-3-btn" data-mode="3" role="tab" aria-selected="false">三位數 ÷ 一位數</button>
+            </div>
+        </header>
+
+        <!-- 互動練習區 -->
+        <main class="panel">
+            <div class="practice-layout">
+                <!-- 左側：輔助乘法表 -->
+                <aside class="helper-sidebar" aria-label="輔助乘法表">
+                    <div class="helper-title" id="helper-title">輔助表</div>
+                    <div id="mult-list"></div>
+                </aside>
+
+                <!-- 中間：直式除法計算區 -->
+                <section class="game-content" aria-label="直式除法練習區">
+                    <div class="problem-badge" id="problem-badge">題目載入中...</div>
+
+                    <div class="division-grid mode-2" id="problem-grid"></div>
+
+                    <div class="controls">
+                        <button type="button" class="btn btn-blue" id="check-btn">檢查答案</button>
+                        <button type="button" class="btn btn-green" id="next-btn">下一題</button>
+                        <button type="button" class="btn btn-gray" id="clear-btn">清空重算</button>
+                    </div>
+
+                    <div id="message" role="status" aria-live="polite"></div>
+
+                    <div class="guide-note" id="guide-note">
+                        先點選商數或計算過程中的虛線格子，再用右側數字鍵盤（或電腦鍵盤 0–9）輸入；填入商數後，下方對應的乘積會自動幫你填好。
+                    </div>
+                </section>
+
+                <!-- 右側：固定數字鍵盤 -->
+                <aside class="numpad-sidebar" id="number-pad" aria-label="數字鍵盤">
+                    <div class="numpad-title">選擇格子後輸入</div>
+                    <div class="pad-grid">
+                        <button type="button" class="num-btn" data-val="1">1</button>
+                        <button type="button" class="num-btn" data-val="2">2</button>
+                        <button type="button" class="num-btn" data-val="3">3</button>
+                        <button type="button" class="num-btn" data-val="4">4</button>
+                        <button type="button" class="num-btn" data-val="5">5</button>
+                        <button type="button" class="num-btn" data-val="6">6</button>
+                        <button type="button" class="num-btn" data-val="7">7</button>
+                        <button type="button" class="num-btn" data-val="8">8</button>
+                        <button type="button" class="num-btn" data-val="9">9</button>
+                        <button type="button" class="num-btn" data-val="0">0</button>
+                        <button type="button" class="num-btn num-btn-erase" data-val="clear">清除</button>
+                    </div>
+                    <p class="pad-hint">也可以直接使用電腦鍵盤的數字鍵 0–9 與 Backspace 填答。</p>
+                </aside>
+            </div>
+        </main>
+
+        <!-- 下方：學習單出題面板 -->
+        <section class="panel worksheet-panel" aria-label="學習單產生器">
+            <div class="worksheet-info">
+                <h2>
+                    <span>🖨️ 依題型產生學習單</span>
+                    <span class="ws-type-tag" id="ws-type-tag">二位數 ÷ 一位數</span>
+                </h2>
+                <p class="muted">A4 單面排成 10 題（左右兩欄、上下五列），上下左右留白較少，預留直式計算空間。</p>
+                <label class="answer-option">
+                    <input id="include-answers" type="checkbox">
+                    <span>另附參考答案頁</span>
+                </label>
+                <p class="muted">列印與 Word 會使用同一份題目；需要新題目時再按「重新產生」。</p>
+            </div>
+
+            <div class="worksheet-controls">
+                <label for="q-count">題數</label>
+                <select id="q-count">
+                    <option value="5">5 題</option>
+                    <option value="10" selected>10 題</option>
+                    <option value="15">15 題</option>
+                    <option value="20">20 題</option>
+                    <option value="40">40 題</option>
+                </select>
+                <button type="button" id="new-sheet-btn" class="btn btn-gray">重新產生</button>
+                <button type="button" id="print-btn" class="btn btn-red">列印 / 存為 PDF</button>
+                <button type="button" id="word-btn" class="btn btn-purple">下載 Word</button>
+            </div>
+
+            <p id="worksheet-message" class="worksheet-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <footer class="page-footer">乘法表、二／三位數直式除法引導與 A4 學習單均可在本機離線使用。</footer>
+    </div>
+
+    <!-- 學習單預覽視窗 -->
+    <dialog id="worksheet-preview" class="preview-dialog" aria-label="學習單預覽">
+        <div class="preview-bar">
+            <strong id="preview-title">直式除法學習單預覽</strong>
+            <div class="preview-bar-actions">
+                <button type="button" id="confirm-print" class="btn btn-red">列印 / 存為 PDF</button>
+                <button type="button" id="close-preview" class="btn btn-gray">關閉預覽</button>
+            </div>
+            <p>列印設定請選 A4、直向、縮放 100%，並關閉頁首與頁尾；目的地可選擇「另存為 PDF」。</p>
+        </div>
+        <iframe id="worksheet-frame" title="直式除法學習單內容"></iframe>
+    </dialog>
+
+    <script>
+        'use strict';
+
+        let currentMode = 2; // 2: 二位數÷一位數, 3: 三位數÷一位數
+        let currentProblem = null;
+        let userAnswers = {};
+        let selectedBoxId = null;
+        let sheetCache = null;
+
+        const problemGrid = document.getElementById('problem-grid');
+        const problemBadge = document.getElementById('problem-badge');
+        const numberPad = document.getElementById('number-pad');
+        const messageEl = document.getElementById('message');
+        const multListEl = document.getElementById('mult-list');
+        const helperTitle = document.getElementById('helper-title');
+        const wsTypeTag = document.getElementById('ws-type-tag');
+        const wsMessage = document.getElementById('worksheet-message');
+        const qCountSelect = document.getElementById('q-count');
+        const includeAnswersCheckbox = document.getElementById('include-answers');
+        const previewDialog = document.getElementById('worksheet-preview');
+        const previewFrame = document.getElementById('worksheet-frame');
+        const confirmPrintBtn = document.getElementById('confirm-print');
+
+        function modeLabel(mode) {
+            return mode === 2 ? '二位數 ÷ 一位數' : '三位數 ÷ 一位數';
+        }
+
+        // --- 出題演算法（保留原二位數與三位數引導邏輯） ---
+        function createProblem(mode) {
+            const divisor = Math.floor(Math.random() * 8) + 2; // 2~9
+
+            if (mode === 2) {
+                let dividend = Math.floor(Math.random() * 90) + 10; // 10~99
+                if (dividend < divisor) dividend += divisor;
+
+                const d1 = Math.floor(dividend / 10);
+                const d2 = dividend % 10;
+
+                const q1 = Math.floor(d1 / divisor);
+                const prod1 = q1 * divisor;
+                const sub1 = d1 - prod1;
+                const dropDown = sub1 * 10 + d2;
+                const q2 = Math.floor(dropDown / divisor);
+                const prod2 = q2 * divisor;
+                const rem = dropDown - prod2;
+
+                return {
+                    mode: 2,
+                    divisor,
+                    dividend,
+                    quotient: q1 * 10 + q2,
+                    remainder: rem,
+                    d1, d2,
+                    showStep1: q1 > 0,
+                    solution: {
+                        q1, q2,
+                        s1_1: prod1,
+                        s1_2: 0,
+                        s2_1: sub1,
+                        s2_2: d2,
+                        s3_1: Math.floor(prod2 / 10),
+                        s3_2: prod2 % 10,
+                        rem
+                    }
+                };
+            } else {
+                // 三位數：百位數 >= 除數（維持原版三階段引導）
+                const d1 = Math.floor(Math.random() * (9 - divisor + 1)) + divisor;
+                const d2 = Math.floor(Math.random() * 10);
+                const d3 = Math.floor(Math.random() * 10);
+                const dividend = d1 * 100 + d2 * 10 + d3;
+
+                // 第一階段 (百位)
+                const q1 = Math.floor(d1 / divisor);
+                const p1 = q1 * divisor;
+                const rem1 = d1 - p1;
+
+                // 第二階段 (十位)
+                const val2 = rem1 * 10 + d2;
+                const q2 = Math.floor(val2 / divisor);
+                const p2 = q2 * divisor;
+                const rem2 = val2 - p2;
+
+                // 第三階段 (個位)
+                const val3 = rem2 * 10 + d3;
+                const q3 = Math.floor(val3 / divisor);
+                const p3 = q3 * divisor;
+                const rem3 = val3 - p3;
+
+                return {
+                    mode: 3,
+                    divisor,
+                    dividend,
+                    quotient: q1 * 100 + q2 * 10 + q3,
+                    remainder: rem3,
+                    d1, d2, d3,
+                    solution: {
+                        q1, q2, q3,
+                        s1_1: p1,
+                        s2_1: rem1,
+                        s2_2: d2,
+                        s3_1: Math.floor(p2 / 10),
+                        s3_2: p2 % 10,
+                        s4_1: rem2,
+                        s4_2: d3,
+                        s5_1: Math.floor(p3 / 10),
+                        s5_2: p3 % 10,
+                        rem: rem3
+                    }
+                };
+            }
+        }
+
+        function updateHelperTable(n) {
+            helperTitle.textContent = `${n} 的乘法表`;
+            multListEl.innerHTML = '';
+            for (let i = 1; i <= 9; i++) {
+                const item = document.createElement('div');
+                item.className = 'mult-item';
+                item.textContent = `${n} × ${i} = ${n * i}`;
+                multListEl.appendChild(item);
+            }
+        }
+
+        function buildGridTemplate(mode) {
+            problemGrid.className = `division-grid mode-${mode}`;
+            if (mode === 2) {
+                problemGrid.innerHTML = `
+                    <div class="division-symbol"></div>
+
+                    <div class="cell quotient-cell" style="grid-row: 1; grid-column: 3;"><div class="box" id="q1">?</div></div>
+                    <div class="cell quotient-cell" style="grid-row: 1; grid-column: 4;"><div class="box" id="q2">?</div></div>
+
+                    <div class="cell static-num" style="grid-row: 2; grid-column: 1;" id="divisor"></div>
+                    <div class="cell static-num" style="grid-row: 2; grid-column: 3;" id="d1"></div>
+                    <div class="cell static-num" style="grid-row: 2; grid-column: 4;" id="d2"></div>
+
+                    <div class="cell" style="grid-row: 3; grid-column: 3;" id="c_s1_1"><div class="box" id="s1_1">?</div></div>
+                    <div class="cell" style="grid-row: 3; grid-column: 4;" id="c_s1_2"><div class="box" id="s1_2">?</div></div>
+
+                    <div class="cell line" style="grid-row: 4; grid-column: 3 / span 2;" id="line1"></div>
+
+                    <div class="cell" style="grid-row: 5; grid-column: 3;" id="c_s2_1"><div class="box" id="s2_1">?</div></div>
+                    <div class="cell" style="grid-row: 5; grid-column: 4;" id="c_s2_2"><div class="box" id="s2_2">?</div></div>
+
+                    <div class="cell" style="grid-row: 6; grid-column: 3;" id="c_s3_1"><div class="box" id="s3_1">?</div></div>
+                    <div class="cell" style="grid-row: 6; grid-column: 4;" id="c_s3_2"><div class="box" id="s3_2">?</div></div>
+
+                    <div class="cell line" style="grid-row: 7; grid-column: 3 / span 2;" id="line2"></div>
+
+                    <div class="cell" style="grid-row: 8; grid-column: 4;" id="c_rem"><div class="box" id="rem">?</div></div>
+                `;
+            } else {
+                problemGrid.innerHTML = `
+                    <div class="division-symbol"></div>
+
+                    <div class="cell quotient-cell" style="grid-row: 1; grid-column: 3;"><div class="box" id="q1">?</div></div>
+                    <div class="cell quotient-cell" style="grid-row: 1; grid-column: 4;"><div class="box" id="q2">?</div></div>
+                    <div class="cell quotient-cell" style="grid-row: 1; grid-column: 5;"><div class="box" id="q3">?</div></div>
+
+                    <div class="cell static-num" style="grid-row: 2; grid-column: 1;" id="divisor"></div>
+                    <div class="cell static-num" style="grid-row: 2; grid-column: 3;" id="d1"></div>
+                    <div class="cell static-num" style="grid-row: 2; grid-column: 4;" id="d2"></div>
+                    <div class="cell static-num" style="grid-row: 2; grid-column: 5;" id="d3"></div>
+
+                    <div class="cell" style="grid-row: 3; grid-column: 3;" id="c_s1_1"><div class="box" id="s1_1">?</div></div>
+
+                    <div class="cell line" style="grid-row: 4; grid-column: 3 / span 2;" id="line1"></div>
+
+                    <div class="cell" style="grid-row: 5; grid-column: 3;" id="c_s2_1"><div class="box" id="s2_1">?</div></div>
+                    <div class="cell" style="grid-row: 5; grid-column: 4;" id="c_s2_2"><div class="box" id="s2_2">?</div></div>
+
+                    <div class="cell" style="grid-row: 6; grid-column: 3;" id="c_s3_1"><div class="box" id="s3_1">?</div></div>
+                    <div class="cell" style="grid-row: 6; grid-column: 4;" id="c_s3_2"><div class="box" id="s3_2">?</div></div>
+
+                    <div class="cell line" style="grid-row: 7; grid-column: 3 / span 2;" id="line2"></div>
+
+                    <div class="cell" style="grid-row: 8; grid-column: 4;" id="c_s4_1"><div class="box" id="s4_1">?</div></div>
+                    <div class="cell" style="grid-row: 8; grid-column: 5;" id="c_s4_2"><div class="box" id="s4_2">?</div></div>
+
+                    <div class="cell" style="grid-row: 9; grid-column: 4;" id="c_s5_1"><div class="box" id="s5_1">?</div></div>
+                    <div class="cell" style="grid-row: 9; grid-column: 5;" id="c_s5_2"><div class="box" id="s5_2">?</div></div>
+
+                    <div class="cell line" style="grid-row: 10; grid-column: 4 / span 2;" id="line3"></div>
+
+                    <div class="cell" style="grid-row: 11; grid-column: 5;" id="c_rem"><div class="box" id="rem">?</div></div>
+                `;
+            }
+        }
+
+        function renderProblem(problem) {
+            currentProblem = problem;
+            userAnswers = {};
+            selectedBoxId = null;
+            messageEl.textContent = '';
+            numberPad.classList.remove('active');
+
+            buildGridTemplate(problem.mode);
+            updateHelperTable(problem.divisor);
+            problemBadge.textContent = `${problem.dividend} ÷ ${problem.divisor}`;
+
+            document.getElementById('divisor').textContent = problem.divisor;
+            document.getElementById('d1').textContent = problem.d1;
+            document.getElementById('d2').textContent = problem.d2;
+
+            if (problem.mode === 2) {
+                const line1 = document.getElementById('line1');
+                const line2 = document.getElementById('line2');
+                const c_s1_1 = document.getElementById('c_s1_1');
+                const c_s1_2 = document.getElementById('c_s1_2');
+                const c_s2_1 = document.getElementById('c_s2_1');
+                const c_s2_2 = document.getElementById('c_s2_2');
+                const c_s3_1 = document.getElementById('c_s3_1');
+                const c_s3_2 = document.getElementById('c_s3_2');
+                const c_rem = document.getElementById('c_rem');
+
+                if (!problem.showStep1) {
+                    [c_s1_1, c_s1_2, c_s2_1, c_s2_2, line1].forEach(el => {
+                        el.style.visibility = 'hidden';
+                    });
+                    c_s3_1.style.gridRow = '3';
+                    c_s3_2.style.gridRow = '3';
+                    line2.style.gridRow = '4';
+                    c_rem.style.gridRow = '5';
+                }
+            } else {
+                document.getElementById('d3').textContent = problem.d3;
+                const sol = problem.solution;
+                if (sol.s2_1 === 0) document.getElementById('c_s2_1').style.visibility = 'hidden';
+                if (sol.s3_1 === 0) document.getElementById('c_s3_1').style.visibility = 'hidden';
+                if (sol.s4_1 === 0) document.getElementById('c_s4_1').style.visibility = 'hidden';
+                if (sol.s5_1 === 0) document.getElementById('c_s5_1').style.visibility = 'hidden';
+            }
+        }
+
+        function generateProblem() {
+            renderProblem(createProblem(currentMode));
+        }
+
+        function selectBox(box) {
+            if (!box || box.classList.contains('static-num') || box.parentNode.style.visibility === 'hidden') return;
+            document.querySelectorAll('.box').forEach(b => b.classList.remove('selected'));
+            box.classList.add('selected');
+            selectedBoxId = box.id;
+            numberPad.classList.add('active');
+            messageEl.textContent = '請從右側鍵盤或電腦鍵盤輸入數字';
+            messageEl.style.color = '#64748b';
+        }
+
+        function clearSelection() {
+            if (selectedBoxId) {
+                const el = document.getElementById(selectedBoxId);
+                if (el) el.classList.remove('selected');
+            }
+            selectedBoxId = null;
+            numberPad.classList.remove('active');
+        }
+
+        function inputDigit(rawVal) {
+            if (!selectedBoxId) return;
+            const box = document.getElementById(selectedBoxId);
+            if (!box) return;
+
+            box.classList.remove('correct', 'incorrect', 'auto-filled');
+
+            if (rawVal === 'clear') {
+                box.textContent = '?';
+                delete userAnswers[selectedBoxId];
+                return;
+            }
+
+            const val = parseInt(rawVal, 10);
+            box.textContent = val;
+            userAnswers[selectedBoxId] = val;
+
+            autoFillLogic(selectedBoxId, val);
+            messageEl.textContent = '';
+        }
+
+        function autoFillLogic(id, val) {
+            const divisor = currentProblem.divisor;
+            const sol = currentProblem.solution;
+
+            if (currentProblem.mode === 2) {
+                if (id === 'q1') {
+                    const prod = val * divisor;
+                    const s1_1_box = document.getElementById('s1_1');
+                    const s1_2_box = document.getElementById('s1_2');
+                    s1_1_box.textContent = prod;
+                    s1_1_box.classList.remove('correct', 'incorrect');
+                    s1_1_box.classList.add('auto-filled');
+                    userAnswers['s1_1'] = prod;
+                    s1_2_box.textContent = '0';
+                    s1_2_box.classList.remove('correct', 'incorrect');
+                    s1_2_box.classList.add('auto-filled');
+                    userAnswers['s1_2'] = 0;
+                } else if (id === 'q2') {
+                    const prod = val * divisor;
+                    const s3_1 = Math.floor(prod / 10);
+                    const s3_2 = prod % 10;
+                    const s3_1_box = document.getElementById('s3_1');
+                    const s3_2_box = document.getElementById('s3_2');
+                    s3_1_box.textContent = s3_1;
+                    s3_1_box.classList.remove('correct', 'incorrect');
+                    s3_1_box.classList.add('auto-filled');
+                    userAnswers['s3_1'] = s3_1;
+                    s3_2_box.textContent = s3_2;
+                    s3_2_box.classList.remove('correct', 'incorrect');
+                    s3_2_box.classList.add('auto-filled');
+                    userAnswers['s3_2'] = s3_2;
+                }
+            } else {
+                if (id === 'q1') {
+                    const prod = val * divisor;
+                    const b = document.getElementById('s1_1');
+                    b.textContent = prod;
+                    b.classList.remove('correct', 'incorrect');
+                    b.classList.add('auto-filled');
+                    userAnswers['s1_1'] = prod;
+                } else if (id === 'q2') {
+                    const prod = val * divisor;
+                    const b1 = document.getElementById('s3_1');
+                    const b2 = document.getElementById('s3_2');
+                    if (sol.s3_1 !== 0) {
+                        b1.textContent = Math.floor(prod / 10);
+                        b1.classList.remove('correct', 'incorrect');
+                        b1.classList.add('auto-filled');
+                        userAnswers['s3_1'] = Math.floor(prod / 10);
+                    }
+                    b2.textContent = prod % 10;
+                    b2.classList.remove('correct', 'incorrect');
+                    b2.classList.add('auto-filled');
+                    userAnswers['s3_2'] = prod % 10;
+                } else if (id === 'q3') {
+                    const prod = val * divisor;
+                    const b1 = document.getElementById('s5_1');
+                    const b2 = document.getElementById('s5_2');
+                    if (sol.s5_1 !== 0) {
+                        b1.textContent = Math.floor(prod / 10);
+                        b1.classList.remove('correct', 'incorrect');
+                        b1.classList.add('auto-filled');
+                        userAnswers['s5_1'] = Math.floor(prod / 10);
+                    }
+                    b2.textContent = prod % 10;
+                    b2.classList.remove('correct', 'incorrect');
+                    b2.classList.add('auto-filled');
+                    userAnswers['s5_2'] = prod % 10;
+                }
+            }
+        }
+
+        function checkAnswers() {
+            let isAllCorrect = true;
+            const solution = currentProblem.solution;
+
+            document.querySelectorAll('.box').forEach(box => {
+                if (box.classList.contains('static-num') || box.parentNode.style.visibility === 'hidden') return;
+
+                const userVal = userAnswers[box.id];
+                const correctVal = solution[box.id];
+
+                box.classList.remove('correct', 'incorrect', 'selected');
+                if (userVal === correctVal) {
+                    box.classList.add('correct');
+                } else {
+                    box.classList.add('incorrect');
+                    isAllCorrect = false;
+                }
+            });
+
+            selectedBoxId = null;
+            numberPad.classList.remove('active');
+
+            if (isAllCorrect) {
+                messageEl.textContent = '非常棒！計算完全正確！';
+                messageEl.style.color = '#16a34a';
+            } else {
+                messageEl.textContent = '還有數字不對喔，對照左側乘法表再檢查看看。';
+                messageEl.style.color = '#dc2626';
+            }
+        }
+
+        // --- 事件綁定 ---
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const nextMode = Number(btn.dataset.mode);
+                if (nextMode === currentMode) return;
+                currentMode = nextMode;
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    const isActive = Number(b.dataset.mode) === currentMode;
+                    b.classList.toggle('active', isActive);
+                    b.setAttribute('aria-selected', String(isActive));
+                });
+                wsTypeTag.textContent = modeLabel(currentMode);
+                sheetCache = null;
+                wsMessage.textContent = '';
+                generateProblem();
+            });
+        });
+
+        problemGrid.addEventListener('click', (e) => {
+            const box = e.target.closest('.box');
+            if (box) selectBox(box);
+        });
+
+        numberPad.addEventListener('click', (e) => {
+            const btn = e.target.closest('.num-btn');
+            if (!btn) return;
+            inputDigit(btn.dataset.val);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (previewDialog.open) return;
+            if (!selectedBoxId) return;
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                inputDigit(e.key);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                inputDigit('clear');
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                checkAnswers();
+            } else if (e.key === 'Escape') {
+                clearSelection();
+                messageEl.textContent = '';
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.box') && !e.target.closest('.numpad-sidebar')) {
+                if (selectedBoxId) {
+                    clearSelection();
+                    messageEl.textContent = '';
+                }
+            }
+        });
+
+        document.getElementById('check-btn').addEventListener('click', checkAnswers);
+        document.getElementById('next-btn').addEventListener('click', generateProblem);
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            if (currentProblem) renderProblem(currentProblem);
+        });
+
+        // --- A4 學習單產生與匯出（一頁 A4 放 10 題：左右兩欄、上下五列） ---
+        function formatAnswerText(p) {
+            return p.remainder === 0 ? `${p.quotient}` : `${p.quotient} … ${p.remainder}`;
+        }
+
+        function buildVerticalWorksheetTable(p, isAnswer) {
+            if (p.mode === 2) {
+                const s = p.solution;
+                const q1Text = isAnswer ? (p.showStep1 ? String(s.q1) : '&nbsp;') : '&nbsp;';
+                const q2Text = isAnswer ? String(s.q2) : '&nbsp;';
+
+                let rows = `
+                    <tr>
+                        <td class="v-div">&nbsp;</td>
+                        <td class="v-cell v-q">${q1Text}</td>
+                        <td class="v-cell v-q">${q2Text}</td>
+                    </tr>
+                    <tr>
+                        <td class="v-div v-bracket-left">${p.divisor}</td>
+                        <td class="v-cell v-bracket-top">${p.d1}</td>
+                        <td class="v-cell v-bracket-top">${p.d2}</td>
+                    </tr>
+                `;
+
+                if (isAnswer) {
+                    if (p.showStep1) {
+                        rows += `
+                            <tr>
+                                <td class="v-div">&nbsp;</td>
+                                <td class="v-cell v-rule">${s.s1_1}</td>
+                                <td class="v-cell v-rule">&nbsp;</td>
+                            </tr>
+                            <tr>
+                                <td class="v-div">&nbsp;</td>
+                                <td class="v-cell">${s.s2_1 === 0 ? '&nbsp;' : s.s2_1}</td>
+                                <td class="v-cell">${s.s2_2}</td>
+                            </tr>
+                            <tr>
+                                <td class="v-div">&nbsp;</td>
+                                <td class="v-cell v-rule">${s.s3_1 === 0 ? '&nbsp;' : s.s3_1}</td>
+                                <td class="v-cell v-rule">${s.s3_2}</td>
+                            </tr>
+                            <tr>
+                                <td class="v-div">&nbsp;</td>
+                                <td class="v-cell">&nbsp;</td>
+                                <td class="v-cell">${s.rem}</td>
+                            </tr>
+                        `;
+                    } else {
+                        rows += `
+                            <tr>
+                                <td class="v-div">&nbsp;</td>
+                                <td class="v-cell v-rule">${s.s3_1 === 0 ? '&nbsp;' : s.s3_1}</td>
+                                <td class="v-cell v-rule">${s.s3_2}</td>
+                            </tr>
+                            <tr>
+                                <td class="v-div">&nbsp;</td>
+                                <td class="v-cell">&nbsp;</td>
+                                <td class="v-cell">${s.rem}</td>
+                            </tr>
+                        `;
+                    }
+                }
+                return `<table class="vertical ${isAnswer ? 'ans-table' : ''}">${rows}</table>`;
+            } else {
+                const s = p.solution;
+                const q1Text = isAnswer ? String(s.q1) : '&nbsp;';
+                const q2Text = isAnswer ? String(s.q2) : '&nbsp;';
+                const q3Text = isAnswer ? String(s.q3) : '&nbsp;';
+
+                let rows = `
+                    <tr>
+                        <td class="v-div">&nbsp;</td>
+                        <td class="v-cell v-q">${q1Text}</td>
+                        <td class="v-cell v-q">${q2Text}</td>
+                        <td class="v-cell v-q">${q3Text}</td>
+                    </tr>
+                    <tr>
+                        <td class="v-div v-bracket-left">${p.divisor}</td>
+                        <td class="v-cell v-bracket-top">${p.d1}</td>
+                        <td class="v-cell v-bracket-top">${p.d2}</td>
+                        <td class="v-cell v-bracket-top">${p.d3}</td>
+                    </tr>
+                `;
+
+                if (isAnswer) {
+                    rows += `
+                        <tr>
+                            <td class="v-div">&nbsp;</td>
+                            <td class="v-cell v-rule">${s.s1_1}</td>
+                            <td class="v-cell">&nbsp;</td>
+                            <td class="v-cell">&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="v-div">&nbsp;</td>
+                            <td class="v-cell">${s.s2_1 === 0 ? '&nbsp;' : s.s2_1}</td>
+                            <td class="v-cell">${s.s2_2}</td>
+                            <td class="v-cell">&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="v-div">&nbsp;</td>
+                            <td class="v-cell v-rule">${s.s3_1 === 0 ? '&nbsp;' : s.s3_1}</td>
+                            <td class="v-cell v-rule">${s.s3_2}</td>
+                            <td class="v-cell">&nbsp;</td>
+                        </tr>
+                        <tr>
+                            <td class="v-div">&nbsp;</td>
+                            <td class="v-cell">&nbsp;</td>
+                            <td class="v-cell">${s.s4_1 === 0 ? '&nbsp;' : s.s4_1}</td>
+                            <td class="v-cell">${s.s4_2}</td>
+                        </tr>
+                        <tr>
+                            <td class="v-div">&nbsp;</td>
+                            <td class="v-cell">&nbsp;</td>
+                            <td class="v-cell v-rule">${s.s5_1 === 0 ? '&nbsp;' : s.s5_1}</td>
+                            <td class="v-cell v-rule">${s.s5_2}</td>
+                        </tr>
+                        <tr>
+                            <td class="v-div">&nbsp;</td>
+                            <td class="v-cell">&nbsp;</td>
+                            <td class="v-cell">&nbsp;</td>
+                            <td class="v-cell">${s.rem}</td>
+                        </tr>
+                    `;
+                }
+                return `<table class="vertical ${isAnswer ? 'ans-table' : ''}">${rows}</table>`;
+            }
+        }
+
+        function buildWorksheetHtml(problems, includeAnswers, mode) {
+            const titleLabel = `直式除法（${modeLabel(mode)}）`;
+
+            function renderQuestionCell(p, index, isAnswer) {
+                const eqText = isAnswer
+                    ? `${p.dividend} ÷ ${p.divisor} ＝ <strong>${formatAnswerText(p)}</strong>`
+                    : `${p.dividend} ÷ ${p.divisor} ＝ ____________`;
+                return `
+                    <td class="question${isAnswer ? ' is-answer' : ''}">
+                        <p class="q-title">${index + 1}. ${eqText}</p>
+                        ${buildVerticalWorksheetTable(p, isAnswer)}
+                    </td>
+                `;
+            }
+
+            function renderPages(isAnswer) {
+                let html = '';
+                const totalPages = Math.ceil(problems.length / 10);
+                for (let start = 0; start < problems.length; start += 10) {
+                    const chunk = problems.slice(start, start + 10);
+                    const pageNum = Math.floor(start / 10) + 1;
+                    html += `
+                        <section class="sheet">
+                            <h1>${titleLabel}${isAnswer ? '參考答案' : '學習單'}</h1>
+                            <p class="identity">班級：____________　姓名：____________　日期：____________　得分：________</p>
+                            <p class="instructions">${isAnswer ? '請核對商數、計算過程與餘數（整除時餘數為 0）。' : '請用直式寫出計算過程，並將商與餘數寫在橫線上（整除免寫餘數）。'}</p>
+                            <table class="questions">
+                    `;
+                    for (let i = 0; i < chunk.length; i += 2) {
+                        html += `<tr>
+                            ${renderQuestionCell(chunk[i], start + i, isAnswer)}
+                            ${chunk[i + 1] ? renderQuestionCell(chunk[i + 1], start + i + 1, isAnswer) : '<td class="question empty-cell"></td>'}
+                        </tr>`;
+                    }
+                    html += `
+                            </table>
+                            <footer>${isAnswer ? '參考答案' : '練習題'} · 第 ${pageNum} / ${totalPages} 頁</footer>
+                        </section>
+                    `;
+                }
+                return html;
+            }
+
+            return `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>${titleLabel}學習單</title>
+<style>
+@page { size: A4 portrait; margin: 10mm 12mm; }
+@page Section1 { size: 595.3pt 841.9pt; margin: 28pt 34pt; }
+div.Section1 { page: Section1; }
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    color: #111111;
+    background: #ffffff;
+    font-family: "DFKai-SB", "BiauKai", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+.sheet {
+    page-break-after: always;
+    break-after: page;
+}
+.sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+}
+h1 {
+    font-size: 16pt;
+    margin: 0 0 3px;
+}
+.identity {
+    font-size: 10pt;
+    border-bottom: 1pt solid #222222;
+    padding-bottom: 3px;
+    margin: 0;
+}
+.instructions {
+    font-size: 9pt;
+    color: #333333;
+    margin: 3px 0 4px;
+}
+.questions {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+.questions > tbody > tr {
+    page-break-inside: avoid;
+}
+.question {
+    width: 50%;
+    height: 49mm;
+    vertical-align: top;
+    padding: 2mm 3mm 1.5mm;
+    border: 0.75pt solid #bbbbbb;
+}
+.question.empty-cell {
+    border-color: #e5e7eb;
+}
+.q-title {
+    margin: 0 0 2.5mm;
+    font-size: 12.5pt;
+    line-height: 1.2;
+}
+.question.is-answer .q-title {
+    margin: 0 0 1mm;
+    font-size: 11pt;
+}
+.vertical {
+    border-collapse: collapse;
+    margin: 1mm auto 0;
+}
+.v-div, .v-cell {
+    width: 6mm;
+    height: 5.5mm;
+    text-align: center;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 13pt;
+    line-height: 1.1;
+    padding: 0;
+}
+.v-q {
+    height: 5mm;
+}
+.v-bracket-left {
+    border-right: 1.5pt solid #111111;
+    padding-right: 1.5mm;
+    width: 7mm;
+}
+.v-bracket-top {
+    border-top: 1.5pt solid #111111;
+}
+.v-rule {
+    border-bottom: 1pt solid #111111;
+}
+.ans-table .v-div,
+.ans-table .v-cell {
+    width: 5.2mm;
+    height: 4.1mm;
+    font-size: 10.5pt;
+}
+.ans-table .v-q {
+    height: 4.1mm;
+    color: #1d4ed8;
+    font-weight: bold;
+}
+footer {
+    text-align: right;
+    font-size: 8.5pt;
+    color: #555555;
+    padding-top: 3px;
+}
+@media screen {
+    body {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 12px;
+        background: #f1f5f9;
+    }
+    .sheet {
+        background: #ffffff;
+        padding: 10mm 12mm;
+        margin-bottom: 16px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+}
+</style>
+</head>
+<body>
+<div class="Section1">${renderPages(false)}${includeAnswers ? renderPages(true) : ''}</div>
+</body>
+</html>`;
+        }
+
+        function getWorksheetHtml() {
+            const count = Number(qCountSelect.value);
+            const key = `${currentMode}:${count}`;
+            if (!sheetCache || sheetCache.key !== key) {
+                sheetCache = {
+                    key,
+                    mode: currentMode,
+                    problems: Array.from({ length: count }, () => createProblem(currentMode))
+                };
+            }
+            return buildWorksheetHtml(sheetCache.problems, includeAnswersCheckbox.checked, sheetCache.mode);
+        }
+
+        document.getElementById('new-sheet-btn').addEventListener('click', () => {
+            sheetCache = null;
+            getWorksheetHtml();
+            wsMessage.textContent = `已重新產生 ${qCountSelect.value} 題「${modeLabel(currentMode)}」學習單，可列印或下載 Word。`;
+        });
+
+        qCountSelect.addEventListener('change', () => {
+            sheetCache = null;
+            wsMessage.textContent = '';
+        });
+
+        document.getElementById('print-btn').addEventListener('click', () => {
+            confirmPrintBtn.disabled = true;
+            document.getElementById('preview-title').textContent = `直式除法學習單預覽（${modeLabel(currentMode)} · ${qCountSelect.value} 題）`;
+            previewFrame.onload = () => {
+                confirmPrintBtn.disabled = false;
+            };
+            previewFrame.srcdoc = getWorksheetHtml();
+            previewDialog.showModal();
+        });
+
+        confirmPrintBtn.addEventListener('click', () => {
+            const win = previewFrame.contentWindow;
+            if (win) {
+                win.focus();
+                win.print();
+            }
+        });
+
+        document.getElementById('close-preview').addEventListener('click', () => {
+            previewDialog.close();
+        });
+
+        document.getElementById('word-btn').addEventListener('click', () => {
+            const content = getWorksheetHtml().replace(
+                '<html lang="zh-Hant">',
+                '<html lang="zh-Hant" xmlns:w="urn:schemas-microsoft-com:office:word">'
+            );
+            const blob = new Blob(['\ufeff', content], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `直式除法學習單_${currentMode === 2 ? '二位數除以一位數' : '三位數除以一位數'}_${qCountSelect.value}題.doc`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+            wsMessage.textContent = '已開始下載 Word 相容格式（.doc），可使用 Microsoft Word 開啟編輯與列印。';
+        });
+
+        // 初始化第一題
+        generateProblem();
+    </script>
+</body>
+</html>
