@@ -1285,8 +1285,12 @@
                     const pageNum = Math.floor(start / 10) + 1;
                     html += `
                         <section class="sheet">
-                            <h1>${titleLabel}${isAnswer ? '參考答案' : '學習單'}</h1>
-                            <p class="identity">班級：____________　姓名：____________　日期：____________　得分：________</p>
+                            <table class="sheet-header">
+                                <tr>
+                                    <td class="sheet-title">${titleLabel}${isAnswer ? '參考答案' : '學習單'}</td>
+                                    <td class="sheet-identity">班級：________　姓名：__________</td>
+                                </tr>
+                            </table>
                             <p class="instructions">${isAnswer ? '請核對商數、計算過程與餘數（整除時餘數為 0）。' : '請用直式寫出計算過程，並將商與餘數寫在橫線上（整除免寫餘數）。'}</p>
                             <table class="questions">
                     `;
@@ -1329,15 +1333,26 @@ body {
     page-break-after: auto;
     break-after: auto;
 }
-h1 {
-    font-size: 16pt;
-    margin: 0 0 3px;
-}
-.identity {
-    font-size: 10pt;
+.sheet-header {
+    width: 100%;
+    border-collapse: collapse;
     border-bottom: 1pt solid #222222;
-    padding-bottom: 3px;
     margin: 0;
+}
+.sheet-header td {
+    padding: 0 0 3px;
+    vertical-align: bottom;
+}
+.sheet-title {
+    font-size: 15.5pt;
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+}
+.sheet-identity {
+    font-size: 10.5pt;
+    text-align: right;
+    white-space: nowrap;
 }
 .instructions {
     font-size: 9pt;
@@ -1373,7 +1388,7 @@ h1 {
 }
 .vertical {
     border-collapse: collapse;
-    margin: 1mm auto 0;
+    margin: 1mm 0 0 4mm;
 }
 .v-div, .v-cell {
     width: 6mm;
