@@ -2,6 +2,10 @@ import { readdir, stat, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
+const DISPLAY_NAME_OVERRIDES = {
+  '數學分數計算格鬥遊戲': '數學計算格鬥遊戲',
+};
+
 const root = fileURLToPath(new URL('../', import.meta.url));
 const entries = await readdir(root, { withFileTypes: true });
 const files = new Set(entries.filter(entry => entry.isFile()).map(entry => entry.name));
@@ -9,8 +13,9 @@ const catalog = await Promise.all([...files]
   .filter(name => name.endsWith('.html') && name !== 'index.html' && !name.startsWith('.'))
   .sort()
   .map(async file => {
-    const name = file.slice(0, -5);
-    const preview = ['.jpg', '.png', '.jpeg', '.webp', '.svg'].map(ext => name + ext).find(image => files.has(image));
+    const baseName = file.slice(0, -5);
+    const name = DISPLAY_NAME_OVERRIDES[baseName] || baseName;
+    const preview = ['.jpg', '.png', '.jpeg', '.webp', '.svg'].map(ext => baseName + ext).find(image => files.has(image));
     let imgUrl = null;
     if (preview) {
       const info = await stat(path.join(root, preview));
