@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>數學分數計算格鬥遊戲</title>
+  <title>數學計算格鬥遊戲</title>
   <script src="./qrcode.js"></script>
   <script src="./pixel-art.js"></script>
   <style>
@@ -390,7 +390,7 @@
 
     .topic-list {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
       gap: 8px;
     }
 
@@ -952,8 +952,8 @@
   <!-- === 1. 首頁模式選擇 === -->
   <section id="landing-screen" class="screen active">
     <div class="landing-wrap">
-      <h1 class="hero-title">🧮 數學分數計算格鬥遊戲</h1>
-      <p class="hero-sub">分數加減與基礎運算｜老師電子白板全螢幕實況 ＋ 最多 6 位學生平板掃碼同場共鬥</p>
+      <h1 class="hero-title">🧮 數學計算格鬥遊戲</h1>
+      <p class="hero-sub">加減乘除與分數運算｜老師電子白板全螢幕實況 ＋ 最多 6 位學生平板掃碼同場共鬥</p>
 
       <div class="role-grid">
         <div class="role-card host-card">
@@ -1037,11 +1037,16 @@
 
         <div class="topic-list" id="host-topic-list">
           <label class="topic-item"><input type="checkbox" value="MATH_1"> <span>一位數加一位數</span></label>
+          <label class="topic-item"><input type="checkbox" value="MATH_7"> <span>二位數加一位數</span></label>
+          <label class="topic-item"><input type="checkbox" value="MATH_8"> <span>一位數減一位數</span></label>
+          <label class="topic-item"><input type="checkbox" value="MATH_9"> <span>二位數減一位數</span></label>
+          <label class="topic-item"><input type="checkbox" value="MATH_6"> <span>九九乘法</span></label>
+          <label class="topic-item"><input type="checkbox" value="MATH_10"> <span>二位除以一位 (整除)</span></label>
+          <label class="topic-item"><input type="checkbox" value="MATH_11"> <span>三位除以一位 (整除)</span></label>
           <label class="topic-item"><input type="checkbox" value="MATH_2" checked> <span>同分母分數加法</span></label>
           <label class="topic-item"><input type="checkbox" value="MATH_3" checked> <span>同分母分數減法</span></label>
           <label class="topic-item"><input type="checkbox" value="MATH_4"> <span>帶分數的加法</span></label>
           <label class="topic-item"><input type="checkbox" value="MATH_5"> <span>帶分數的減法</span></label>
-          <label class="topic-item"><input type="checkbox" value="MATH_6"> <span>九九乘法</span></label>
         </div>
 
         <button id="btn-host-start" class="btn btn-green" style="font-size:21px; padding:16px; margin-top:auto;" onclick="hostStartGame()" disabled>
@@ -1054,7 +1059,7 @@
   <!-- === 3. 學生平板加入／等待畫面 === -->
   <section id="student-join-screen" class="screen">
     <div class="join-card">
-      <h1>🥊 加入 6 人數學分數格鬥</h1>
+      <h1>🥊 加入 6 人數學計算格鬥</h1>
 
       <div id="student-join-form" style="display:flex; flex-direction:column; gap:12px;">
         <div>
@@ -1241,6 +1246,151 @@
   let particles = [];
   let floatingTexts = [];
   let currentQuizId = null;
+  let activeLocalMathTypes = [];
+  let currentLocalQuiz = null;
+
+  function syncActiveLessons(lessons) {
+    if (!Array.isArray(lessons)) return;
+    const encoded = lessons
+      .map((code) => {
+        const m = String(code).match(/^MATH_(\d+)$/);
+        return m ? parseInt(m[1], 10) : null;
+      })
+      .filter((n) => n !== null && n >= 101 && n <= 111)
+      .map((n) => n - 100);
+    activeLocalMathTypes = encoded;
+  }
+
+  function rndInt(min, max) {
+    return Math.floor(Math.random() * (max - min + 1)) + min;
+  }
+
+  function generateLocalSingleQ(type) {
+    if (type === 1) {
+      const a = rndInt(1, 9), b = rndInt(1, 9);
+      return { q: `${a} + ${b} = ?`, a: `${a + b}` };
+    } else if (type === 2) {
+      const d = rndInt(3, 9), a = rndInt(1, d - 1), b = rndInt(1, d - 1);
+      return { q: `${a}/${d} + ${b}/${d} = ?`, a: `${a + b}/${d}` };
+    } else if (type === 3) {
+      const d = rndInt(3, 9), v1 = rndInt(1, d - 1), v2 = rndInt(1, d - 1);
+      const a = Math.max(v1, v2), b = Math.min(v1, v2), ans = a - b;
+      return { q: `${a}/${d} - ${b}/${d} = ?`, a: ans === 0 ? "0" : `${ans}/${d}` };
+    } else if (type === 4) {
+      const d = rndInt(3, 9), w1 = rndInt(1, 5), a = rndInt(1, d - 1), w2 = rndInt(1, 5), b = rndInt(1, d - 1);
+      let totalW = w1 + w2, totalNum = a + b;
+      if (totalNum >= d) { totalW++; totalNum -= d; }
+      return { q: `${w1}又${a}/${d} + ${w2}又${b}/${d} = ?`, a: totalNum === 0 ? `${totalW}` : `${totalW}又${totalNum}/${d}` };
+    } else if (type === 5) {
+      const d = rndInt(3, 9), w1 = rndInt(3, 8), a = rndInt(1, d - 1), w2 = rndInt(1, w1 - 1), b = rndInt(1, d - 1);
+      let totalW = w1 - w2, totalNum = a - b;
+      if (totalNum < 0) { totalW--; totalNum += d; }
+      const ansStr = totalNum === 0 ? `${totalW}` : (totalW === 0 ? `${totalNum}/${d}` : `${totalW}又${totalNum}/${d}`);
+      return { q: `${w1}又${a}/${d} - ${w2}又${b}/${d} = ?`, a: ansStr };
+    } else if (type === 6) {
+      const a = rndInt(2, 9), b = rndInt(2, 9);
+      return { q: `${a} x ${b} = ?`, a: `${a * b}` };
+    } else if (type === 7) {
+      const a = rndInt(10, 99), b = rndInt(1, 9);
+      return { q: `${a} + ${b} = ?`, a: `${a + b}` };
+    } else if (type === 8) {
+      const a = rndInt(1, 9), b = rndInt(1, a);
+      return { q: `${a} - ${b} = ?`, a: `${a - b}` };
+    } else if (type === 9) {
+      const a = rndInt(10, 99), b = rndInt(1, 9);
+      return { q: `${a} - ${b} = ?`, a: `${a - b}` };
+    } else if (type === 10) {
+      const b = rndInt(2, 9);
+      const q = rndInt(Math.ceil(10 / b), Math.floor(99 / b));
+      return { q: `${b * q} ÷ ${b} = ?`, a: `${q}` };
+    } else if (type === 11) {
+      const b = rndInt(2, 9);
+      const q = rndInt(Math.ceil(100 / b), Math.floor(999 / b));
+      return { q: `${b * q} ÷ ${b} = ?`, a: `${q}` };
+    }
+    const a = rndInt(1, 9), b = rndInt(1, 9);
+    return { q: `${a} + ${b} = ?`, a: `${a + b}` };
+  }
+
+  function createLocalMathQuiz(types) {
+    const type = types[Math.floor(Math.random() * types.length)];
+    const correctData = generateLocalSingleQ(type);
+    const options = new Set([correctData.a]);
+    let failSafe = 0;
+
+    if ([7, 8, 9, 10, 11].includes(type)) {
+      const ansNum = parseInt(correctData.a, 10);
+      const deltas = type === 11
+        ? [-20, -10, -2, -1, 1, 2, 10, 20]
+        : (type === 8 ? [-3, -2, -1, 1, 2, 3, 4] : [-10, -3, -2, -1, 1, 2, 3, 10]);
+      const minVal = type === 8 ? 0 : 1;
+      while (options.size < 4 && failSafe < 100) {
+        const candidate = ansNum + deltas[Math.floor(Math.random() * deltas.length)];
+        if (candidate >= minVal && (type !== 8 || candidate <= 9)) {
+          options.add(String(candidate));
+        }
+        failSafe++;
+      }
+    }
+
+    while (options.size < 4 && failSafe < 100) {
+      options.add(generateLocalSingleQ(type).a);
+      failSafe++;
+    }
+    while (options.size < 4) {
+      options.add(String(rndInt(1, 99)));
+    }
+    return {
+      question: correctData.q,
+      options: Array.from(options).sort(() => Math.random() - 0.5),
+      answer: correctData.a,
+    };
+  }
+
+  function parseMathTerm(term) {
+    const t = term.trim();
+    let m = t.match(/^(\d+)又(\d+)\/(\d+)$/);
+    if (m) return Number(m[1]) + Number(m[2]) / Number(m[3]);
+    m = t.match(/^(\d+)\/(\d+)$/);
+    if (m) return Number(m[1]) / Number(m[2]);
+    m = t.match(/^\d+$/);
+    if (m) return Number(t);
+    return null;
+  }
+
+  function solveServerMathQuiz(question, options) {
+    if (typeof question !== "string" || !Array.isArray(options) || options.length < 2) return null;
+    const m = question.trim().match(/^([^\s]+)\s*([+\-x×÷])\s*([^\s=]+)\s*=/);
+    if (!m) return null;
+    const left = parseMathTerm(m[1]);
+    const right = parseMathTerm(m[3]);
+    if (left === null || right === null) return null;
+    let target;
+    if (m[2] === "+") target = left + right;
+    else if (m[2] === "-") target = left - right;
+    else if (m[2] === "x" || m[2] === "×") target = left * right;
+    else if (m[2] === "÷") target = right !== 0 ? left / right : null;
+    if (target === null) return null;
+
+    const denMatch = m[1].match(/\/(\d+)$/);
+    const expectedDen = denMatch ? denMatch[1] : null;
+    let correctOpt = null;
+    for (const opt of options) {
+      const optStr = String(opt);
+      const val = parseMathTerm(optStr);
+      if (val !== null && Math.abs(val - target) < 1e-6) {
+        if (!correctOpt) correctOpt = opt;
+        if (expectedDen && optStr.endsWith(`/${expectedDen}`)) {
+          correctOpt = opt;
+          break;
+        }
+      }
+    }
+    if (correctOpt === null) return null;
+    const wrongOpt = options.find((opt) => opt !== correctOpt);
+    if (wrongOpt === undefined) return null;
+    return { correctOpt, wrongOpt };
+  }
 
   // === 8-Bit 復古街機音效合成器 (Web Audio API) ===
   let audioCtx = null;
@@ -1486,6 +1636,7 @@
   function handleServerMessage(msg) {
     switch (msg.type) {
       case "welcome": {
+        syncActiveLessons(msg.lessons);
         if (typeof msg.maxPlayers === "number") {
           currentMaxPlayers = msg.maxPlayers;
           syncMaxPlayersUI();
@@ -1497,6 +1648,7 @@
       }
 
       case "roster": {
+        syncActiveLessons(msg.lessons);
         if (typeof msg.maxPlayers === "number") {
           currentMaxPlayers = msg.maxPlayers;
           syncMaxPlayersUI();
@@ -1552,6 +1704,7 @@
       }
 
       case "phase": {
+        syncActiveLessons(msg.lessons);
         if (msg.phase === "playing") {
           document.getElementById("pause-overlay").classList.remove("active");
           document.getElementById("result-overlay").classList.remove("active");
@@ -1634,7 +1787,9 @@
         if (role !== "player" && !hostIsPlaying) return;
         document.getElementById("quiz-modal").classList.remove("active");
         currentQuizId = null;
-        showQuizFeedback(msg.isCorrect, msg.correct);
+        const displayCorrect = currentLocalQuiz ? currentLocalQuiz.answer : msg.correct;
+        currentLocalQuiz = null;
+        showQuizFeedback(msg.isCorrect, displayCorrect);
         playSound(msg.isCorrect ? "heal" : "error");
         break;
       }
@@ -1857,19 +2012,35 @@
     return res;
   }
 
-  // === 數學分數答題 ===
+  // === 數學計算答題 ===
   function openQuizModal(q) {
-    document.getElementById("quiz-question-text").innerHTML = formatMathText(q.question);
+    let displayQ = q;
+    let serverSolve = null;
+    currentLocalQuiz = null;
+
+    if (activeLocalMathTypes.length > 0) {
+      serverSolve = solveServerMathQuiz(q.question, q.options);
+      if (serverSolve) {
+        currentLocalQuiz = createLocalMathQuiz(activeLocalMathTypes);
+        displayQ = currentLocalQuiz;
+      }
+    }
+
+    document.getElementById("quiz-question-text").innerHTML = formatMathText(displayQ.question);
     const grid = document.getElementById("quiz-options-grid");
     grid.innerHTML = "";
-    q.options.forEach((opt) => {
+    displayQ.options.forEach((opt) => {
       const btn = document.createElement("button");
       btn.className = "quiz-opt-btn";
       btn.innerHTML = formatMathText(opt);
       btn.onclick = (e) => {
         e.currentTarget.blur();
         if (!currentQuizId) return;
-        sendWS({ type: "answerQuiz", quizId: currentQuizId, answer: opt });
+        let payloadAns = opt;
+        if (currentLocalQuiz && serverSolve) {
+          payloadAns = (opt === currentLocalQuiz.answer) ? serverSolve.correctOpt : serverSolve.wrongOpt;
+        }
+        sendWS({ type: "answerQuiz", quizId: currentQuizId, answer: payloadAns });
         grid.querySelectorAll("button").forEach((b) => (b.disabled = true));
       };
       grid.appendChild(btn);
@@ -1987,7 +2158,7 @@
     }
 
     // 1. 8-Bit 復古街機夜景背景
-    window.PixelArt.drawArcadeBackground(ctx, renderCamX, GAME_WIDTH, GAME_HEIGHT, Z_MIN, now, [{ text: "數學道場", color: "#38bdf8" }, { text: "分數格鬥", color: "#f472b6" }, { text: "計算王者", color: "#facc15" }, { text: "KO 挑戰", color: "#4ade80" }]);
+    window.PixelArt.drawArcadeBackground(ctx, renderCamX, GAME_WIDTH, GAME_HEIGHT, Z_MIN, now, [{ text: "數學道場", color: "#38bdf8" }, { text: "數學格鬥", color: "#f472b6" }, { text: "計算王者", color: "#facc15" }, { text: "KO 挑戰", color: "#4ade80" }]);
 
     // 2. 收集並依 Z 軸深度排序所有角色、敵人、木箱
     const drawList = [];
@@ -2539,7 +2710,14 @@
       alert("請至少勾選一個數學單元！");
       return;
     }
-    sendWS({ type: "startGame", lessons: checked });
+    const hasNewMath = checked.some((v) => {
+      const m = v.match(/^MATH_(\d+)$/);
+      return m && parseInt(m[1], 10) >= 7;
+    });
+    const lessonsPayload = hasNewMath
+      ? ["MATH_1", ...checked.map((v) => `MATH_${100 + parseInt(v.slice(5), 10)}`)]
+      : checked;
+    sendWS({ type: "startGame", lessons: lessonsPayload });
   };
 
   window.hostTogglePause = () => {
