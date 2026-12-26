@@ -546,6 +546,117 @@
         const PAGE_NUMBER_REGEX = /^[\s~～\-－—PpＰ第頁\.．\d０-９]+$/;
         const HEADER_CHARS_REGEX = /^[科目領域年級班座號姓名成績分數家長簽\s:：_＿\-]+$/;
 
+        // ================= 最上方標題 =================
+        // 第一頁最上方的標題（校名、日期、學習單元、教育目標、姓名格…）不框：
+        // 找到第一個大題、題號或「※」說明，它上方的內容全部算標題。
+        const NOTE_REGEX = /^\s*[※◎＊]/;
+        const SCORE_TABLE_ROW_REGEX = /^[分數人不及格以上下\d\s\-－~～]+$/;
+        let titleTexts = new Set(); // 第一頁標題的文字，用來辨認後面各頁重複的標題
+        function dropTopTitle(items, pageWidth, pageHeight) {
+            const rowsOf = list => {
+                const rows = [];
+                list.slice().sort((a, b) => a.top - b.top).forEach(it => {
+                    const row = rows.find(r => Math.min(r.bottom, it.top + it.height) - Math.max(r.top, it.top) > Math.min(it.height, r.bottom - r.top) * 0.3);
+                    if (row) { row.items.push(it); row.top = Math.min(row.top, it.top); row.bottom = Math.max(row.bottom, it.top + it.height); }
+                    else rows.push({ top: it.top, bottom: it.top + it.height, items: [it] });
+                });
+                rows.forEach(r => {
+                    r.items.sort((a, b) => a.left - b.left);
+                    r.text = r.items.map(it => it.text).join('').trim();
+                    // 開頭是小數或日期（如「115.10.21」）時不是題號
+                    r.isStart = SECTION_REGEX.test(r.text) || NOTE_REGEX.test(r.text) ||
+                        (QUESTION_REGEX.test(r.text) && !/^[0-9０-９]+[\.．][0-9０-９]/.test(r.items[0].text.trim()));
+                });
+                return rows;
+            };
+            // 左右兩欄分開看，免得題號被同一列另一欄的文字擋住
+            const upper = items.filter(it => it.top < pageHeight * 0.45);
+            const midX = pageWidth / 2;
+            const halves = [
+                rowsOf(upper.filter(it => it.left + it.width / 2 < midX || it.left < midX - 50)),
+                rowsOf(upper.filter(it => it.left + it.width / 2 >= midX && it.left >= midX - 50))
+            ];
+            const starts = halves.flat().filter(r => r.isStart);
+            if (!starts.length) return null;
+            const first = starts.reduce((a, b) => (b.top < a.top ? b : a));
+            // 另一欄可能從上一題的後半段開始，會比第一個題號略高一點
+            const contentTop = first.top - (first.bottom - first.top) * 0.8;
+
+            // 標題下方的成績分布表（分數、人數）也不框
+            const scoreTable = [];
+            halves.forEach(rows => {
+                const startRow = rows.find(r => r.isStart);
+                const above = rows.filter(r => !startRow || r.top < startRow.top);
+                if (above.some(r => r.text.includes('分數') && r.text.includes('人數'))) {
+                    above.filter(r => SCORE_TABLE_ROW_REGEX.test(r.text)).forEach(r => scoreTable.push(...r.items));
+                }
+            });
+            return items.filter(it => it.top + it.height / 2 >= contentTop && !scoreTable.includes(it));
+        }
+
+        // ================= 空行分框 =================
+        // 空白達到這麼多列，就分成不同的框
+        const BLANK_ROWS_TO_SPLIT = 2;
+
+        function median(values) {
+            const v = values.slice().sort((a, b) => a - b);
+            return v.length ? v[Math.floor(v.length / 2)] : 0;
+        }
+
+        // 區域內最長的連續空白（像素）；axis 為 'y' 時由上往下量，'x' 時由左往右量。
+        // 直接看考卷影像，中間有圖形、表格線或作答線時就不算空行。
+        function longestBlankRun(canvas, x0, y0, x1, y1, axis) {
+            const left = Math.max(0, Math.floor(x0)), top = Math.max(0, Math.floor(y0));
+            const w = Math.min(canvas.width, Math.ceil(x1)) - left, h = Math.min(canvas.height, Math.ceil(y1)) - top;
+            if (w <= 0 || h <= 0) return 0;
+            const data = canvas.getContext('2d').getImageData(left, top, w, h).data;
+            const outer = axis === 'y' ? h : w, inner = axis === 'y' ? w : h;
+            let best = 0, run = 0;
+            for (let i = 0; i < outer; i++) {
+                let ink = false;
+                for (let j = 0; j < inner && !ink; j++) {
+                    const k = (axis === 'y' ? i * w + j : j * w + i) * 4;
+                    ink = data[k] + data[k + 1] + data[k + 2] < 540;
+                }
+                run = ink ? 0 : run + 1;
+                if (run > best) best = run;
+            }
+            return best;
+        }
+
+        // 把一題的各行，在空了兩列以上的地方切開。橫書由上往下看，直書（vertical）由右往左看。
+        function splitAtBlankRows(groups, canvas, vertical) {
+            if (!canvas) return groups;
+            const size = l => vertical ? l.right - l.left : l.bottom - l.top;
+            const center = l => vertical ? -(l.left + l.right) / 2 : (l.top + l.bottom) / 2;
+            const lineSize = median(groups.flat().map(size));
+            const steps = [];
+            groups.forEach(g => g.forEach((l, i) => {
+                const d = i ? center(l) - center(g[i - 1]) : 0;
+                if (d > lineSize * 0.8 && d < lineSize * 3) steps.push(d);
+            }));
+            // 一列的行距：取實際行距，但不讓少數寬鬆的行把標準拉太大
+            const pitch = Math.min(Math.max(median(steps) || lineSize * 1.5, lineSize), lineSize * 2);
+            const result = [];
+            groups.forEach(g => {
+                let part = [];
+                g.forEach(line => {
+                    if (part.length) {
+                        const all = part.concat(line);
+                        const gap = vertical
+                            ? longestBlankRun(canvas, (line.left + line.right) / 2, Math.min(...all.map(l => l.top)),
+                                Math.min(...part.map(l => (l.left + l.right) / 2)), Math.max(...all.map(l => l.bottom)), 'x')
+                            : longestBlankRun(canvas, Math.min(...all.map(l => l.left)), Math.max(...part.map(l => (l.top + l.bottom) / 2)),
+                                Math.max(...all.map(l => l.right)), (line.top + line.bottom) / 2, 'y');
+                        if (gap >= pitch * BLANK_ROWS_TO_SPLIT) { result.push(part); part = []; }
+                    }
+                    part.push(line);
+                });
+                if (part.length) result.push(part);
+            });
+            return result;
+        }
+
         // ================= 自動判斷排版 =================
         // 依文字位置判斷：直書（字一個個往下排）或橫書；橫書再找中間空白決定單欄或雙欄。
         function autoLayoutQuestions(spans, interactionLayer, pageWidth, pageHeight, pageNum) {
@@ -598,14 +709,28 @@
 
             // 橫書：第一頁略過頂端標題列與跨越中線的標題
             const midX = pageWidth / 2;
-            let bodyItems = items.filter(it => {
+            const untitled = pageNum === 1 ? dropTopTitle(items, pageWidth, pageHeight) : null;
+            let bodyItems = untitled || items.filter(it => {
                 if (pageNum !== 1) return true;
                 if (headerSet.includes(it)) return false;
                 return !(it.top < pageHeight * 0.1 || (it.left < midX - 50 && it.left + it.width > midX + 50));
             });
 
-            // 頁尾的頁碼不框
-            bodyItems = bodyItems.filter(it => !(it.top > pageHeight * 0.93 && PAGE_NUMBER_REGEX.test(it.text)));
+            // 有些考卷每一頁頂端都重複印標題：和第一頁標題文字相同的也不框
+            if (pageNum === 1) {
+                titleTexts = new Set(untitled ? items.filter(it => !untitled.includes(it)).map(it => it.text.trim()) : []);
+            } else {
+                const repeated = bodyItems.filter(it => it.top < pageHeight * 0.1 && titleTexts.has(it.text.trim()));
+                // 至少要有一段夠長的文字相同，免得只是碰巧相同的數字
+                const anchors = repeated.filter(it => it.text.trim().length >= 4);
+                bodyItems = bodyItems.filter(it => !(repeated.includes(it) &&
+                    anchors.some(a => Math.abs(a.top - it.top) < a.height * 0.5)));
+            }
+
+            // 頁尾的頁碼不框；緊鄰著其他文字的數字（如「84＝」）是題目內容，不是頁碼
+            bodyItems = bodyItems.filter(it => !(it.top > pageHeight * 0.93 && PAGE_NUMBER_REGEX.test(it.text) &&
+                !items.some(o => !PAGE_NUMBER_REGEX.test(o.text) && Math.abs(o.top - it.top) < it.height * 0.5 &&
+                    Math.max(o.left - (it.left + it.width), it.left - (o.left + o.width)) < it.height * 0.5)));
 
             // 結尾提醒語（如「請仔細檢查考卷」）常置中橫跨兩欄：整列取出，獨立成一個框
             const rows = [];
@@ -647,7 +772,24 @@
                     right - left + padding * 2, bottom - top + padding * 2);
                 bodyItems = bodyItems.filter(it => !picked.includes(it));
             });
-            const gutterX = findColumnGutter(bodyItems, pageWidth, pageHeight);
+            // 第一頁橫跨兩欄的整列文字（例如第一大題的標題）不參與分欄，雙欄時獨立成框
+            const wideItems = untitled ? bodyItems.filter(it => it.left < midX - 50 && it.left + it.width > midX + 50) : [];
+            const gutterX = findColumnGutter(bodyItems.filter(it => !wideItems.includes(it)), pageWidth, pageHeight);
+            if (gutterX !== null && wideItems.length) {
+                let grown = true;
+                while (grown) {
+                    grown = false;
+                    bodyItems.forEach(it => {
+                        if (wideItems.includes(it)) return;
+                        const near = wideItems.some(w =>
+                            Math.min(w.top + w.height, it.top + it.height) - Math.max(w.top, it.top) > it.height * 0.5 &&
+                            Math.max(it.left - (w.left + w.width), w.left - (it.left + it.width)) < it.height * 1.5);
+                        if (near) { wideItems.push(it); grown = true; }
+                    });
+                }
+                bodyItems = bodyItems.filter(it => !wideItems.includes(it));
+                processRegion(wideItems.map(it => it.span), interactionLayer, { type: 'single', figures });
+            }
             // 提醒語下方的內容不併入上一題；只影響提醒語所在的那一欄
             const breaksFor = (x0, x1) => breaks.filter(b => b.right > x0 && b.left < x1).map(b => b.y);
             if (gutterX === null) {
@@ -895,7 +1037,8 @@
                 });
                 groups.forEach(gr => gr.sort((a, b) => b.right - a.right));
                 const questions = [];
-                groups.forEach(gr => questions.push(...splitAroundFigures(gr, figures)));
+                splitAtBlankRows(groups, interactionLayer.parentElement.querySelector('canvas'), true)
+                    .forEach(gr => questions.push(...splitAroundFigures(gr, figures)));
 
                 // 不超出上下分界
                 if (cut) questions.forEach(qq => {
@@ -933,6 +1076,13 @@
             }
             const midX = pageWidth / 2;
             const midY = pageHeight / 2;
+            const layerRect = interactionLayer.getBoundingClientRect();
+            // 上下雙欄是直書，標題在最右側，不適用「最上方標題」的判斷
+            const untitled = pageNum === 1 && format !== 'horizontal-updown-double'
+                ? dropTopTitle(spans.filter(span => span.textContent.trim())
+                    .map(span => ({ span, text: span.textContent, ...spanRect(span, layerRect) })), pageWidth, pageHeight)
+                : null;
+            const keptSpans = untitled && new Set(untitled.map(it => it.span));
             
             let leftSpans = [], rightSpans = [];
             let rightTopSpans = [], rightBottomSpans = [], leftTopSpans = [], leftBottomSpans = [];
@@ -945,7 +1095,9 @@
                 const centerX = left + width / 2; 
                 const centerY = top + height / 2;
 
-                if (pageNum === 1) {
+                if (keptSpans) {
+                    if (!keptSpans.has(span)) return;
+                } else if (pageNum === 1) {
                     if (top < pageHeight * 0.1 || (left < midX - 50 && left + width > midX + 50)) return;
                 }
 
@@ -1073,7 +1225,8 @@
             if (current) groups.push(current);
 
             let questions = [];
-            groups.forEach(g => questions.push(...splitAroundFigures(g, figures)));
+            splitAtBlankRows(groups, interactionLayer.parentElement.querySelector('canvas'), false)
+                .forEach(g => questions.push(...splitAroundFigures(g, figures)));
 
             const padding = 6;
             const minGap = 5; 
