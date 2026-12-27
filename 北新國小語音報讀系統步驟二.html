@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PDF 考卷朗讀輔助系統</title>
+    <script src="./多音字念法.js"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PDF.js core and worker -->
@@ -1244,7 +1245,7 @@
             activeBox = boxElement;
             activeBox.classList.add('active-read');
             
-            const cleanText = readMathExpressions(text)
+            const cleanText = fixPolyphones(readMathExpressions(text))
                 .replace(/(\d)([.,:])(?=\d)/g, "$1{{$2}}")
                 .replace(/ˇ|\b[Vv]\b/g, "打勾")
                 .replace(/[(（]([a-zA-Z\uFF21-\uFF3A\uFF41-\uFF5A])[)）]/g, "選項$1@@500@@")

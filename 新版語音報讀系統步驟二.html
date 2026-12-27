@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PDF 考卷朗讀輔助系統</title>
+    <script src="./多音字念法.js"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- PDF.js core and worker -->
@@ -1294,7 +1295,7 @@
             activeBox.classList.add('active-read');
             
             // 【核心修正】：改用不含符號的 @@ 作為標記，保護英文字母與括號轉換
-            const cleanText = normalizeMathForSpeech(text)
+            const cleanText = fixPolyphones(normalizeMathForSpeech(text))
                 // 獨立的 v 或 V 唸打勾
                 .replace(/ˇ|\b[Vv]\b/g, "打勾")
                 // 【新增】：遇到 (A)、（B）等括號包住的英文字母，轉為「選項A」並停頓
