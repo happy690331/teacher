@@ -78,7 +78,8 @@
 
         /* PDF 顯示區域樣式 */
         #view-pdf-container {
-            height: calc(100vh - 64px); /* 扣除頂部 toolbar 高度 */
+            flex: 1 1 0;
+            min-height: 0;
             overflow-y: auto;
             padding: 20px;
             background-color: #e5e7eb;
@@ -194,6 +195,44 @@
             box-shadow: 0 0 0 3px #c7d2fe;
         }
 
+        /* ==================== 報讀工具列：依畫面寬度自動換行 ==================== */
+        /* 工具列高度隨內容變化，考卷區自動填滿剩下的高度 */
+        body[data-mode="page2"] { display: flex; flex-direction: column; height: 100vh; }
+        @supports (height: 100dvh) { body[data-mode="page2"] { height: 100dvh; } }
+        body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        #toolbar-page2 { height: auto; min-height: 64px; flex-wrap: wrap; gap: 8px 16px; padding-top: 8px; padding-bottom: 8px; position: relative; z-index: 45; }
+        #toolbar-page2 > div { flex-wrap: wrap; row-gap: 8px; }
+        #toolbar-page2 button, #toolbar-page2 span { white-space: nowrap; }
+        /* iPhone、iPad 點到小於 16px 的選單或輸入框會自動放大網頁，造成工具列被切掉 */
+        @media (max-width: 1024px), (pointer: coarse) {
+            select, input[type="password"] { font-size: 16px !important; }
+        }
+        @media (max-width: 1100px) { #toolbar-page2 { padding-left: 12px; padding-right: 12px; justify-content: center; } }
+        @media (max-width: 640px) {
+            #toolbar-page2 { display: none; gap: 8px 6px; padding: 8px; align-items: center; }
+            body[data-mode="page2"] #toolbar-page2 { display: grid; grid-template-columns: repeat(4, auto); }
+            #toolbar-page2 > div { display: contents; }
+            #toolbar-page2 > div > div { margin: 0; min-width: 0; }
+            #toolbar-page2 button { min-height: 42px; padding: 8px 3px; font-size: 13px; }
+            #toolbar-page2 select { width: 100%; min-height: 36px; }
+            #toolbar-page2 #rate-slider { flex: 1; width: auto; min-width: 0; }
+            #back-to-p1-btn, #draw-mode-btn { order: 1; }
+            #pause-btn, #cancel-read-btn { order: 2; }
+            #toolbar-page2 > div > div { order: 3; grid-column: span 2; }
+            #toolbar-page2 #toolbar-hint { order: 4; grid-column: 1 / -1; white-space: normal; text-align: center; }
+            #view-pdf-container { padding: 12px 12px 96px; } /* 底部留白，避免被瀏覽器的浮動按鈕蓋住 */
+        }
+        /* 平板直放、手機橫放：省略標題並縮小間距，把高度留給考卷 */
+        @media (min-width: 641px) and (max-width: 1023px) {
+            #toolbar-page2 { gap: 6px 10px; padding-top: 6px; padding-bottom: 6px; }
+            #toolbar-page2 > div { gap: 6px 8px; justify-content: center; }
+            #toolbar-page2 > div > div { margin-right: 0; }
+            #toolbar-page2 > div > span.text-lg { display: none; }
+            #toolbar-page2 button { padding: 6px 10px; }
+            #toolbar-page2 select { width: 8.5rem; }
+        }
+        @media (max-width: 350px) { #toolbar-page2 button { font-size: 12px; } }
+
         /* 自訂滾動條 */
         ::-webkit-scrollbar { width: 8px; height: 8px; }
         ::-webkit-scrollbar-track { background: #f1f1f1; }
@@ -270,7 +309,7 @@
     </div>
 
     <!-- ==================== 頂部 Toolbar: PAGE 2 (報讀模式) ==================== -->
-    <div id="toolbar-page2" class="h-16 bg-white shadow-md w-full items-center px-6 justify-between shrink-0">
+    <div id="toolbar-page2" class="bg-white shadow-md w-full items-center px-6 justify-between shrink-0">
         <div class="flex items-center gap-4">
             <button id="back-to-p1-btn" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md font-medium transition">
                 🔙 回到主選單
