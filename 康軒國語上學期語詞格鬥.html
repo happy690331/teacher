@@ -694,7 +694,7 @@
     /* 學生平板虛擬控制器 */
     #student-controls {
       position: absolute;
-      bottom: max(18px, env(safe-area-inset-bottom));
+      bottom: 18px;
       left: 0;
       right: 0;
       height: 148px;
@@ -703,31 +703,7 @@
       justify-content: space-between;
       align-items: center;
       pointer-events: none;
-      z-index: 60;
-    }
-
-    @media (max-width: 768px), (max-height: 480px) {
-      #student-controls {
-        height: 120px;
-        padding: 0 16px;
-        bottom: max(12px, env(safe-area-inset-bottom));
-      }
-      #joystick-zone {
-        width: 112px !important;
-        height: 112px !important;
-      }
-      #joystick-knob {
-        width: 48px !important;
-        height: 48px !important;
-      }
-      #btn-attack {
-        width: 88px !important;
-        height: 88px !important;
-        font-size: 19px !important;
-      }
-      #host-play-hint {
-        display: none !important;
-      }
+      z-index: 30;
     }
 
     #student-controls.active {
@@ -1094,7 +1070,6 @@
 
         <div class="hud-actions" id="host-game-actions" style="display:none;">
           <span id="host-play-hint" style="display:none; align-items:center; background:rgba(59,130,246,0.28); border:1px solid #60a5fa; border-radius:9px; padding:6px 10px; font-size:13px; font-weight:800; color:#e0f2fe;">⌨️ 房主操控：方向鍵/WASD 移動、空白鍵攻擊</span>
-          <button class="btn btn-green btn-sm" id="btn-host-touch" style="display:none;" onclick="toggleHostTouchControls()">🕹️ 操控按鈕</button>
           <button class="btn btn-blue btn-sm" onclick="toggleMidgameQr(true)">📱 顯示 QR Code</button>
           <button class="btn btn-gold btn-sm" id="btn-host-pause" onclick="hostTogglePause()">暫停</button>
           <button class="btn btn-slate btn-sm" id="btn-sound" onclick="toggleSound()">🔊 音效</button>
@@ -1214,7 +1189,6 @@
   let myAvatarDataUrl = null;
   let hostIsPlaying = false;
   let hostPlayerId = null;
-  let hostTouchControlsOn = null; // null = 自動偵測觸控/手機螢幕
   let currentMaxPlayers = 6;
   let soundEnabled = true;
 
@@ -1759,35 +1733,13 @@
     });
   }
 
-  function isTouchOrSmallScreen() {
-    return "ontouchstart" in window || (navigator.maxTouchPoints || 0) > 0 || window.innerWidth <= 1024;
-  }
-
-  function syncTouchControlsVisibility() {
-    const isHost = role === "host";
-    const shouldShow = !isHost || (hostIsPlaying && (hostTouchControlsOn !== null ? hostTouchControlsOn : isTouchOrSmallScreen()));
-    document.getElementById("student-controls").classList.toggle("active", shouldShow);
-    const touchBtn = document.getElementById("btn-host-touch");
-    if (touchBtn) {
-      touchBtn.style.display = isHost && hostIsPlaying ? "inline-flex" : "none";
-      touchBtn.textContent = shouldShow ? "🕹️ 隱藏手把" : "🕹️ 操控按鈕";
-      touchBtn.className = shouldShow ? "btn btn-green btn-sm" : "btn btn-slate btn-sm";
-    }
-  }
-
-  window.toggleHostTouchControls = () => {
-    const cur = hostTouchControlsOn !== null ? hostTouchControlsOn : isTouchOrSmallScreen();
-    hostTouchControlsOn = !cur;
-    syncTouchControlsVisibility();
-  };
-
   function enterGameScreen() {
     showScreen("game-screen");
     const isHost = role === "host";
     document.getElementById("host-game-actions").style.display = isHost ? "flex" : "none";
     document.getElementById("student-game-actions").style.display = isHost ? "none" : "flex";
     document.getElementById("hud-players-strip").style.display = isHost ? "flex" : "none";
-    syncTouchControlsVisibility();
+    document.getElementById("student-controls").classList.toggle("active", !isHost);
     const hint = document.getElementById("host-play-hint");
     if (hint) hint.style.display = isHost && hostIsPlaying ? "inline-flex" : "none";
   }
