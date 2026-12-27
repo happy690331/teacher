@@ -682,21 +682,21 @@
 
       <div class="setting-section">
         <div class="setting-title">
-          <span>1. 選擇數學題型（三位數以內，可複選）</span>
+          <span>1. 選擇數學題型（可複選）</span>
           <span class="setting-hint" style="color:#4ade80;">至少選一項</span>
         </div>
         <div class="chip-row" id="opSelector">
           <button type="button" class="chip-btn selected" data-op="+">
             <span>＋ 加法</span>
-            <small>和 ≤ 999</small>
+            <small>加法計算</small>
           </button>
           <button type="button" class="chip-btn selected" data-op="-">
             <span>－ 減法</span>
-            <small>三位數內</small>
+            <small>減法計算</small>
           </button>
           <button type="button" class="chip-btn selected" data-op="*">
             <span>× 乘法</span>
-            <small>積 ≤ 999</small>
+            <small>乘法計算</small>
           </button>
           <button type="button" class="chip-btn selected" data-op="/">
             <span>÷ 除法</span>
@@ -707,21 +707,21 @@
 
       <div class="setting-section">
         <div class="setting-title">
-          <span>2. 選擇數字難度</span>
+          <span>2. 選擇難易度</span>
           <span class="setting-hint">全部題目皆為整數</span>
         </div>
         <div class="chip-row cols-3" id="diffSelector">
           <button type="button" class="chip-btn" data-diff="easy">
             <span>🌱 簡單</span>
-            <small>二位數以內</small>
+            <small>一位數以內</small>
           </button>
           <button type="button" class="chip-btn selected-blue" data-diff="normal">
             <span>⭐ 標準</span>
-            <small>三位數以內</small>
+            <small>二位數以內</small>
           </button>
           <button type="button" class="chip-btn" data-diff="hard">
             <span>🔥 挑戰</span>
-            <small>三位數進階</small>
+            <small>三位數以內</small>
           </button>
         </div>
       </div>
@@ -907,11 +907,12 @@
     const canvasToast = document.getElementById('canvasToast');
 
     // =========================================================================
-    // 2. RETRO 8-BIT AUDIO ENGINE (Web Audio API, zero external files)
+    // 2. RETRO 8-BIT AUDIO ENGINE (Rich Frog Action SFX + Noise + BGM)
     // =========================================================================
     class RetroAudio {
       constructor() {
         this.ctx = null;
+        this.noiseBuf = null;
         this.enabled = true;
         this.bgmTimer = null;
         this.bgmStep = 0;
@@ -919,7 +920,14 @@
       init() {
         if (!this.ctx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) this.ctx = new AC();
+          if (AC) {
+            this.ctx = new AC();
+            // Create reusable short white-noise buffer for splashes & crashes
+            const len = Math.floor(this.ctx.sampleRate * 0.4);
+            this.noiseBuf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+            const data = this.noiseBuf.getChannelData(0);
+            for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+          }
         }
         if (this.ctx && this.ctx.state === 'suspended') {
           this.ctx.resume().catch(() => {});
@@ -933,32 +941,121 @@
         const osc = this.ctx.createOscillator();
         const gain = this.ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, now);
+        osc.frequency.setValueAtTime(Math.max(25, freq), now);
         if (slideTo !== null) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), now + dur);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(25, slideTo), now + dur);
         }
         gain.gain.setValueAtTime(vol, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
         osc.connect(gain);
         gain.connect(this.ctx.destination);
         osc.start(now);
-        osc.stop(now + dur + 0.01);
+        osc.stop(now + dur + 0.015);
       }
-      hop() { this.tone(240, 0.075, 'square', 0.08, 520); }
+      noise(dur, filterFreq = 900, vol = 0.12, delay = 0, q = 1.2) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx || !this.noiseBuf) return;
+        const now = this.ctx.currentTime + delay;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.noiseBuf;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(filterFreq, now);
+        filter.Q.setValueAtTime(q, now);
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        src.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(now);
+        src.stop(now + dur + 0.015);
+      }
+      // Menu button blip
+      uiClick() {
+        this.tone(520, 0.045, 'square', 0.06, 740);
+      }
+      // Cute frog croak ("呱呱 / ribbit!") on spawn or stage start
+      croak() {
+        this.tone(170, 0.07, 'sawtooth', 0.075, 310, 0);
+        this.tone(220, 0.09, 'triangle', 0.08, 420, 0.02);
+        this.tone(185, 0.08, 'sawtooth', 0.07, 350, 0.12);
+        this.tone(250, 0.1, 'triangle', 0.075, 480, 0.14);
+      }
+      // Directional frog hops (rich pitch variation by direction & row!)
+      hop(dir = 'up', row = 11) {
+        const heightBoost = Math.max(0, 11 - row) * 14;
+        if (dir === 'up') {
+          // Energetic upward springy boing + mini ribbit overtone
+          this.tone(230 + heightBoost, 0.085, 'square', 0.085, 560 + heightBoost);
+          this.tone(150 + heightBoost * 0.5, 0.065, 'triangle', 0.08, 360 + heightBoost, 0.015);
+        } else if (dir === 'down') {
+          // Soft descending hop
+          this.tone(360 + heightBoost * 0.5, 0.08, 'triangle', 0.085, 190);
+          this.tone(240, 0.055, 'square', 0.05, 150, 0.02);
+        } else {
+          // Crisp sideways spring hop (left / right)
+          const base = dir === 'left' ? 280 : 310;
+          this.tone(base + heightBoost * 0.4, 0.065, 'square', 0.07, base + 190);
+          this.tone(base * 0.7, 0.05, 'triangle', 0.06, base * 1.1, 0.012);
+        }
+      }
+      // Hollow wooden knock when landing on a log
+      landLog() {
+        this.tone(210, 0.045, 'triangle', 0.09, 130, 0.055);
+        this.tone(330, 0.035, 'sine', 0.06, 220, 0.065);
+      }
+      // Bubbly shell plop when landing on a turtle
+      landTurtle() {
+        this.tone(310, 0.05, 'sine', 0.085, 520, 0.055);
+        this.tone(480, 0.04, 'triangle', 0.06, 680, 0.08);
+      }
+      // Cheerful relief chime when reaching middle safe sidewalk
+      safeBank() {
+        this.tone(523.25, 0.075, 'triangle', 0.085, null, 0.06);
+        this.tone(659.25, 0.11, 'triangle', 0.09, null, 0.13);
+      }
+      // Cartoon bonk when hitting grass wall or filled hole
+      bump() {
+        this.tone(180, 0.07, 'square', 0.095, 95);
+        this.tone(120, 0.1, 'triangle', 0.09, 75, 0.05);
+      }
+      // Underwater bubble warning when standing on diving turtle
+      diveWarn() {
+        this.tone(420, 0.05, 'sine', 0.07, 640);
+        this.tone(500, 0.05, 'sine', 0.06, 760, 0.07);
+      }
+      // Urgent countdown tick (last 10s)
+      timeTick() {
+        this.tone(880, 0.04, 'square', 0.065, 660);
+      }
+      // Bonus fly sparkle
+      flyBonus() {
+        [784, 988, 1175, 1568].forEach((n, i) => this.tone(n, 0.07, 'square', 0.07, null, i * 0.045));
+      }
+      // Rich water splash (filtered noise + falling bubbles)
       splash() {
-        this.tone(360, 0.14, 'sawtooth', 0.1, 110);
-        this.tone(180, 0.22, 'triangle', 0.1, 55, 0.1);
+        this.noise(0.28, 1200, 0.16, 0, 0.9);
+        this.tone(420, 0.12, 'sine', 0.11, 130);
+        this.tone(240, 0.16, 'triangle', 0.1, 80, 0.08);
+        this.tone(340, 0.08, 'sine', 0.07, 520, 0.16);
       }
+      // Vehicle crash splat (crunch noise + descending retro buzz)
       splat() {
-        this.tone(220, 0.1, 'sawtooth', 0.12, 70);
-        this.tone(130, 0.24, 'square', 0.11, 40, 0.08);
+        this.noise(0.18, 420, 0.18, 0, 0.8);
+        this.tone(260, 0.11, 'sawtooth', 0.12, 75);
+        this.tone(140, 0.25, 'square', 0.11, 38, 0.08);
       }
       wrongHole() {
-        this.tone(210, 0.14, 'sawtooth', 0.12, 180);
-        this.tone(155, 0.24, 'sawtooth', 0.12, 110, 0.14);
+        this.tone(240, 0.12, 'sawtooth', 0.12, 190);
+        this.tone(175, 0.14, 'sawtooth', 0.12, 135, 0.12);
+        this.tone(130, 0.24, 'square', 0.1, 85, 0.24);
       }
       correctHole() {
-        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, 0.11, 'square', 0.09, null, i * 0.075));
+        // Joyful frog ribbit + ascending arcade fanfare!
+        this.tone(260, 0.06, 'triangle', 0.08, 480, 0);
+        [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => this.tone(n, 0.11, 'square', 0.09, null, 0.04 + i * 0.075));
       }
       stageClear() {
         [523.25, 659.25, 783.99, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) =>
@@ -981,7 +1078,7 @@
           if (!this.enabled || state.phase !== 'playing') return;
           const freq = melody[this.bgmStep % melody.length];
           this.bgmStep++;
-          if (freq > 0) this.tone(freq, 0.11, 'triangle', 0.032);
+          if (freq > 0) this.tone(freq, 0.11, 'triangle', 0.03);
         }, 180);
       }
       stopBgm() {
@@ -994,7 +1091,7 @@
     const sfx = new RetroAudio();
 
     // =========================================================================
-    // 3. MATH GENERATOR (加減乘除、三位數以內、5 個不重複答案)
+    // 3. MATH GENERATOR (簡單:一位數以內 / 標準:二位數以內 / 挑戰:三位數以內)
     // =========================================================================
     function randInt(min, max) {
       return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -1013,75 +1110,75 @@
       let a = 1, b = 1, ans = 1, text = '';
       if (op === '+') {
         if (difficulty === 'easy') {
-          a = randInt(8, 55);
-          b = randInt(6, 99 - a);
+          // 簡單：一位數以內（兩個加數與答案皆為一位數 1~9）
+          a = randInt(1, 8);
+          b = randInt(1, 9 - a);
         } else if (difficulty === 'normal') {
-          if (Math.random() < 0.45) {
-            a = randInt(25, 99);
-            b = randInt(15, 99);
-          } else {
-            a = randInt(100, 680);
-            b = randInt(15, Math.min(319, 999 - a));
-          }
+          // 標準：二位數以內（兩個加數與和皆 ≤ 99）
+          a = randInt(10, 79);
+          b = randInt(6, 99 - a);
         } else {
-          a = randInt(125, 749);
-          b = randInt(65, Math.min(480, 999 - a));
+          // 挑戰：三位數以內（和 ≤ 999）
+          a = randInt(105, 749);
+          b = randInt(25, Math.min(480, 999 - a));
         }
         ans = a + b;
         text = `${a}+${b}`;
       } else if (op === '-') {
         if (difficulty === 'easy') {
+          // 簡單：一位數以內（被減數、減數、差皆為一位數 1~9）
+          a = randInt(2, 9);
+          b = randInt(1, a - 1);
+        } else if (difficulty === 'normal') {
+          // 標準：二位數以內（皆 ≤ 99）
           a = randInt(20, 99);
           b = randInt(6, a - 4);
-        } else if (difficulty === 'normal') {
-          if (Math.random() < 0.4) {
-            a = randInt(50, 99);
-            b = randInt(12, a - 8);
-          } else {
-            a = randInt(120, 980);
-            b = randInt(18, Math.min(450, a - 12));
-          }
         } else {
-          a = randInt(220, 999);
-          b = randInt(75, a - 25);
+          // 挑戰：三位數以內（皆 ≤ 999）
+          a = randInt(150, 999);
+          b = randInt(28, a - 15);
         }
         ans = a - b;
         text = `${a}-${b}`;
       } else if (op === '*') {
         if (difficulty === 'easy') {
+          // 簡單：一位數以內（一位數 × 一位數，九九乘法 2~9）
           a = randInt(2, 9);
           b = randInt(2, 9);
         } else if (difficulty === 'normal') {
-          if (Math.random() < 0.7) {
-            a = randInt(12, 99);
-            b = randInt(2, Math.min(9, Math.floor(999 / a)));
+          // 標準：二位數以內（乘積 ≤ 99）
+          a = randInt(11, 49);
+          b = randInt(2, Math.min(9, Math.floor(99 / a)));
+        } else {
+          // 挑戰：三位數以內（100 ≤ 乘積 ≤ 999）
+          if (Math.random() < 0.55) {
+            a = randInt(18, 124);
+            const minB = Math.max(2, Math.ceil(100 / a));
+            const maxB = Math.min(9, Math.floor(999 / a));
+            b = randInt(minB, Math.max(minB, maxB));
           } else {
             a = randInt(11, 31);
             b = randInt(11, Math.min(31, Math.floor(999 / a)));
-          }
-        } else {
-          if (Math.random() < 0.5) {
-            a = randInt(24, 125);
-            b = randInt(3, Math.min(9, Math.floor(999 / a)));
-          } else {
-            a = randInt(12, 39);
-            b = randInt(12, Math.min(39, Math.floor(999 / a)));
           }
         }
         ans = a * b;
         text = `${a}×${b}`;
       } else {
+        // Division (exact integer quotient)
         if (difficulty === 'easy') {
+          // 簡單：一位數以內（九九乘法表內除法，除數與商皆為一位數 2~9）
           b = randInt(2, 9);
           ans = randInt(2, 9);
           a = b * ans;
         } else if (difficulty === 'normal') {
-          b = randInt(2, 12);
-          const maxQ = Math.min(89, Math.floor(999 / b));
-          ans = randInt(4, Math.max(5, maxQ));
+          // 標準：二位數以內（被除數 ≤ 99，皆整除）
+          b = randInt(2, 9);
+          const maxQ = Math.min(45, Math.floor(99 / b));
+          ans = randInt(3, Math.max(4, maxQ));
           a = b * ans;
         } else {
-          b = randInt(3, 19);
+          // 挑戰：三位數以內（100 ≤ 被除數 ≤ 999，皆整除）
+          b = randInt(2, 19);
           const minQ = Math.max(6, Math.ceil(100 / b));
           const maxQ = Math.min(99, Math.floor(999 / b));
           ans = randInt(minQ, Math.max(minQ, maxQ));
@@ -1101,21 +1198,32 @@
       }
       const finalOps = shuffle(opPlan);
 
+      const maxLimit = difficulty === 'easy' ? 81 : (difficulty === 'normal' ? 99 : 999);
       const usedAnswers = new Set();
       const questions = [];
       for (let i = 0; i < 5; i++) {
         let q = null;
-        for (let tries = 0; tries < 120; tries++) {
+        for (let tries = 0; tries < 180; tries++) {
           const cand = generateOneEquation(finalOps[i], difficulty);
-          if (cand.ans >= 1 && cand.ans <= 999 && cand.a <= 999 && cand.b <= 999 && !usedAnswers.has(cand.ans)) {
+          if (cand.ans >= 1 && cand.ans <= maxLimit && cand.a <= maxLimit && cand.b <= maxLimit && !usedAnswers.has(cand.ans)) {
             q = cand;
             break;
           }
         }
         if (!q) {
-          let fallbackAns = 10 + i * 7;
-          while (usedAnswers.has(fallbackAns)) fallbackAns++;
-          q = { a: fallbackAns - 5, b: 5, op: '+', ans: fallbackAns, text: `${fallbackAns - 5}+5` };
+          // Guaranteed unique fallback within difficulty range
+          if (difficulty === 'easy') {
+            for (let ans = 2; ans <= 9; ans++) {
+              if (!usedAnswers.has(ans)) {
+                q = { a: ans - 1, b: 1, op: '+', ans, text: `${ans - 1}+1` };
+                break;
+              }
+            }
+          } else {
+            let fallbackAns = 12 + i * 7;
+            while (usedAnswers.has(fallbackAns)) fallbackAns++;
+            q = { a: fallbackAns - 5, b: 5, op: '+', ans: fallbackAns, text: `${fallbackAns - 5}+5` };
+          }
         }
         usedAnswers.add(q.ans);
         questions.push({
@@ -1160,6 +1268,9 @@
       answerQueue: [],
       currentAnswer: 0,
       furthestRow: 11,
+      reachedSafeBank: false,
+      lastTickSecond: 99,
+      lastDiveWarnTime: -9,
       lanes: [],
       fly: { active: false, holeIndex: -1, timer: 4 },
       particles: [],
@@ -1389,9 +1500,12 @@
         deadType: 'splat'
       };
       state.furthestRow = 11;
+      state.reachedSafeBank = false;
       state.timeMax = TIMER_SECS[settings.speedMode] || 60;
       state.timeLeft = state.timeMax;
+      state.lastTickSecond = Math.ceil(state.timeLeft);
       updateSideHud();
+      if (state.phase === 'playing') sfx.croak();
     }
 
     function setupStage(stageNum) {
@@ -1524,6 +1638,11 @@
         targetX = Math.max(25, Math.min(W - 25, targetX));
       }
 
+      if (targetX === f.x && targetRow === f.row) {
+        sfx.bump();
+        return;
+      }
+
       f.fromX = f.x;
       f.fromY = curY;
       f.x = targetX;
@@ -1532,7 +1651,25 @@
       f.toY = PLAY_TOP + targetRow * TILE + TILE / 2;
       f.hopAnim = 1;
 
-      sfx.hop();
+      sfx.hop(dir, targetRow);
+
+      // Extra landing / milestone frog action sounds!
+      if (targetRow === 5 && !state.reachedSafeBank) {
+        state.reachedSafeBank = true;
+        sfx.safeBank();
+      } else if (targetRow >= 0 && targetRow <= 4) {
+        const riverLane = state.lanes.find(l => l.row === targetRow);
+        if (riverLane) {
+          const hit = riverLane.items.find(item => {
+            if (riverLane.itemType === 'turtle' && getTurtleState(item, state.animTime) === 'submerged') return false;
+            return targetX >= item.x - 10 && targetX <= item.x + item.w + 10;
+          });
+          if (hit) {
+            if (riverLane.itemType === 'log') sfx.landLog();
+            else if (riverLane.itemType === 'turtle') sfx.landTurtle();
+          }
+        }
+      }
 
       if (targetRow < state.furthestRow) {
         state.furthestRow = targetRow;
@@ -1550,7 +1687,7 @@
       }
 
       if (hitHole === -1) {
-        sfx.wrongHole();
+        sfx.bump();
         showToast('🌿 撞到草牆了！請對準五個洞口再往上跳！', 'info', 1300);
         return;
       }
@@ -1562,7 +1699,7 @@
       if (q.solved) {
         q.flashColor = '#facc15';
         q.flashTimer = 0.7;
-        sfx.wrongHole();
+        sfx.bump();
         showToast('🐸 這個洞口已經有青蛙住囉！請找還沒完成的洞口！', 'info', 1600);
         return;
       }
@@ -1580,6 +1717,7 @@
         if (state.fly.active && state.fly.holeIndex === hitHole) {
           flyBonus = 150;
           state.fly.active = false;
+          sfx.flyBonus();
         }
         const earned = 200 + timeBonus + flyBonus;
         addScore(earned);
@@ -1696,6 +1834,11 @@
         killFrog('splat', '⏰ 時間到了！動作快一點喔！');
         return;
       }
+      const secNow = Math.ceil(state.timeLeft);
+      if (secNow <= 10 && secNow < state.lastTickSecond) {
+        state.lastTickSecond = secNow;
+        sfx.timeTick();
+      }
 
       const f = state.frog;
       const lane = state.lanes.find(l => l.row === f.row);
@@ -1714,14 +1857,19 @@
       } else if (lane.kind === 'river') {
         let riding = false;
         for (const item of lane.items) {
+          let ts = 'surface';
           if (lane.itemType === 'turtle') {
-            const ts = getTurtleState(item, state.animTime);
+            ts = getTurtleState(item, state.animTime);
             if (ts === 'submerged') continue;
           }
           const left = item.x - 10;
           const right = item.x + item.w + 10;
           if (f.x >= left && f.x <= right) {
             riding = true;
+            if (lane.itemType === 'turtle' && ts === 'diving' && state.animTime - state.lastDiveWarnTime > 0.55) {
+              state.lastDiveWarnTime = state.animTime;
+              sfx.diveWarn();
+            }
             const dx = lane.dir * lane.speed * dt;
             f.x += dx;
             f.fromX += dx;
@@ -2338,13 +2486,14 @@
         const op = btn.dataset.op;
         const idx = settings.ops.indexOf(op);
         if (idx >= 0) {
-          if (settings.ops.length === 1) return;
+          if (settings.ops.length === 1) { sfx.bump(); return; }
           settings.ops.splice(idx, 1);
           btn.classList.remove('selected');
         } else {
           settings.ops.push(op);
           btn.classList.add('selected');
         }
+        sfx.uiClick();
       });
     });
 
@@ -2353,6 +2502,7 @@
         settings.difficulty = btn.dataset.diff;
         document.querySelectorAll('#diffSelector .chip-btn').forEach(b => b.classList.remove('selected-blue'));
         btn.classList.add('selected-blue');
+        sfx.uiClick();
       });
     });
 
@@ -2361,6 +2511,7 @@
         settings.speedMode = btn.dataset.speed;
         document.querySelectorAll('#speedSelector .chip-btn').forEach(b => b.classList.remove('selected-blue'));
         btn.classList.add('selected-blue');
+        sfx.uiClick();
       });
     });
 
