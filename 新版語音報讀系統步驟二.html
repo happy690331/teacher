@@ -39,6 +39,7 @@
             background: rgba(255, 255, 255, 0.97);
             box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
             text-align: center;
+            cursor: zoom-in;
         }
         #page1-qrcode { display: flex; justify-content: center; }
         #page1-qrcode img, #page1-qrcode canvas { max-width: 100%; height: auto; }
@@ -48,6 +49,20 @@
             #page1-qrcode img, #page1-qrcode canvas { width: 76px !important; height: 76px !important; }
             #page1-qrcode-card p { font-size: 10px; line-height: 1.25; }
         }
+        /* 點一下放大到畫面中央，再點一下（任何位置）縮小 */
+        #page1-qrcode-card.is-zoomed {
+            inset: 0;
+            margin: auto;
+            width: min(86vw, 70vh, 520px);
+            height: fit-content;
+            padding: 20px;
+            cursor: zoom-out;
+            box-shadow: 0 0 0 200vmax rgba(15, 23, 42, 0.6);
+        }
+        #page1-qrcode-card.is-zoomed::before { content: ''; position: fixed; inset: 0; }
+        #page1-qrcode-card.is-zoomed #page1-qrcode img,
+        #page1-qrcode-card.is-zoomed #page1-qrcode canvas { width: 100% !important; height: auto !important; }
+        #page1-qrcode-card.is-zoomed p { font-size: 18px; line-height: 1.5; }
 
         /* PDF 顯示區域樣式 */
         #view-pdf-container {
@@ -176,7 +191,7 @@
 </head>
 <body data-mode="page1" class="text-gray-800">
 
-    <aside id="page1-qrcode-card" aria-label="本網頁 QR code">
+    <aside id="page1-qrcode-card" role="button" tabindex="0" aria-expanded="false" aria-label="本網頁 QR code，點一下放大或縮小" title="點一下放大">
         <p class="mb-2 text-xs font-bold text-blue-800">平板掃描開啟</p>
         <div id="page1-qrcode" role="img" aria-label="掃描即可開啟本網頁"></div>
         <p class="mt-2 text-[10px] text-gray-500">考卷朗讀輔助系統</p>
@@ -296,13 +311,30 @@
         if (window.QRCode) {
             new QRCode(document.getElementById('page1-qrcode'), {
                 text: window.location.href,
-                width: 112,
-                height: 112,
+                width: 512, // 以高解析度產生，放大後仍清晰；顯示大小由 CSS 控制
+                height: 512,
                 colorDark: '#111827',
                 colorLight: '#ffffff',
                 correctLevel: QRCode.CorrectLevel.M
             });
         }
+
+        // QR code 點一下放大，再點一下縮小（鍵盤 Enter／空白鍵也可切換，Esc 縮小）。
+        const qrCard = document.getElementById('page1-qrcode-card');
+        function setQrZoom(zoomed) {
+            qrCard.classList.toggle('is-zoomed', zoomed);
+            qrCard.setAttribute('aria-expanded', String(zoomed));
+            qrCard.title = zoomed ? '點一下縮小' : '點一下放大';
+        }
+        qrCard.addEventListener('click', () => setQrZoom(!qrCard.classList.contains('is-zoomed')));
+        qrCard.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setQrZoom(!qrCard.classList.contains('is-zoomed'));
+            } else if (e.key === 'Escape') {
+                setQrZoom(false);
+            }
+        });
 
         // PDF.js 設置
         pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
