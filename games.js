@@ -18,7 +18,7 @@ window.GAME_CATALOG = [
   {
     "name": "北新國小語音報讀系統步驟二",
     "url": "./%E5%8C%97%E6%96%B0%E5%9C%8B%E5%B0%8F%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%BA%8C.html",
-    "imgUrl": null
+    "imgUrl": "./%E5%8C%97%E6%96%B0%E5%9C%8B%E5%B0%8F%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%BA%8C.jpg?v=1798360539119"
   },
   {
     "name": "國語大家來找碴遊戲",
@@ -183,12 +183,12 @@ window.GAME_CATALOG = [
   {
     "name": "新版語音報讀系統步驟一",
     "url": "./%E6%96%B0%E7%89%88%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%B8%80.html",
-    "imgUrl": "./%E6%96%B0%E7%89%88%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%B8%80.jpg?v=1793285290816"
+    "imgUrl": "./%E6%96%B0%E7%89%88%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%B8%80.jpg?v=1798360539125"
   },
   {
     "name": "新版語音報讀系統步驟二",
     "url": "./%E6%96%B0%E7%89%88%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%BA%8C.html",
-    "imgUrl": "./%E6%96%B0%E7%89%88%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%BA%8C.jpg?v=1793285290822"
+    "imgUrl": "./%E6%96%B0%E7%89%88%E8%AA%9E%E9%9F%B3%E5%A0%B1%E8%AE%80%E7%B3%BB%E7%B5%B1%E6%AD%A5%E9%A9%9F%E4%BA%8C.jpg?v=1798360539132"
   },
   {
     "name": "注音符號聽力挑戰",
@@ -208,7 +208,7 @@ window.GAME_CATALOG = [
   {
     "name": "考試提醒儀錶板",
     "url": "./%E8%80%83%E8%A9%A6%E6%8F%90%E9%86%92%E5%84%80%E9%8C%B6%E6%9D%BF.html",
-    "imgUrl": "./%E8%80%83%E8%A9%A6%E6%8F%90%E9%86%92%E5%84%80%E9%8C%B6%E6%9D%BF.jpg?v=1793285290828"
+    "imgUrl": "./%E8%80%83%E8%A9%A6%E6%8F%90%E9%86%92%E5%84%80%E9%8C%B6%E6%9D%BF.jpg?v=1798360539111"
   },
   {
     "name": "聽聲音找語詞",
