@@ -135,12 +135,12 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 14px;
-      margin-bottom: 6px;
+      gap: 12px;
+      margin-bottom: 12px;
     }
     .pixel-frog-svg {
-      width: 44px;
-      height: 44px;
+      width: 38px;
+      height: 38px;
       image-rendering: pixelated;
       flex-shrink: 0;
       animation: frogHopIdle 1.2s steps(2, end) infinite;
@@ -150,35 +150,29 @@
       50% { transform: translateY(-5px); }
     }
 
+    .menu-title-inline {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
     .menu-title-en {
       font-family: 'Press Start 2P', monospace;
-      font-size: clamp(18px, 3.6vw, 26px);
+      font-size: clamp(18px, 3.4vw, 24px);
       color: #39ff14;
       text-shadow: 3px 3px 0 #004400;
-      letter-spacing: 3px;
-      margin-bottom: 6px;
+      letter-spacing: 2px;
     }
 
     .menu-title {
       font-family: 'DotGothic16', 'Noto Sans TC', monospace;
-      font-size: clamp(22px, 4.2vw, 31px);
+      font-size: clamp(22px, 4vw, 30px);
       font-weight: 700;
       color: #ffe600;
       text-shadow: 3px 3px 0 #000030;
       letter-spacing: 3px;
-      margin-bottom: 6px;
-    }
-
-    .menu-subtitle {
-      font-family: 'DotGothic16', 'Noto Sans TC', monospace;
-      font-size: 14px;
-      color: #ffffff;
-      line-height: 1.45;
-      letter-spacing: 1px;
-      margin-bottom: 10px;
-    }
-    .menu-subtitle strong {
-      color: #00ffff;
     }
 
     /* Iconic Blinking PUSH + Magenta START BUTTON inside Blue Zone */
@@ -976,9 +970,9 @@
             <rect x="4" y="12" width="2" height="2" fill="#22c55e"/>
             <rect x="10" y="12" width="2" height="2" fill="#22c55e"/>
           </svg>
-          <div>
-            <div class="menu-title-en">FROGGER</div>
-            <h1 class="menu-title">數學基本計算青蛙過街</h1>
+          <div class="menu-title-inline">
+            <span class="menu-title-en">FROGGER</span>
+            <h1 class="menu-title">青蛙過街</h1>
           </div>
           <svg class="pixel-frog-svg" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
             <rect x="2" y="2" width="3" height="3" fill="#ffffff"/>
@@ -996,10 +990,6 @@
             <rect x="10" y="12" width="2" height="2" fill="#22c55e"/>
           </svg>
         </div>
-
-        <p class="menu-subtitle">
-          青蛙背著數字過街過河，跳進 <strong>5 個正確算式洞口</strong> 才過關！
-        </p>
 
         <div class="arcade-push-hint">PUSH</div>
         <button class="primary-btn arcade-start-btn" id="btnStartGame" type="button">
