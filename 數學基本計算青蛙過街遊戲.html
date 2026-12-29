@@ -309,10 +309,14 @@
       box-shadow: 1px 1px 0 #1a1a2e;
     }
     .chip-btn.selected {
-      background: #003b14;
+      background: #004d1a;
       border-color: #39ff14;
+      color: #ffffff;
+      box-shadow: 3px 3px 0 #00802b, inset 0 0 0 1px #39ff14;
+    }
+    .chip-btn.selected > span:first-child::before {
+      content: '✓ ';
       color: #39ff14;
-      box-shadow: 3px 3px 0 #00661a;
     }
     .chip-btn.selected-blue {
       background: #2b2600;
@@ -1017,15 +1021,15 @@
               <span>＋ 加法</span>
               <small>加法計算</small>
             </button>
-            <button type="button" class="chip-btn selected" data-op="-">
+            <button type="button" class="chip-btn" data-op="-">
               <span>－ 減法</span>
               <small>減法計算</small>
             </button>
-            <button type="button" class="chip-btn selected" data-op="*">
+            <button type="button" class="chip-btn" data-op="*">
               <span>× 乘法</span>
               <small>乘法計算</small>
             </button>
-            <button type="button" class="chip-btn selected" data-op="/">
+            <button type="button" class="chip-btn" data-op="/">
               <span>÷ 除法</span>
               <small>整除無餘</small>
             </button>
@@ -1586,7 +1590,7 @@
     const STORAGE_HISCORE_KEY = 'math_frogger_hiscore_v1';
 
     const settings = {
-      ops: ['+', '-', '*', '/'],
+      ops: ['+'],
       difficulty: 'normal',
       speedMode: 'classic'
     };
