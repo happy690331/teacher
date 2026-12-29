@@ -201,6 +201,11 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E6%B3%A8%E9%9F%B3%E7%AC%A6%E8%99%9F%E8%81%BD%E5%8A%9B%E6%8C%91%E6%88%B0.jpg?v=1798036119181"
   },
   {
+    "name": "特教班午餐後工作小達人",
+    "url": "./%E7%89%B9%E6%95%99%E7%8F%AD%E5%8D%88%E9%A4%90%E5%BE%8C%E5%B7%A5%E4%BD%9C%E5%B0%8F%E9%81%94%E4%BA%BA.html",
+    "imgUrl": "./%E7%89%B9%E6%95%99%E7%8F%AD%E5%8D%88%E9%A4%90%E5%BE%8C%E5%B7%A5%E4%BD%9C%E5%B0%8F%E9%81%94%E4%BA%BA.png?v=1798469691759"
+  },
+  {
     "name": "生字圖卡學習單產生器",
     "url": "./%E7%94%9F%E5%AD%97%E5%9C%96%E5%8D%A1%E5%AD%B8%E7%BF%92%E5%96%AE%E7%94%A2%E7%94%9F%E5%99%A8.html",
     "imgUrl": "./%E7%94%9F%E5%AD%97%E5%9C%96%E5%8D%A1%E5%AD%B8%E7%BF%92%E5%96%AE%E7%94%A2%E7%94%9F%E5%99%A8.png?v=1797659518504"

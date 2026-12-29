@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>午餐後工作小達人｜特教班餐後工作分析</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+    <style>
+:root{--bg-paper:#fffbf2;--bg-dot:#f5e6cc;--ink:#5a3e36;--ink-soft:#85665b;--accent-sun:#ffbe3d;--accent-orange:#ff8c42;--accent-mint:#5cc489;--accent-mint-soft:#e6f9ee;--accent-coral:#ff6b6b;--accent-sky:#65b8f6;--card-white:#fff;--border-width:3px;--shadow-chunky:0 6px 0 #5a3e3624;--shadow-chunky-lg:0 10px 0 #5a3e3629;--font-main:"Zen Maru Gothic", "Noto Sans TC", "Microsoft JhengHei", sans-serif}*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}html,body{height:100%;font-family:var(--font-main);color:var(--ink);background-color:var(--bg-paper);background-image:radial-gradient(var(--bg-dot) 2px, transparent 2px);background-size:28px 28px;margin:0;padding:0}#app{height:100%}button{color:inherit;cursor:pointer;font-family:inherit}.board-shell{flex-direction:column;gap:clamp(8px,1.2vh,12px);height:100dvh;padding:clamp(8px,1.4vh,14px) 18px clamp(10px,1.6vh,18px);display:flex;overflow:hidden}.top-bar{background:var(--card-white);border:var(--border-width) solid var(--ink);box-shadow:var(--shadow-chunky);border-radius:20px;flex-shrink:0;justify-content:space-between;align-items:center;gap:12px;padding:clamp(6px,1vh,10px) 16px;display:flex}.title-group{align-items:center;gap:12px;min-width:0;display:flex}.brand-badge{border:2.5px solid var(--ink);background:#fff1b8;border-radius:16px;flex-shrink:0;place-items:center;width:46px;height:46px;font-size:26px;display:grid}.title-text h1{letter-spacing:.03em;margin:0;font-size:clamp(1.2rem,2.2vw,1.7rem);font-weight:900;line-height:1.15}.title-sub{color:var(--ink-soft);align-items:center;gap:10px;margin-top:2px;font-size:.88rem;font-weight:700;display:flex}.progress-pill{background:var(--accent-mint-soft);border:2px solid var(--accent-mint);color:#267a4b;border-radius:999px;padding:1px 10px;font-weight:900}.toolbar-actions{flex-shrink:0;align-items:center;gap:8px;display:flex}.tool-btn{border:2.5px solid var(--ink);background:#fff7e6;border-radius:14px;align-items:center;gap:6px;padding:8px 13px;font-size:.92rem;font-weight:900;transition:transform .12s,box-shadow .12s,background .15s;display:inline-flex;box-shadow:0 3px #5a3e3629}.tool-btn:hover{background:#ffefc8}.tool-btn:active{transform:translateY(2px);box-shadow:0 1px #5a3e3629}.tool-btn.active{background:#dff6e9;border-color:#2f8f5b}.tool-btn-subtle{color:var(--ink-soft);box-shadow:none;opacity:.78;background:#faf6f0;border-width:1.8px;border-color:#c5b4a7;padding:5px 9px;font-size:.76rem;font-weight:700}.tool-btn-subtle:hover{opacity:1;border-color:var(--ink);color:var(--ink);background:#fff0e6}.students-grid{flex:1;grid-template-rows:repeat(3,minmax(0,1fr));grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;min-height:0;display:grid}.student-card{background:var(--card-white);border:var(--border-width) solid var(--ink);text-align:center;box-shadow:var(--shadow-chunky);border-radius:22px;flex-direction:column;justify-content:space-evenly;align-items:center;gap:clamp(4px,.8vh,8px);min-height:0;padding:clamp(6px,1.1vh,12px) 10px;transition:transform .16s cubic-bezier(.34,1.56,.64,1),box-shadow .16s;display:flex;position:relative;overflow:hidden}.student-card:before{content:"";background:var(--card-tint,bisque);opacity:.6;z-index:0;border-bottom:2px dashed #5a3e361f;height:46%;position:absolute;inset:0 0 auto}.student-card:hover{transform:translateY(-4px)scale(1.015);box-shadow:0 10px #5a3e3626}.student-card:active{transform:translateY(3px)scale(.985);box-shadow:0 2px #5a3e3629}.student-card.all-done{background:linear-gradient(#fffdf0 0%,#fff7cf 100%);border-color:#d98a1c}.student-card.all-done:before{opacity:.55;background:#ffe484}.crown-badge{z-index:2;font-size:1.45rem;animation:2.2s ease-in-out infinite floatSlow;position:absolute;top:6px;right:8px}.student-identity-row{z-index:1;flex-shrink:0;justify-content:center;align-items:center;gap:10px;width:100%;padding:0 4px;display:flex;position:relative}.student-avatar-wrap{z-index:1;border:2.5px solid var(--ink);background:#fff;border-radius:50%;flex-shrink:0;place-items:center;width:clamp(40px,6.4vh,70px);height:clamp(40px,6.4vh,70px);padding:3px;display:grid;position:relative;box-shadow:0 3px #5a3e361f}.avatar-svg{width:100%;height:100%;display:block}.student-name{z-index:1;letter-spacing:.08em;color:#3e2720;text-shadow:0 2px #ffffffd9;font-size:clamp(1.45rem,3.4vh,2.4rem);font-weight:900;line-height:1.1;position:relative}.step-dots{z-index:1;flex-shrink:0;justify-content:center;align-items:center;gap:clamp(4px,.7vw,7px);display:flex;position:relative}.step-dot{border:2px solid var(--ink);width:clamp(18px,2.6vh,24px);height:clamp(18px,2.6vh,24px);color:var(--ink-soft);background:#f5efe6;border-radius:50%;place-items:center;font-size:clamp(.65rem,1.3vh,.78rem);font-weight:900;display:grid}.step-dot.done{background:var(--accent-mint);color:#fff;border-color:#297a4b}.step-dot.current{background:var(--accent-sun);color:var(--ink);border-color:#c86f00;animation:1.6s infinite pulseSoft}.student-status-pill{z-index:1;border:2px solid var(--ink);color:var(--ink);white-space:nowrap;text-overflow:ellipsis;background:#fff6e0;border-radius:999px;max-width:100%;padding:3px 12px;font-size:clamp(.78rem,1.45vh,.96rem);font-weight:900;position:relative;overflow:hidden}.student-status-pill.done{color:#6b3d00;background:#ffe066;border-color:#c77b00}.overlay-backdrop{-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);z-index:100;background:#422e2685;place-items:center;padding:18px;animation:.2s fadeIn;display:grid;position:fixed;inset:0}.task-modal{background:var(--bg-paper);border:4px solid var(--ink);border-radius:32px;flex-direction:column;gap:16px;width:min(1160px,98vw);max-height:94dvh;padding:18px 24px 22px;animation:.24s cubic-bezier(.34,1.56,.64,1) popIn;display:flex;overflow-y:auto;box-shadow:0 14px #5a3e363d}.task-modal-header{border:3px solid var(--ink);box-shadow:var(--shadow-chunky);background:#fff;border-radius:22px;justify-content:space-between;align-items:center;gap:14px;padding:12px 18px;display:flex}.student-banner{align-items:center;gap:14px;display:flex}.student-banner-avatar{border:3px solid var(--ink);background:var(--card-tint,bisque);border-radius:50%;flex-shrink:0;width:68px;height:68px;padding:4px}.student-banner h2{margin:0;font-size:clamp(1.35rem,2.6vw,2rem);font-weight:900}.current-guide-text{color:#c75c14;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 0;font-size:1.05rem;font-weight:800;display:flex}.speak-mini-btn{border:2px solid var(--ink);background:#e8f6ff;border-radius:999px;padding:3px 11px;font-size:.88rem;font-weight:900}.modal-header-right{flex-shrink:0;align-items:center;gap:14px;display:flex}.countdown-box{border:2.5px solid var(--ink);background:#fff7e0;border-radius:18px;align-items:center;gap:8px;padding:6px 12px;display:flex}.countdown-box.urgent{background:#ffe3e3;border-color:#d93838;animation:.8s infinite pulseSoft}.countdown-ring-wrap{place-items:center;width:46px;height:46px;display:grid;position:relative}.countdown-ring{position:absolute;inset:0;transform:rotate(-90deg)}.countdown-num{z-index:1;font-size:1.25rem;font-weight:900;position:relative}.countdown-label{font-size:.85rem;font-weight:900;line-height:1.2}.back-btn{border:2.5px solid var(--ink);background:#f5efe6;border-radius:16px;padding:10px 16px;font-size:1rem;font-weight:900;box-shadow:0 4px #5a3e3629}.back-btn:active{transform:translateY(2px);box-shadow:0 1px #5a3e3629}.order-reminder{color:#8f4200;text-align:center;background:#fff0d6;border:2.5px solid #e07b22;border-radius:16px;justify-content:center;align-items:center;gap:8px;min-height:46px;padding:10px 16px;font-size:1.05rem;font-weight:900;display:flex}.order-reminder.hidden{visibility:hidden;opacity:0;border:none;height:0;min-height:0;margin:-8px 0;padding:0;overflow:hidden}.tasks-flow{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));align-items:stretch;gap:16px;display:grid}.task-card{border:3.5px solid var(--ink);text-align:center;box-shadow:var(--shadow-chunky);background:#fff;border-radius:26px;flex-direction:column;justify-content:space-between;align-items:center;gap:8px;padding:14px 12px 16px;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s,opacity .2s;display:flex;position:relative}.task-step-badge{background:var(--accent-sun);border:3px solid var(--ink);border-radius:50%;place-items:center;width:34px;height:34px;font-size:1.1rem;font-weight:900;display:grid;position:absolute;top:-12px;left:12px}.task-svg{width:clamp(104px,15vw,138px);height:clamp(104px,15vw,138px);display:block}.task-title{margin:0;font-size:clamp(1.25rem,2.2vw,1.55rem);font-weight:900}.task-subtitle{color:var(--ink-soft);margin:0;font-size:.88rem;font-weight:700;line-height:1.3}.task-cta{border:2.5px solid var(--ink);border-radius:16px;width:100%;margin-top:4px;padding:9px 10px;font-size:.98rem;font-weight:900}.task-card.state-active{background:linear-gradient(#fffdf5 0%,#fff3c7 100%);border-color:#e07b00;transform:translateY(-4px);box-shadow:0 0 0 5px #ffbe3d6b,0 10px #c86f0042}.task-card.state-active:hover{transform:translateY(-8px)scale(1.03)}.task-card.state-active:active{transform:translateY(2px)scale(.98)}.task-card.state-active .task-cta{background:var(--accent-orange);color:#fff;border-color:#9e4100;animation:1.3s ease-in-out infinite bounceGentle}.task-card.state-done{background:var(--accent-mint-soft);cursor:default;border-color:#2f945b}.task-card.state-done .task-step-badge,.task-card.state-done .task-cta{background:var(--accent-mint);color:#fff;border-color:#226b42}.done-stamp{background:var(--accent-mint);color:#fff;border:3px solid #fff;border-radius:50%;place-items:center;width:40px;height:40px;font-size:1.35rem;font-weight:900;display:grid;position:absolute;top:10px;right:10px;box-shadow:0 3px 6px #00000029}.task-card.state-locked{opacity:.62;filter:grayscale(.28);cursor:not-allowed;background:#f8f4ee}.task-card.state-locked .task-cta{color:var(--ink-soft);background:#e9e2d8;border-color:#a9978e}.task-card.shake{animation:.42s shakeWiggle}.feedback-card{background:var(--bg-paper);border:4px solid var(--ink);text-align:center;border-radius:34px;flex-direction:column;align-items:center;gap:14px;width:min(640px,94vw);padding:28px 28px 24px;animation:.28s cubic-bezier(.34,1.56,.64,1) popIn;display:flex;position:relative;overflow:hidden;box-shadow:0 14px #5a3e3640}.feedback-badge{background:var(--accent-mint);color:#fff;border:3px solid var(--ink);border-radius:999px;padding:6px 20px;font-size:1.15rem;font-weight:900}.feedback-badge.reward{background:#ff8c42}.next-prompt-label{color:var(--ink-soft);margin:0;font-size:1.25rem;font-weight:900}.next-task-spotlight{background:#fff;border:3.5px solid #e07b00;border-radius:26px;flex-direction:column;align-items:center;gap:8px;width:100%;padding:18px 16px;display:flex;box-shadow:0 8px #e07b002e}.next-task-spotlight .task-svg{width:150px;height:150px}.next-task-title{color:#c75c14;margin:0;font-size:clamp(1.8rem,4vw,2.4rem);font-weight:900}.next-task-sub{color:var(--ink-soft);margin:0;font-size:1.1rem;font-weight:700}.reward-svg{width:190px;height:190px;animation:1.4s ease-in-out infinite bounceGentle}.reward-headline{color:#c75c14;margin:0;font-size:clamp(1.6rem,3.6vw,2.2rem);font-weight:900}.reward-sticker-pill{color:#7c4800;background:#fff3b0;border:3px solid #d98a1c;border-radius:999px;padding:8px 22px;font-size:1.18rem;font-weight:900}.auto-return-bar-wrap{border:2px solid var(--ink);background:#efe6d8;border-radius:999px;width:100%;height:12px;overflow:hidden}.auto-return-bar{background:var(--accent-sky);width:100%;height:100%;transition:width .1s linear}.primary-action-btn{background:var(--accent-sun);border:3px solid var(--ink);border-radius:18px;padding:12px 28px;font-size:1.15rem;font-weight:900;box-shadow:0 5px #5a3e3633}.primary-action-btn:active{transform:translateY(2px);box-shadow:0 2px #5a3e3633}.confetti-layer{pointer-events:none;z-index:120;position:fixed;inset:0;overflow:hidden}.confetti-piece{border:1.5px solid #5a3e3640;border-radius:4px;width:14px;height:14px;animation:linear forwards confettiFall;position:absolute;top:-16px}.settings-modal{border:4px solid var(--ink);background:#fffdf8;border-radius:28px;flex-direction:column;gap:14px;width:min(860px,96vw);max-height:90dvh;padding:20px 24px;display:flex;overflow:hidden;box-shadow:0 14px #5a3e363d}.settings-tabs{flex-wrap:wrap;gap:8px;display:flex}.tab-btn{border:2.5px solid var(--ink);background:#f5efe6;border-radius:14px;padding:8px 16px;font-size:.96rem;font-weight:900}.tab-btn.active{background:var(--accent-sun)}.settings-body{flex-direction:column;flex:1;gap:12px;padding-right:6px;display:flex;overflow-y:auto}.editor-row{background:#fff;border:2px solid #dfd3c3;border-radius:16px;grid-template-columns:auto 1fr auto auto auto;align-items:center;gap:10px;padding:10px 12px;display:grid}.editor-row input,.editor-row select,.setting-field input{color:var(--ink);border:2px solid var(--ink);background:#fffdf8;border-radius:10px;padding:7px 10px;font-family:inherit;font-size:.98rem;font-weight:700}.setting-field{background:#fff;border:2px solid #dfd3c3;border-radius:16px;justify-content:space-between;align-items:center;gap:12px;padding:12px 16px;font-weight:800;display:flex}.mini-icon-btn{border:2px solid var(--ink);background:#fff4df;border-radius:10px;padding:6px 10px;font-weight:900}.mini-icon-btn.danger{color:#b82424;background:#ffe3e3}.settings-footer{border-top:2px dashed #dfd3c3;justify-content:space-between;align-items:center;gap:12px;padding-top:8px;display:flex}@keyframes fadeIn{0%{opacity:0}to{opacity:1}}@keyframes popIn{0%{opacity:0;transform:scale(.88)translateY(14px)}to{opacity:1;transform:scale(1)translateY(0)}}@keyframes pulseSoft{0%,to{transform:scale(1)}50%{transform:scale(1.08)}}@keyframes bounceGentle{0%,to{transform:translateY(0)}50%{transform:translateY(-4px)}}@keyframes floatSlow{0%,to{transform:translateY(0)rotate(-6deg)}50%{transform:translateY(-4px)rotate(6deg)}}@keyframes shakeWiggle{0%,to{transform:translate(0)}20%{transform:translate(-8px)rotate(-1.5deg)}40%{transform:translate(8px)rotate(1.5deg)}60%{transform:translate(-6px)rotate(-1deg)}80%{transform:translate(6px)rotate(1deg)}}@keyframes confettiFall{0%{opacity:1;transform:translateY(-10px)rotate(0)}to{opacity:.15;transform:translateY(105vh)rotate(560deg)}}@media (height<=600px){.board-shell{height:auto;min-height:100dvh;overflow-y:auto}.students-grid{grid-template-rows:none;grid-auto-rows:minmax(144px,auto)}}@media (width<=960px){.students-grid{grid-template-rows:repeat(4,minmax(0,1fr));grid-template-columns:repeat(3,minmax(0,1fr))}}@media (width<=640px){.board-shell{height:auto;min-height:100dvh;padding:10px 12px 18px;overflow:auto}.top-bar{flex-direction:column;align-items:stretch}.toolbar-actions{justify-content:flex-end}.students-grid{grid-template-rows:auto;grid-template-columns:repeat(2,minmax(0,1fr))}.student-card{min-height:158px}.task-modal-header{flex-direction:column;align-items:stretch}.modal-header-right{justify-content:space-between}.editor-row{grid-template-columns:1fr 1fr}}
+/*$vite$:1*/
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script>
+(function(){var e=[{key:`wipe-table`,label:`擦桌子`},{key:`brush-teeth`,label:`刷牙`},{key:`wash-face`,label:`洗臉`},{key:`restroom`,label:`上廁所`},{key:`nap-time`,label:`午休`},{key:`pack-bowl`,label:`收餐具`},{key:`wash-hands`,label:`洗手`},{key:`drink-water`,label:`喝水`},{key:`tidy-chair`,label:`靠好椅子`},{key:`read-book`,label:`看繪本`}],t=[{key:`bear`,label:`小熊`},{key:`bunny`,label:`小兔`},{key:`puppy`,label:`小狗`},{key:`cat`,label:`小貓`},{key:`panda`,label:`熊貓`},{key:`fox`,label:`小狐狸`},{key:`koala`,label:`無尾熊`},{key:`frog`,label:`小青蛙`},{key:`chick`,label:`小雞`},{key:`penguin`,label:`企鵝`},{key:`owl`,label:`貓頭鷹`},{key:`shiba`,label:`柴犬`}],n=[`#FFE4C4`,`#FFD9E8`,`#DDF0FF`,`#FFF0B8`,`#E2F4DC`,`#FFE0CC`,`#EAE0FF`,`#D6F5E3`,`#FFF3C4`,`#D8EEFF`,`#F5E2D3`,`#FDE2D2`];function r(e){switch(e){case`wipe-table`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#FFF4DC"/>
+          <!-- Wooden desk -->
+          <rect x="20" y="92" width="120" height="18" rx="8" fill="#E8B882" stroke="#5A3E36" stroke-width="3.5"/>
+          <rect x="34" y="110" width="12" height="32" rx="4" fill="#D49B63" stroke="#5A3E36" stroke-width="3.5"/>
+          <rect x="114" y="110" width="12" height="32" rx="4" fill="#D49B63" stroke="#5A3E36" stroke-width="3.5"/>
+          <!-- Cute smiling child behind desk -->
+          <circle cx="64" cy="54" r="24" fill="#FFE0C2" stroke="#5A3E36" stroke-width="3.5"/>
+          <!-- Hair -->
+          <path d="M40 50 C42 26, 86 26, 88 50 C82 40, 72 38, 64 41 C56 38, 46 40, 40 50 Z" fill="#6E4B3A" stroke="#5A3E36" stroke-width="3"/>
+          <!-- Eyes & rosy cheeks -->
+          <circle cx="55" cy="54" r="3" fill="#5A3E36"/>
+          <circle cx="73" cy="54" r="3" fill="#5A3E36"/>
+          <ellipse cx="49" cy="60" rx="4.5" ry="2.8" fill="#FF9EB5" opacity="0.7"/>
+          <ellipse cx="79" cy="60" rx="4.5" ry="2.8" fill="#FF9EB5" opacity="0.7"/>
+          <path d="M58 63 Q64 69 70 63" fill="none" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+          <!-- Shirt -->
+          <path d="M44 92 C44 76, 84 76, 84 92 Z" fill="#8CD4B0" stroke="#5A3E36" stroke-width="3.5"/>
+          <!-- Hand holding blue wiping cloth -->
+          <path d="M84 88 Q98 84 108 92" fill="none" stroke="#FFE0C2" stroke-width="10" stroke-linecap="round"/>
+          <path d="M84 88 Q98 84 108 92" fill="none" stroke="#5A3E36" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- Blue cloth -->
+          <path d="M88 86 Q106 76 124 85 Q128 96 112 99 Q94 100 88 86 Z" fill="#7CC8F8" stroke="#5A3E36" stroke-width="3.2"/>
+          <path d="M98 89 Q108 86 116 90" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity="0.8"/>
+          <!-- Clean sparkles -->
+          <path d="M122 50 L125 57 L132 60 L125 63 L122 70 L119 63 L112 60 L119 57 Z" fill="#FFD15C" stroke="#5A3E36" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M32 68 L34 73 L39 75 L34 77 L32 82 L30 77 L25 75 L30 73 Z" fill="#FFD15C" stroke="#5A3E36" stroke-width="1.8" stroke-linejoin="round"/>
+          <circle cx="106" cy="66" r="3.5" fill="#7CC8F8"/>
+        </svg>
+      `;case`brush-teeth`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#E6F6FF"/>
+          <!-- Cute child face -->
+          <circle cx="76" cy="70" r="32" fill="#FFE0C2" stroke="#5A3E36" stroke-width="3.5"/>
+          <!-- Hair -->
+          <path d="M44 65 C46 32, 106 32, 108 65 C98 50, 86 48, 76 52 C66 48, 54 50, 44 65 Z" fill="#7A523F" stroke="#5A3E36" stroke-width="3.2"/>
+          <!-- Happy eyes -->
+          <path d="M58 66 Q63 60 68 66" fill="none" stroke="#5A3E36" stroke-width="3.2" stroke-linecap="round"/>
+          <path d="M84 66 Q89 60 94 66" fill="none" stroke="#5A3E36" stroke-width="3.2" stroke-linecap="round"/>
+          <ellipse cx="56" cy="76" rx="5.5" ry="3.2" fill="#FF9EB5" opacity="0.7"/>
+          <ellipse cx="96" cy="76" rx="5.5" ry="3.2" fill="#FF9EB5" opacity="0.7"/>
+          <!-- Big clean white teeth smile -->
+          <rect x="63" y="79" width="26" height="12" rx="6" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3"/>
+          <line x1="76" y1="79" x2="76" y2="91" stroke="#5A3E36" stroke-width="2"/>
+          <!-- Shirt -->
+          <path d="M50 124 C50 102, 102 102, 102 124 Z" fill="#FFB86C" stroke="#5A3E36" stroke-width="3.5"/>
+          <!-- Toothbrush -->
+          <line x1="78" y1="86" x2="128" y2="98" stroke="#FF7B9C" stroke-width="8" stroke-linecap="round"/>
+          <line x1="78" y1="86" x2="128" y2="98" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+          <rect x="68" y="79" width="16" height="9" rx="3" fill="#FFFFFF" stroke="#5A3E36" stroke-width="2.6"/>
+          <!-- Foam bubbles -->
+          <circle cx="62" cy="86" r="7" fill="#FFFFFF" stroke="#7CC8F8" stroke-width="2.5"/>
+          <circle cx="53" cy="92" r="5" fill="#FFFFFF" stroke="#7CC8F8" stroke-width="2"/>
+          <circle cx="94" cy="90" r="6" fill="#FFFFFF" stroke="#7CC8F8" stroke-width="2.2"/>
+          <!-- Cup -->
+          <path d="M22 106 L30 132 L46 132 L52 106 Z" fill="#7CC8F8" stroke="#5A3E36" stroke-width="3" stroke-linejoin="round"/>
+          <ellipse cx="37" cy="106" rx="15" ry="4.5" fill="#BEE6FF" stroke="#5A3E36" stroke-width="2.8"/>
+          <!-- Sparkles -->
+          <path d="M124 44 L127 51 L134 54 L127 57 L124 64 L121 57 L114 54 L121 51 Z" fill="#FFD15C" stroke="#5A3E36" stroke-width="2"/>
+          <circle cx="32" cy="54" r="5" fill="#FFFFFF" stroke="#7CC8F8" stroke-width="2"/>
+        </svg>
+      `;case`wash-face`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#E3F9F4"/>
+          <!-- Sink basin -->
+          <path d="M28 112 Q80 144 132 112 Z" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.5"/>
+          <rect x="24" y="106" width="112" height="10" rx="5" fill="#D5F0FF" stroke="#5A3E36" stroke-width="3.2"/>
+          <!-- Cute child face -->
+          <circle cx="80" cy="64" r="28" fill="#FFE0C2" stroke="#5A3E36" stroke-width="3.5"/>
+          <!-- Hair + headband -->
+          <path d="M52 58 C54 28, 106 28, 108 58 C98 46, 88 44, 80 47 C72 44, 62 46, 52 58 Z" fill="#6E4B3A" stroke="#5A3E36" stroke-width="3"/>
+          <path d="M53 50 Q80 38 107 50" fill="none" stroke="#FF9EB5" stroke-width="6" stroke-linecap="round"/>
+          <!-- Happy closed eyes -->
+          <path d="M64 62 Q69 57 74 62" fill="none" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+          <path d="M86 62 Q91 57 96 62" fill="none" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="62" cy="70" rx="5" ry="3" fill="#FF9EB5" opacity="0.7"/>
+          <ellipse cx="98" cy="70" rx="5" ry="3" fill="#FF9EB5" opacity="0.7"/>
+          <path d="M74 75 Q80 81 86 75" fill="none" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+          <!-- Splashing water droplets -->
+          <path d="M36 78 Q30 90 36 94 Q42 90 36 78 Z" fill="#6BC8FF" stroke="#5A3E36" stroke-width="2.4"/>
+          <path d="M124 72 Q118 84 124 88 Q130 84 124 72 Z" fill="#6BC8FF" stroke="#5A3E36" stroke-width="2.4"/>
+          <path d="M46 96 Q42 104 46 107 Q50 104 46 96 Z" fill="#6BC8FF" stroke="#5A3E36" stroke-width="2"/>
+          <!-- Soft yellow towel -->
+          <rect x="108" y="96" width="32" height="36" rx="8" fill="#FFE27A" stroke="#5A3E36" stroke-width="3.2"/>
+          <line x1="114" y1="108" x2="134" y2="108" stroke="#F4B942" stroke-width="3" stroke-linecap="round"/>
+          <line x1="114" y1="118" x2="134" y2="118" stroke="#F4B942" stroke-width="3" stroke-linecap="round"/>
+          <!-- Bubbles -->
+          <circle cx="42" cy="52" r="6" fill="#FFFFFF" stroke="#6BC8FF" stroke-width="2.4"/>
+          <circle cx="122" cy="50" r="5" fill="#FFFFFF" stroke="#6BC8FF" stroke-width="2.4"/>
+        </svg>
+      `;case`restroom`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#EAF7EA"/>
+          <!-- Cozy restroom tile backdrop -->
+          <rect x="26" y="34" width="108" height="96" rx="18" fill="#FFFDF8" stroke="#5A3E36" stroke-width="3.2"/>
+          <!-- Cute smiling toilet -->
+          <rect x="44" y="48" width="34" height="36" rx="8" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.2"/>
+          <rect x="50" y="54" width="22" height="5" rx="2.5" fill="#A5E0FF"/>
+          <path d="M40 84 L82 84 L76 112 Q61 120 46 112 Z" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.2" stroke-linejoin="round"/>
+          <ellipse cx="61" cy="84" rx="22" ry="6" fill="#D9F2FF" stroke="#5A3E36" stroke-width="3"/>
+          <!-- Cute face on tank -->
+          <circle cx="55" cy="68" r="2.5" fill="#5A3E36"/>
+          <circle cx="67" cy="68" r="2.5" fill="#5A3E36"/>
+          <path d="M57 74 Q61 78 65 74" fill="none" stroke="#5A3E36" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- Toilet paper roll -->
+          <rect x="92" y="56" width="26" height="22" rx="6" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3"/>
+          <path d="M118 68 L118 92 Q112 96 106 92 L106 78" fill="#FFFFFF" stroke="#5A3E36" stroke-width="2.8"/>
+          <ellipse cx="98" cy="67" rx="4" ry="8" fill="#FFE0C2" stroke="#5A3E36" stroke-width="2.4"/>
+          <!-- Soap bubbles for handwashing reminder -->
+          <circle cx="104" cy="108" r="9" fill="#9EE6FF" stroke="#5A3E36" stroke-width="2.5"/>
+          <circle cx="118" cy="100" r="6" fill="#FFFFFF" stroke="#6BC8FF" stroke-width="2.2"/>
+          <path d="M36 42 L38 47 L43 49 L38 51 L36 56 L34 51 L29 49 L34 47 Z" fill="#FFD15C" stroke="#5A3E36" stroke-width="1.8"/>
+        </svg>
+      `;case`nap-time`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#EDE9FF"/>
+          <!-- Soft stars & smiling crescent moon -->
+          <path d="M114 32 A16 16 0 1 0 132 52 A12 12 0 1 1 114 32 Z" fill="#FFE169" stroke="#5A3E36" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M40 40 L42 46 L48 48 L42 50 L40 56 L38 50 L32 48 L38 46 Z" fill="#FFE169" stroke="#5A3E36" stroke-width="1.8"/>
+          <circle cx="58" cy="36" r="3" fill="#FFF"/>
+          <!-- Wooden desk -->
+          <rect x="20" y="102" width="120" height="18" rx="8" fill="#E8B882" stroke="#5A3E36" stroke-width="3.5"/>
+          <rect x="34" y="120" width="12" height="24" rx="4" fill="#D49B63" stroke="#5A3E36" stroke-width="3.2"/>
+          <rect x="114" y="120" width="12" height="24" rx="4" fill="#D49B63" stroke="#5A3E36" stroke-width="3.2"/>
+          <!-- Cozy cushion / folded arms -->
+          <ellipse cx="82" cy="98" rx="34" ry="12" fill="#9FD8FF" stroke="#5A3E36" stroke-width="3.2"/>
+          <!-- Sleeping child head resting on arms -->
+          <circle cx="76" cy="78" r="24" fill="#FFE0C2" stroke="#5A3E36" stroke-width="3.5"/>
+          <path d="M52 74 C54 48, 98 48, 100 74 C90 62, 72 60, 52 74 Z" fill="#6E4B3A" stroke="#5A3E36" stroke-width="3"/>
+          <!-- Peaceful closed eyes -->
+          <path d="M64 82 Q69 86 74 82" fill="none" stroke="#5A3E36" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M82 82 Q87 86 92 82" fill="none" stroke="#5A3E36" stroke-width="2.8" stroke-linecap="round"/>
+          <ellipse cx="62" cy="87" rx="4.5" ry="2.6" fill="#FF9EB5" opacity="0.65"/>
+          <ellipse cx="94" cy="87" rx="4.5" ry="2.6" fill="#FF9EB5" opacity="0.65"/>
+          <!-- Floating Zzz -->
+          <text x="104" y="72" font-family="Zen Maru Gothic, sans-serif" font-weight="900" font-size="16" fill="#7D6BC4">Z</text>
+          <text x="116" y="60" font-family="Zen Maru Gothic, sans-serif" font-weight="900" font-size="13" fill="#9A89DB">z</text>
+        </svg>
+      `;case`pack-bowl`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#FFF0E5"/>
+          <!-- Lunch bag -->
+          <rect x="44" y="64" width="72" height="58" rx="14" fill="#FFAE82" stroke="#5A3E36" stroke-width="3.5"/>
+          <path d="M62 64 C62 42, 98 42, 98 64" fill="none" stroke="#5A3E36" stroke-width="4" stroke-linecap="round"/>
+          <!-- Cute bowl inside/in front -->
+          <path d="M54 90 L106 90 C104 112, 56 112, 54 90 Z" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.2"/>
+          <ellipse cx="80" cy="90" rx="26" ry="6" fill="#FFF4C2" stroke="#5A3E36" stroke-width="3"/>
+          <!-- Spoon -->
+          <line x1="94" y1="86" x2="112" y2="62" stroke="#D9E2EC" stroke-width="6" stroke-linecap="round"/>
+          <circle cx="114" cy="58" r="7" fill="#D9E2EC" stroke="#5A3E36" stroke-width="2.8"/>
+          <path d="M36 52 L39 58 L45 60 L39 62 L36 68 L33 62 L27 60 L33 58 Z" fill="#FFD15C" stroke="#5A3E36" stroke-width="1.8"/>
+        </svg>
+      `;case`wash-hands`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#E4F6FF"/>
+          <!-- Faucet -->
+          <path d="M40 42 L86 42 Q96 42 96 54 L96 62" fill="none" stroke="#9FB3C8" stroke-width="12" stroke-linecap="round"/>
+          <path d="M40 42 L86 42 Q96 42 96 54 L96 62" fill="none" stroke="#5A3E36" stroke-width="3.2" stroke-linecap="round"/>
+          <!-- Water stream -->
+          <path d="M96 64 Q92 84 96 102" fill="none" stroke="#6BC8FF" stroke-width="8" stroke-linecap="round"/>
+          <!-- Hands with soap bubbles -->
+          <ellipse cx="74" cy="100" rx="22" ry="13" fill="#FFE0C2" stroke="#5A3E36" stroke-width="3.2"/>
+          <ellipse cx="96" cy="106" rx="22" ry="13" fill="#FFE0C2" stroke="#5A3E36" stroke-width="3.2"/>
+          <circle cx="80" cy="88" r="9" fill="#FFFFFF" stroke="#6BC8FF" stroke-width="2.5"/>
+          <circle cx="64" cy="92" r="7" fill="#FFFFFF" stroke="#6BC8FF" stroke-width="2.2"/>
+          <circle cx="106" cy="92" r="8" fill="#FFFFFF" stroke="#6BC8FF" stroke-width="2.2"/>
+          <circle cx="116" cy="76" r="5" fill="#FFFFFF" stroke="#6BC8FF" stroke-width="2"/>
+        </svg>
+      `;case`drink-water`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#E6F8FF"/>
+          <!-- Cute water bottle -->
+          <rect x="54" y="54" width="52" height="72" rx="16" fill="#7CC8F8" stroke="#5A3E36" stroke-width="3.5"/>
+          <rect x="64" y="38" width="32" height="18" rx="6" fill="#FFD15C" stroke="#5A3E36" stroke-width="3.2"/>
+          <rect x="74" y="26" width="12" height="14" rx="4" fill="#FF8CA8" stroke="#5A3E36" stroke-width="2.8"/>
+          <!-- Smiling face on bottle -->
+          <circle cx="70" cy="88" r="3" fill="#5A3E36"/>
+          <circle cx="90" cy="88" r="3" fill="#5A3E36"/>
+          <path d="M74 96 Q80 102 86 96" fill="none" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="64" cy="94" rx="4.5" ry="2.5" fill="#FF9EB5" opacity="0.7"/>
+          <ellipse cx="96" cy="94" rx="4.5" ry="2.5" fill="#FF9EB5" opacity="0.7"/>
+          <path d="M118 52 Q112 64 118 68 Q124 64 118 52 Z" fill="#6BC8FF" stroke="#5A3E36" stroke-width="2.2"/>
+        </svg>
+      `;case`tidy-chair`:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#FFF5E0"/>
+          <!-- Cute wooden chair -->
+          <rect x="52" y="38" width="56" height="36" rx="10" fill="#F2C27B" stroke="#5A3E36" stroke-width="3.5"/>
+          <rect x="46" y="84" width="68" height="16" rx="7" fill="#E8B064" stroke="#5A3E36" stroke-width="3.5"/>
+          <rect x="54" y="100" width="10" height="34" rx="4" fill="#D49B54" stroke="#5A3E36" stroke-width="3.2"/>
+          <rect x="96" y="100" width="10" height="34" rx="4" fill="#D49B54" stroke="#5A3E36" stroke-width="3.2"/>
+          <rect x="58" y="74" width="8" height="10" fill="#D49B54" stroke="#5A3E36" stroke-width="2.8"/>
+          <rect x="94" y="74" width="8" height="10" fill="#D49B54" stroke="#5A3E36" stroke-width="2.8"/>
+          <path d="M120 46 L123 52 L129 54 L123 56 L120 62 L117 56 L111 54 L117 52 Z" fill="#FFD15C" stroke="#5A3E36" stroke-width="1.8"/>
+        </svg>
+      `;default:return`
+        <svg viewBox="0 0 160 160" class="task-svg" aria-hidden="true">
+          <circle cx="80" cy="80" r="72" fill="#FFF0F5"/>
+          <!-- Open storybook -->
+          <path d="M28 54 Q54 44 80 58 L80 116 Q54 104 28 114 Z" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.5" stroke-linejoin="round"/>
+          <path d="M132 54 Q106 44 80 58 L80 116 Q106 104 132 114 Z" fill="#FFFDF4" stroke="#5A3E36" stroke-width="3.5" stroke-linejoin="round"/>
+          <line x1="40" y1="72" x2="68" y2="76" stroke="#FF9EB5" stroke-width="4" stroke-linecap="round"/>
+          <line x1="40" y1="86" x2="66" y2="90" stroke="#7CC8F8" stroke-width="4" stroke-linecap="round"/>
+          <circle cx="106" cy="82" r="12" fill="#FFE169" stroke="#5A3E36" stroke-width="2.8"/>
+          <path d="M78 30 L81 36 L87 38 L81 40 L78 46 L75 40 L69 38 L75 36 Z" fill="#FFD15C" stroke="#5A3E36" stroke-width="1.8"/>
+        </svg>
+      `}}function i(e){let t=`
+    <circle cx="38" cy="48" r="3.6" fill="#5A3E36"/>
+    <circle cx="62" cy="48" r="3.6" fill="#5A3E36"/>
+    <ellipse cx="30" cy="56" rx="5.5" ry="3.2" fill="#FF9BB3" opacity="0.7"/>
+    <ellipse cx="70" cy="56" rx="5.5" ry="3.2" fill="#FF9BB3" opacity="0.7"/>
+    <path d="M44 58 Q50 64 56 58" fill="none" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+  `;switch(e){case`bunny`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <ellipse cx="36" cy="24" rx="9" ry="20" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.2"/>
+        <ellipse cx="36" cy="25" rx="4.5" ry="13" fill="#FFB8CE"/>
+        <ellipse cx="64" cy="24" rx="9" ry="20" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.2"/>
+        <ellipse cx="64" cy="25" rx="4.5" ry="13" fill="#FFB8CE"/>
+        <circle cx="50" cy="54" r="30" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="50" cy="54" rx="3.5" ry="2.5" fill="#FF8FA3"/>
+        ${t}
+      </svg>`;case`puppy`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <ellipse cx="22" cy="50" rx="11" ry="20" transform="rotate(16 22 50)" fill="#C68E5D" stroke="#5A3E36" stroke-width="3.2"/>
+        <ellipse cx="78" cy="50" rx="11" ry="20" transform="rotate(-16 78 50)" fill="#C68E5D" stroke="#5A3E36" stroke-width="3.2"/>
+        <circle cx="50" cy="52" r="30" fill="#F4CFA4" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="50" cy="59" rx="12" ry="9" fill="#FFF7EB"/>
+        <ellipse cx="50" cy="54" rx="4.5" ry="3.2" fill="#5A3E36"/>
+        ${t}
+      </svg>`;case`cat`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <polygon points="24,42 28,16 46,30" fill="#FFD384" stroke="#5A3E36" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="76,42 72,16 54,30" fill="#FFD384" stroke="#5A3E36" stroke-width="3.2" stroke-linejoin="round"/>
+        <circle cx="50" cy="54" r="30" fill="#FFE0A3" stroke="#5A3E36" stroke-width="3.5"/>
+        <line x1="16" y1="54" x2="28" y2="56" stroke="#5A3E36" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="16" y1="62" x2="28" y2="61" stroke="#5A3E36" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="84" y1="54" x2="72" y2="56" stroke="#5A3E36" stroke-width="2.4" stroke-linecap="round"/>
+        <line x1="84" y1="62" x2="72" y2="61" stroke="#5A3E36" stroke-width="2.4" stroke-linecap="round"/>
+        <polygon points="47,52 53,52 50,56" fill="#FF8FA3"/>
+        ${t}
+      </svg>`;case`panda`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <circle cx="28" cy="28" r="11" fill="#4A4240" stroke="#5A3E36" stroke-width="3"/>
+        <circle cx="72" cy="28" r="11" fill="#4A4240" stroke="#5A3E36" stroke-width="3"/>
+        <circle cx="50" cy="54" r="30" fill="#FFFFFF" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="38" cy="49" rx="9" ry="7" transform="rotate(-18 38 49)" fill="#4A4240"/>
+        <ellipse cx="62" cy="49" rx="9" ry="7" transform="rotate(18 62 49)" fill="#4A4240"/>
+        <circle cx="38" cy="48" r="2.8" fill="#FFFFFF"/>
+        <circle cx="62" cy="48" r="2.8" fill="#FFFFFF"/>
+        <ellipse cx="50" cy="55" rx="4" ry="2.8" fill="#5A3E36"/>
+        <path d="M44 61 Q50 66 56 61" fill="none" stroke="#5A3E36" stroke-width="3" stroke-linecap="round"/>
+        <ellipse cx="29" cy="59" rx="5" ry="3" fill="#FF9BB3" opacity="0.65"/>
+        <ellipse cx="71" cy="59" rx="5" ry="3" fill="#FF9BB3" opacity="0.65"/>
+      </svg>`;case`fox`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <polygon points="22,42 26,14 48,30" fill="#FF9B54" stroke="#5A3E36" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="78,42 74,14 52,30" fill="#FF9B54" stroke="#5A3E36" stroke-width="3.2" stroke-linejoin="round"/>
+        <circle cx="50" cy="54" r="30" fill="#FF9B54" stroke="#5A3E36" stroke-width="3.5"/>
+        <path d="M22 60 Q50 48 78 60 Q70 84 50 84 Q30 84 22 60 Z" fill="#FFF7EB"/>
+        <ellipse cx="50" cy="54" rx="4" ry="3" fill="#5A3E36"/>
+        ${t}
+      </svg>`;case`koala`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <circle cx="22" cy="44" r="14" fill="#B6C2CC" stroke="#5A3E36" stroke-width="3.2"/>
+        <circle cx="22" cy="44" r="7" fill="#FFE2E8"/>
+        <circle cx="78" cy="44" r="14" fill="#B6C2CC" stroke="#5A3E36" stroke-width="3.2"/>
+        <circle cx="78" cy="44" r="7" fill="#FFE2E8"/>
+        <circle cx="50" cy="54" r="29" fill="#C7D2DC" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="50" cy="53" rx="6" ry="9" fill="#5A5E66"/>
+        <circle cx="36" cy="48" r="3.4" fill="#5A3E36"/>
+        <circle cx="64" cy="48" r="3.4" fill="#5A3E36"/>
+        <ellipse cx="30" cy="57" rx="5" ry="3" fill="#FF9BB3" opacity="0.65"/>
+        <ellipse cx="70" cy="57" rx="5" ry="3" fill="#FF9BB3" opacity="0.65"/>
+      </svg>`;case`frog`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <circle cx="32" cy="32" r="13" fill="#92DC8E" stroke="#5A3E36" stroke-width="3.2"/>
+        <circle cx="68" cy="32" r="13" fill="#92DC8E" stroke="#5A3E36" stroke-width="3.2"/>
+        <circle cx="32" cy="32" r="6" fill="#FFFFFF"/>
+        <circle cx="68" cy="32" r="6" fill="#FFFFFF"/>
+        <circle cx="32" cy="32" r="3.2" fill="#5A3E36"/>
+        <circle cx="68" cy="32" r="3.2" fill="#5A3E36"/>
+        <ellipse cx="50" cy="58" rx="33" ry="26" fill="#92DC8E" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="30" cy="58" rx="5.5" ry="3.2" fill="#FF9BB3" opacity="0.7"/>
+        <ellipse cx="70" cy="58" rx="5.5" ry="3.2" fill="#FF9BB3" opacity="0.7"/>
+        <path d="M38 60 Q50 70 62 60" fill="none" stroke="#5A3E36" stroke-width="3.2" stroke-linecap="round"/>
+      </svg>`;case`chick`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <path d="M46 22 Q50 12 56 22 Q62 16 60 26" fill="none" stroke="#5A3E36" stroke-width="3.2" stroke-linecap="round"/>
+        <circle cx="50" cy="54" r="30" fill="#FFE46B" stroke="#5A3E36" stroke-width="3.5"/>
+        <polygon points="44,54 56,54 50,62" fill="#FF9248" stroke="#5A3E36" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="37" cy="48" r="3.5" fill="#5A3E36"/>
+        <circle cx="63" cy="48" r="3.5" fill="#5A3E36"/>
+        <ellipse cx="30" cy="56" rx="5.5" ry="3.2" fill="#FF9BB3" opacity="0.75"/>
+        <ellipse cx="70" cy="56" rx="5.5" ry="3.2" fill="#FF9BB3" opacity="0.75"/>
+      </svg>`;case`penguin`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <circle cx="50" cy="54" r="31" fill="#6389B5" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="50" cy="60" rx="22" ry="22" fill="#FFFFFF"/>
+        <polygon points="43,53 57,53 50,61" fill="#FFAA4C" stroke="#5A3E36" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="37" cy="48" r="3.5" fill="#5A3E36"/>
+        <circle cx="63" cy="48" r="3.5" fill="#5A3E36"/>
+        <ellipse cx="31" cy="56" rx="5" ry="3" fill="#FF9BB3" opacity="0.7"/>
+        <ellipse cx="69" cy="56" rx="5" ry="3" fill="#FF9BB3" opacity="0.7"/>
+      </svg>`;case`owl`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <polygon points="24,38 26,18 42,28" fill="#C9966E" stroke="#5A3E36" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="76,38 74,18 58,28" fill="#C9966E" stroke="#5A3E36" stroke-width="3" stroke-linejoin="round"/>
+        <circle cx="50" cy="54" r="30" fill="#D4A37A" stroke="#5A3E36" stroke-width="3.5"/>
+        <circle cx="38" cy="49" r="11" fill="#FFF8EE" stroke="#5A3E36" stroke-width="2.5"/>
+        <circle cx="62" cy="49" r="11" fill="#FFF8EE" stroke="#5A3E36" stroke-width="2.5"/>
+        <circle cx="38" cy="49" r="4" fill="#5A3E36"/>
+        <circle cx="62" cy="49" r="4" fill="#5A3E36"/>
+        <polygon points="46,54 54,54 50,62" fill="#FFB648" stroke="#5A3E36" stroke-width="2.4" stroke-linejoin="round"/>
+      </svg>`;case`shiba`:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <polygon points="24,42 28,16 46,30" fill="#ECA869" stroke="#5A3E36" stroke-width="3.2" stroke-linejoin="round"/>
+        <polygon points="76,42 72,16 54,30" fill="#ECA869" stroke="#5A3E36" stroke-width="3.2" stroke-linejoin="round"/>
+        <circle cx="50" cy="54" r="30" fill="#F2B478" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="50" cy="64" rx="22" ry="18" fill="#FFF8EE"/>
+        <ellipse cx="40" cy="40" rx="4" ry="2.5" fill="#FFF8EE"/>
+        <ellipse cx="60" cy="40" rx="4" ry="2.5" fill="#FFF8EE"/>
+        <ellipse cx="50" cy="54" rx="4" ry="2.8" fill="#5A3E36"/>
+        ${t}
+      </svg>`;default:return`<svg viewBox="0 0 100 100" class="avatar-svg" aria-hidden="true">
+        <circle cx="28" cy="28" r="11" fill="#D79F6E" stroke="#5A3E36" stroke-width="3.2"/>
+        <circle cx="28" cy="28" r="5.5" fill="#FFE0C2"/>
+        <circle cx="72" cy="28" r="11" fill="#D79F6E" stroke="#5A3E36" stroke-width="3.2"/>
+        <circle cx="72" cy="28" r="5.5" fill="#FFE0C2"/>
+        <circle cx="50" cy="54" r="30" fill="#D79F6E" stroke="#5A3E36" stroke-width="3.5"/>
+        <ellipse cx="50" cy="60" rx="13" ry="10" fill="#FFF2DF"/>
+        <ellipse cx="50" cy="55" rx="4.2" ry="3" fill="#5A3E36"/>
+        ${t}
+      </svg>`}}function a(){return`
+    <svg viewBox="0 0 200 200" class="reward-svg" aria-hidden="true">
+      <!-- Glow circle -->
+      <circle cx="100" cy="100" r="84" fill="#FFF3C4"/>
+      <circle cx="100" cy="100" r="66" fill="#FFE68A" opacity="0.7"/>
+      <!-- Cute star trophy body -->
+      <path d="M100 24 L117 64 L160 68 L127 96 L137 139 L100 117 L63 139 L73 96 L40 68 L83 64 Z"
+            fill="#FFD13B" stroke="#5A3E36" stroke-width="4.5" stroke-linejoin="round"/>
+      <!-- Little crown on top -->
+      <path d="M84 30 L88 14 L100 23 L112 14 L116 30 Z" fill="#FF8AA8" stroke="#5A3E36" stroke-width="3" stroke-linejoin="round"/>
+      <!-- Smiling face -->
+      <circle cx="88" cy="86" r="4" fill="#5A3E36"/>
+      <circle cx="112" cy="86" r="4" fill="#5A3E36"/>
+      <ellipse cx="79" cy="94" rx="6" ry="3.5" fill="#FF8AA8" opacity="0.75"/>
+      <ellipse cx="121" cy="94" rx="6" ry="3.5" fill="#FF8AA8" opacity="0.75"/>
+      <path d="M92 96 Q100 105 108 96" fill="none" stroke="#5A3E36" stroke-width="3.6" stroke-linecap="round"/>
+      <!-- Trophy base -->
+      <rect x="82" y="138" width="36" height="14" rx="5" fill="#F4A261" stroke="#5A3E36" stroke-width="3.5"/>
+      <rect x="70" y="152" width="60" height="16" rx="7" fill="#E76F51" stroke="#5A3E36" stroke-width="3.5"/>
+      <!-- Sparkles -->
+      <path d="M30 42 L34 50 L42 54 L34 58 L30 66 L26 58 L18 54 L26 50 Z" fill="#FF8AA8" stroke="#5A3E36" stroke-width="2"/>
+      <path d="M168 38 L171 45 L178 48 L171 51 L168 58 L165 51 L158 48 L165 45 Z" fill="#7CC8F8" stroke="#5A3E36" stroke-width="2"/>
+      <path d="M166 132 L169 138 L175 141 L169 144 L166 150 L163 144 L157 141 L163 138 Z" fill="#8CD4B0" stroke="#5A3E36" stroke-width="2"/>
+    </svg>
+  `}var o=null;function s(){if(typeof window>`u`)return null;if(!o){let e=window.AudioContext||window.webkitAudioContext;e&&(o=new e)}return o&&o.state===`suspended`&&o.resume().catch(()=>{}),o}function c(e,t,n=0,r=`triangle`,i=.22){let a=s();if(!a)return;let o=a.currentTime+n,c=a.createOscillator(),l=a.createGain();c.type=r,c.frequency.setValueAtTime(e,o),l.gain.setValueAtTime(.001,o),l.gain.exponentialRampToValueAtTime(i,o+.02),l.gain.exponentialRampToValueAtTime(.001,o+t),c.connect(l),l.connect(a.destination),c.start(o),c.stop(o+t+.02)}function l(e){e&&(c(523.25,.09,0,`sine`,.16),c(659.25,.11,.05,`sine`,.14))}function u(e){e&&(c(523.25,.16,0,`triangle`,.22),c(659.25,.16,.1,`triangle`,.22),c(783.99,.18,.2,`triangle`,.24),c(1046.5,.32,.3,`triangle`,.25))}function d(e){if(e)for(let e of[{f:523.25,t:0,d:.14},{f:659.25,t:.12,d:.14},{f:783.99,t:.24,d:.14},{f:1046.5,t:.36,d:.26},{f:783.99,t:.62,d:.14},{f:1046.5,t:.76,d:.45}])c(e.f,e.d,e.t,`triangle`,.26),c(e.f*.5,e.d,e.t,`sine`,.12)}function f(e){e&&(c(330,.12,0,`sine`,.15),c(277,.16,.11,`sine`,.15))}function p(e){e&&c(880,.05,0,`sine`,.08)}function m(e,t){if(t&&typeof window<`u`&&`speechSynthesis`in window)try{window.speechSynthesis.cancel();let t=new SpeechSynthesisUtterance(e);t.lang=`zh-TW`,t.rate=.95,t.pitch=1.12;let n=window.speechSynthesis.getVoices(),r=n.find(e=>e.lang.toLowerCase().includes(`zh-tw`))||n.find(e=>e.lang.toLowerCase().startsWith(`zh`));r&&(t.voice=r),window.speechSynthesis.speak(t)}catch{}}function h(){if(typeof window<`u`&&`speechSynthesis`in window)try{window.speechSynthesis.cancel()}catch{}}var g=[`🌟 超級小達人獎章`,`👑 餐後乖寶寶皇冠`,`🏆 閃亮小幫手獎盃`,`🌈 滿分自立小英雄`,`🎀 整潔小天使貼紙`],_=`sped_lunch_routine_v1`,v=[{id:1,name:`小安`,avatar:`bear`,color:`#FFE4C4`,sort_order:0},{id:2,name:`阿豪`,avatar:`puppy`,color:`#DDF0FF`,sort_order:1},{id:3,name:`小晴`,avatar:`bunny`,color:`#FFD9E8`,sort_order:2},{id:4,name:`阿凱`,avatar:`frog`,color:`#D6F5E3`,sort_order:3},{id:5,name:`小美`,avatar:`cat`,color:`#FFF0B8`,sort_order:4},{id:6,name:`小宇`,avatar:`panda`,color:`#E2F4DC`,sort_order:5},{id:7,name:`婷婷`,avatar:`fox`,color:`#FFE0CC`,sort_order:6},{id:8,name:`阿哲`,avatar:`shiba`,color:`#FDE2D2`,sort_order:7},{id:9,name:`小琪`,avatar:`koala`,color:`#EAE0FF`,sort_order:8},{id:10,name:`小樂`,avatar:`chick`,color:`#FFF3C4`,sort_order:9},{id:11,name:`彤彤`,avatar:`owl`,color:`#F5E2D3`,sort_order:10},{id:12,name:`阿翔`,avatar:`penguin`,color:`#D8EEFF`,sort_order:11}],y=[{id:1,title:`擦桌子`,subtitle:`拿抹布把桌面擦乾淨`,illustration:`wipe-table`,sort_order:0},{id:2,title:`刷牙`,subtitle:`用牙刷把牙齒刷乾淨`,illustration:`brush-teeth`,sort_order:1},{id:3,title:`洗臉`,subtitle:`用清水把臉洗乾淨擦乾`,illustration:`wash-face`,sort_order:2},{id:4,title:`上廁所`,subtitle:`去上廁所並記得洗洗手`,illustration:`restroom`,sort_order:3},{id:5,title:`午休`,subtitle:`回到座位趴好安靜休息`,illustration:`nap-time`,sort_order:4}];function b(){return typeof window>`u`?!1:window.location.protocol===`file:`||window.location.hostname.endsWith(`.github.io`)}function x(){let e=new Date;return`${e.getFullYear()}-${String(e.getMonth()+1).padStart(2,`0`)}-${String(e.getDate()).padStart(2,`0`)}`}function S(){try{let e={dateKey:w.dateKey,students:w.students,tasks:w.tasks,progress:w.progress,settings:w.settings};window.localStorage.setItem(_,JSON.stringify(e))}catch{}}function C(){let e=x();try{let t=window.localStorage.getItem(_);if(t){let n=JSON.parse(t);w.dateKey=e,w.students=n.students&&n.students.length>0?n.students:v.map(e=>({...e})),w.tasks=n.tasks&&n.tasks.length>0?n.tasks:y.map(e=>({...e})),w.progress=n.dateKey===e&&n.progress?n.progress:{},w.settings={...w.settings,...n.settings||{}},S();return}}catch{}w.dateKey=e,w.students=v.map(e=>({...e})),w.tasks=y.map(e=>({...e})),w.progress={},S()}var w={loading:!0,dateKey:``,students:[],tasks:[],progress:{},settings:{class_title:`午餐後工作小達人`,countdown_seconds:`10`,next_prompt_seconds:`3`,reward_seconds:`4`,voice_enabled:`true`,sound_enabled:`true`},activeStudentId:null,countdownRemaining:10,countdownTotal:10,orderReminderText:``,shakingTaskIdx:-1,submittingStep:!1,feedback:null,showSettings:!1,settingsTab:`students`,draftStudents:[],draftTasks:[],draftSettings:{}},T=null,E=null;function D(){return w.settings.sound_enabled!==`false`}function O(){return w.settings.voice_enabled!==`false`}function k(){T!==null&&(window.clearInterval(T),T=null),E!==null&&(window.clearInterval(E),E=null)}function A(e){return w.progress[e]?.completedCount??0}function j(e){if(!e)return``;let[t,n,r]=e.split(`-`);return`${t}年${Number(n)}月${Number(r)}日`}function M(e){return e.replace(/&/g,`&amp;`).replace(/</g,`&lt;`).replace(/>/g,`&gt;`).replace(/"/g,`&quot;`).replace(/'/g,`&#39;`)}function N(e){let t=w.students.find(t=>t.id===e);if(!t)return;k(),l(D());let n=Math.max(5,Math.min(60,Number(w.settings.countdown_seconds)||10));w.activeStudentId=e,w.countdownTotal=n,w.countdownRemaining=n,w.orderReminderText=``,w.shakingTaskIdx=-1,w.feedback=null;let r=A(e);if(r<w.tasks.length){let e=w.tasks[r];m(`${t.name}，現在要做第${r+1}步，${e.title}。做完請點一下喔！`,O())}else m(`${t.name}，你今天的工作已經全部完成囉，超棒的！`,O());T=window.setInterval(()=>{--w.countdownRemaining,w.countdownRemaining<=3&&w.countdownRemaining>0&&p(D()),w.countdownRemaining<=0?F():P()},1e3),J()}function P(){let e=document.getElementById(`countdown-num`),t=document.getElementById(`countdown-progress-circle`),n=document.getElementById(`countdown-box`);if(!e||!t||!n)return;e.textContent=String(w.countdownRemaining);let r=2*Math.PI*19,i=Math.max(0,w.countdownRemaining/w.countdownTotal);t.setAttribute(`stroke-dashoffset`,String(r*(1-i))),w.countdownRemaining<=3?(n.classList.add(`urgent`),t.setAttribute(`stroke`,`#E5484D`)):(n.classList.remove(`urgent`),t.setAttribute(`stroke`,`#FF8C42`))}function F(){k(),h(),w.activeStudentId=null,w.feedback=null,w.orderReminderText=``,w.shakingTaskIdx=-1,J()}async function I(e){if(w.activeStudentId===null||w.submittingStep)return;let t=w.students.find(e=>e.id===w.activeStudentId);if(!t)return;let n=A(t.id);if(e<n)return;if(e>n){let t=w.tasks[n];f(D()),w.shakingTaskIdx=e,w.orderReminderText=`不能跳著按喔！請先完成第 ${n+1} 步【${t.title}】`,m(`要先完成第${n+1}步，${t.title}喔！`,O()),J(),window.setTimeout(()=>{w.shakingTaskIdx=-1;let t=document.querySelector(`[data-task-idx="${e}"]`);t&&t.classList.remove(`shake`)},450);return}w.submittingStep=!0,k();let r=w.tasks[e],i=n+1,a=i>=w.tasks.length;if(w.progress[t.id]={completedCount:i,rewardClaimed:a,updatedAt:new Date().toISOString()},b())S(),w.submittingStep=!1;else try{let n=await fetch(`/api/complete-step`,{method:`POST`,headers:{"Content-Type":`application/json`},body:JSON.stringify({studentId:t.id,stepIndex:e,dateKey:w.dateKey})});if(n.ok){let e=await n.json();w.progress[t.id]={completedCount:e.completedCount,rewardClaimed:e.allCompleted,updatedAt:e.updatedAt||new Date().toISOString()}}}catch(e){console.error(`Failed to save step completion:`,e),S()}finally{w.submittingStep=!1}if(a){let e=Math.max(2,Math.min(10,Number(w.settings.reward_seconds)||4))*1e3,n=g[(t.id+i)%g.length];d(D()),m(`哇！太棒了！${t.name}全部任務都完成了！送你一個小獎勵，可以安心午休囉！`,O()),w.feedback={type:`reward`,student:t,completedTask:r,stickerTitle:n,remainingMs:e,totalMs:e},L(e),J(),R()}else{let e=w.tasks[i],n=Math.max(2,Math.min(10,Number(w.settings.next_prompt_seconds)||3))*1e3;u(D()),m(`${t.name}好棒！${r.title}完成了！接下來請去${e.title}！`,O()),w.feedback={type:`next`,student:t,completedTask:r,nextTask:e,nextStepNumber:i+1,remainingMs:n,totalMs:n},L(n),J()}}function L(e){let t=Date.now();E=window.setInterval(()=>{if(!w.feedback){k();return}let n=Date.now()-t,r=Math.max(0,e-n);w.feedback.remainingMs=r;let i=document.getElementById(`auto-return-bar`),a=document.getElementById(`auto-return-text`);i&&(i.style.width=`${r/e*100}%`),a&&(a.textContent=`${Math.ceil(r/1e3)} 秒後自動回到全班名單...`),r<=0&&F()},80)}function R(){let e=document.getElementById(`confetti-layer`);e&&e.remove();let t=document.createElement(`div`);t.id=`confetti-layer`,t.className=`confetti-layer`;let n=[`#FF8AA8`,`#FFD13B`,`#65B8F6`,`#5CC489`,`#FF9B54`,`#B39DDB`];for(let e=0;e<42;e++){let r=document.createElement(`div`);r.className=`confetti-piece`,r.style.left=`${Math.random()*100}%`,r.style.backgroundColor=n[e%n.length],r.style.animationDuration=`${1.8+Math.random()*1.8}s`,r.style.animationDelay=`${Math.random()*.45}s`,r.style.width=`${10+Math.random()*10}px`,r.style.height=`${10+Math.random()*10}px`,t.appendChild(r)}document.body.appendChild(t),window.setTimeout(()=>t.remove(),4200)}async function z(){let e=O()?`false`:`true`;w.settings.voice_enabled=e,J(),b()?S():await fetch(`/api/settings`,{method:`PUT`,headers:{"Content-Type":`application/json`},body:JSON.stringify({settings:{voice_enabled:e}})}).catch(()=>{})}async function B(){if(window.confirm(`確定要將今天全班的餐後工作進度全部歸零嗎？`)){if(b())w.progress={},S(),l(D()),J();else try{await fetch(`/api/reset-day`,{method:`POST`,headers:{"Content-Type":`application/json`},body:JSON.stringify({dateKey:w.dateKey})}),w.progress={},l(D()),J()}catch(e){console.error(`Reset failed:`,e)}}}function V(){k(),w.showSettings=!0,w.settingsTab=`students`,w.draftStudents=w.students.map(e=>({id:e.id,name:e.name,avatar:e.avatar,color:e.color})),w.draftTasks=w.tasks.map(e=>({title:e.title,subtitle:e.subtitle,illustration:e.illustration})),w.draftSettings={...w.settings},J()}function H(){w.showSettings=!1,J()}async function U(){if(b())w.students=w.draftStudents.filter(e=>e.name&&e.name.trim()).map((e,t)=>({id:e.id||t+100,name:e.name.trim(),avatar:e.avatar||`bear`,color:e.color||`#FFE4C4`,sort_order:t})),w.tasks=w.draftTasks.filter(e=>e.title&&e.title.trim()).map((e,t)=>({id:t+1,title:e.title.trim(),subtitle:(e.subtitle||``).trim(),illustration:e.illustration||`wipe-table`,sort_order:t})),w.settings={...w.draftSettings},w.showSettings=!1,S(),u(D()),J();else try{let[e,t]=await Promise.all([fetch(`/api/students`,{method:`PUT`,headers:{"Content-Type":`application/json`},body:JSON.stringify({students:w.draftStudents})}),fetch(`/api/tasks`,{method:`PUT`,headers:{"Content-Type":`application/json`},body:JSON.stringify({tasks:w.draftTasks})}),fetch(`/api/settings`,{method:`PUT`,headers:{"Content-Type":`application/json`},body:JSON.stringify({settings:w.draftSettings})})]);e.ok&&(w.students=(await e.json()).students),t.ok&&(w.tasks=(await t.json()).tasks),w.settings={...w.draftSettings},w.showSettings=!1,u(D()),J()}catch(e){console.error(`Save settings failed:`,e),window.alert(`儲存設定時發生錯誤，請稍後再試。`)}}function W(){let e=w.tasks.length,t=w.students.filter(t=>e>0&&A(t.id)>=e).length,n=w.students.map(t=>{let n=A(t.id),r=e>0&&n>=e,a=r?null:w.tasks[n],o=w.tasks.map((e,t)=>t<n?`<span class="step-dot done" title="已完成">✓</span>`:t===n?`<span class="step-dot current" title="現在這一步">${t+1}</span>`:`<span class="step-dot">${t+1}</span>`).join(``);return`
+        <button
+          type="button"
+          class="student-card ${r?`all-done`:``}"
+          style="--card-tint: ${M(t.color)}"
+          data-open-student="${t.id}"
+          aria-label="點選 ${M(t.name)} 的餐後工作"
+        >
+          ${r?`<span class="crown-badge" aria-hidden="true">👑</span>`:``}
+          <div class="student-identity-row">
+            <div class="student-avatar-wrap">
+              ${i(t.avatar)}
+            </div>
+            <div class="student-name">${M(t.name)}</div>
+          </div>
+          <div class="step-dots">${o}</div>
+          <div class="student-status-pill ${r?`done`:``}">
+            ${r?`🌟 全部完成！`:a?`下一步：${M(a.title)}`:`準備開始`}
+          </div>
+        </button>
+      `}).join(``);return`
+    <div class="board-shell">
+      <header class="top-bar">
+        <div class="title-group">
+          <div class="brand-badge" aria-hidden="true">🍱</div>
+          <div class="title-text">
+            <h1>${M(w.settings.class_title)}</h1>
+            <div class="title-sub">
+              <span>📅 ${j(w.dateKey)}</span>
+              <span class="progress-pill">已完成 ${t} / ${w.students.length} 人</span>
+              <span>👆 請點選自己的名字開始喔！</span>
+            </div>
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="tool-btn ${O()?`active`:``}" id="btn-toggle-voice">
+            ${O()?`🔊 語音開`:`🔇 語音關`}
+          </button>
+          <button type="button" class="tool-btn" id="btn-open-settings">
+            ⚙️ 老師設定
+          </button>
+          <button type="button" class="tool-btn tool-btn-subtle" id="btn-reset-day" title="重置今日全班進度（老師使用）">
+            🔄 重置
+          </button>
+        </div>
+      </header>
+
+      <main class="students-grid" aria-label="全班學生名單">
+        ${n}
+      </main>
+    </div>
+  `}function G(){if(w.activeStudentId===null)return``;let e=w.students.find(e=>e.id===w.activeStudentId);if(!e)return``;if(w.feedback)return K(w.feedback);let t=A(e.id),n=t>=w.tasks.length,a=n?null:w.tasks[t],o=2*Math.PI*19,s=o*(1-Math.max(0,w.countdownRemaining/w.countdownTotal)),c=w.countdownRemaining<=3,l=w.tasks.map((e,n)=>{let i=n<t,a=n===t,o=n>t;return`
+        <button
+          type="button"
+          class="task-card ${i?`state-done`:a?`state-active`:`state-locked`} ${w.shakingTaskIdx===n?`shake`:``}"
+          data-task-idx="${n}"
+          aria-label="第 ${n+1} 步 ${M(e.title)}"
+        >
+          <span class="task-step-badge">${n+1}</span>
+          ${i?`<span class="done-stamp" aria-hidden="true">✓</span>`:``}
+          ${r(e.illustration)}
+          <div>
+            <h3 class="task-title">${M(e.title)}</h3>
+            <p class="task-subtitle">${M(e.subtitle)}</p>
+          </div>
+          <div class="task-cta">
+            ${i?`✓ 完成囉！`:a?`👆 做完了！點這裡`:o?`🔒 還沒輪到`:``}
+          </div>
+        </button>
+      `}).join(``);return`
+    <div class="overlay-backdrop" id="task-overlay-backdrop">
+      <section class="task-modal" role="dialog" aria-modal="true" aria-label="${M(e.name)}的餐後工作">
+        <div class="task-modal-header">
+          <div class="student-banner">
+            <div class="student-banner-avatar" style="--card-tint: ${M(e.color)}">
+              ${i(e.avatar)}
+            </div>
+            <div>
+              <h2>${M(e.name)} 的餐後工作</h2>
+              <p class="current-guide-text">
+                ${n?`🌟 太棒了！今天所有的工作都已經完成了！`:a?`現在要做：第 ${t+1} 步【${M(a.title)}】`:``}
+                ${a?`<button type="button" class="speak-mini-btn" id="btn-repeat-voice">🔊 再聽一次</button>`:``}
+              </p>
+            </div>
+          </div>
+
+          <div class="modal-header-right">
+            <div class="countdown-box ${c?`urgent`:``}" id="countdown-box">
+              <div class="countdown-ring-wrap">
+                <svg class="countdown-ring" width="46" height="46" viewBox="0 0 46 46">
+                  <circle cx="23" cy="23" r="19" fill="none" stroke="#EFE6D8" stroke-width="5" />
+                  <circle
+                    id="countdown-progress-circle"
+                    cx="23" cy="23" r="19" fill="none"
+                    stroke="${c?`#E5484D`:`#FF8C42`}"
+                    stroke-width="5"
+                    stroke-linecap="round"
+                    stroke-dasharray="${o}"
+                    stroke-dashoffset="${s}"
+                  />
+                </svg>
+                <span class="countdown-num" id="countdown-num">${w.countdownRemaining}</span>
+              </div>
+              <div class="countdown-label">秒後<br/>回名單</div>
+            </div>
+
+            <button type="button" class="back-btn" id="btn-close-panel">
+              ↩ 回全班名單
+            </button>
+          </div>
+        </div>
+
+        <div class="order-reminder ${w.orderReminderText?``:`hidden`}">
+          💡 ${M(w.orderReminderText)}
+        </div>
+
+        <div class="tasks-flow">
+          ${l}
+        </div>
+      </section>
+    </div>
+  `}function K(e){let t=Math.ceil(e.remainingMs/1e3),n=Math.max(0,Math.min(100,e.remainingMs/e.totalMs*100));return e.type===`next`?`
+      <div class="overlay-backdrop">
+        <section class="feedback-card" role="dialog" aria-modal="true">
+          <div class="feedback-badge">🎉 ${M(e.student.name)}，【${M(e.completedTask.title)}】完成囉！</div>
+          <p class="next-prompt-label">👇 接下來請去做這件事：</p>
+          <div class="next-task-spotlight">
+            ${r(e.nextTask.illustration)}
+            <h2 class="next-task-title">第 ${e.nextStepNumber} 步：${M(e.nextTask.title)}</h2>
+            <p class="next-task-sub">${M(e.nextTask.subtitle)}</p>
+          </div>
+          <div class="auto-return-bar-wrap">
+            <div class="auto-return-bar" id="auto-return-bar" style="width: ${n}%"></div>
+          </div>
+          <div id="auto-return-text" style="font-weight: 800; color: var(--ink-soft);">
+            ${t} 秒後自動回到全班名單...
+          </div>
+          <button type="button" class="primary-action-btn" id="btn-feedback-done">
+            我知道了！換下一位同學 👉
+          </button>
+        </section>
+      </div>
+    `:`
+    <div class="overlay-backdrop">
+      <section class="feedback-card" role="dialog" aria-modal="true">
+        <div class="feedback-badge reward">🎊 全部完成！小獎勵時間！</div>
+        ${a()}
+        <h2 class="reward-headline">太棒了！${M(e.student.name)} 全部完成了！</h2>
+        <div class="reward-sticker-pill">${M(e.stickerTitle)}</div>
+        <p style="margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--ink-soft);">
+          可以安心回到座位午休囉 💤
+        </p>
+        <div class="auto-return-bar-wrap">
+          <div class="auto-return-bar" id="auto-return-bar" style="width: ${n}%"></div>
+        </div>
+        <div id="auto-return-text" style="font-weight: 800; color: var(--ink-soft);">
+          ${t} 秒後自動回到全班名單...
+        </div>
+        <button type="button" class="primary-action-btn" id="btn-feedback-done">
+          收下獎勵，回全班名單 🌟
+        </button>
+      </section>
+    </div>
+  `}function q(){if(!w.showSettings)return``;let r=``;return r=w.settingsTab===`students`?`
+      <p style="margin:0; font-weight:700; color:var(--ink-soft);">可編輯全班學生名字與可愛動物頭像（預設 12 位，可增減）：</p>
+      ${w.draftStudents.map((e,r)=>`
+      <div class="editor-row">
+        <span style="font-weight:900; min-width:26px;">${r+1}.</span>
+        <input type="text" value="${M(e.name)}" data-student-name="${r}" placeholder="學生姓名" />
+        <select data-student-avatar="${r}">
+          ${t.map(t=>`<option value="${t.key}" ${t.key===e.avatar?`selected`:``}>${t.label}</option>`).join(``)}
+        </select>
+        <select data-student-color="${r}">
+          ${n.map((t,n)=>`<option value="${t}" ${t===e.color?`selected`:``}>色系 ${n+1}</option>`).join(``)}
+        </select>
+        <button type="button" class="mini-icon-btn danger" data-remove-student="${r}">刪除</button>
+      </div>
+    `).join(``)}
+      <button type="button" class="tool-btn" id="btn-add-student" style="align-self:flex-start;">➕ 新增一位學生</button>
+    `:w.settingsTab===`tasks`?`
+      <p style="margin:0; font-weight:700; color:var(--ink-soft);">任務會嚴格依照以下順序進行（不能跳著按）：</p>
+      ${w.draftTasks.map((t,n)=>`
+      <div class="editor-row" style="grid-template-columns: auto 1fr 1.3fr auto auto;">
+        <span style="font-weight:900;">第 ${n+1} 步</span>
+        <input type="text" value="${M(t.title)}" data-task-title="${n}" placeholder="任務名稱" />
+        <input type="text" value="${M(t.subtitle)}" data-task-subtitle="${n}" placeholder="簡短提示說明" />
+        <select data-task-illus="${n}">
+          ${e.map(e=>`<option value="${e.key}" ${e.key===t.illustration?`selected`:``}>${e.label}插圖</option>`).join(``)}
+        </select>
+        <div style="display:flex; gap:4px;">
+          <button type="button" class="mini-icon-btn" data-move-task-up="${n}" ${n===0?`disabled`:``}>↑</button>
+          <button type="button" class="mini-icon-btn" data-move-task-down="${n}" ${n===w.draftTasks.length-1?`disabled`:``}>↓</button>
+          <button type="button" class="mini-icon-btn danger" data-remove-task="${n}">刪</button>
+        </div>
+      </div>
+    `).join(``)}
+      <button type="button" class="tool-btn" id="btn-add-task" style="align-self:flex-start;">➕ 新增一個任務步驟</button>
+    `:`
+      <div class="setting-field">
+        <span>班級標題名稱</span>
+        <input type="text" id="set-class-title" value="${M(w.draftSettings.class_title)}" />
+      </div>
+      <div class="setting-field">
+        <span>學生點開工作後的點選倒數（秒）</span>
+        <input type="number" id="set-countdown" min="5" max="60" value="${M(w.draftSettings.countdown_seconds)}" />
+      </div>
+      <div class="setting-field">
+        <span>點選完成後提示下一步的停留時間（秒）</span>
+        <input type="number" id="set-next-prompt" min="2" max="10" value="${M(w.draftSettings.next_prompt_seconds)}" />
+      </div>
+      <div class="setting-field">
+        <span>全部完成獎勵畫面的停留時間（秒）</span>
+        <input type="number" id="set-reward-sec" min="2" max="10" value="${M(w.draftSettings.reward_seconds)}" />
+      </div>
+      <div class="setting-field">
+        <span>啟用可愛音效（提示音、過關音效）</span>
+        <input type="checkbox" id="set-sound" ${w.draftSettings.sound_enabled===`false`?``:`checked`} style="width:24px; height:24px;" />
+      </div>
+      <div class="setting-field">
+        <span>啟用中文語音朗讀提示（TTS）</span>
+        <input type="checkbox" id="set-voice" ${w.draftSettings.voice_enabled===`false`?``:`checked`} style="width:24px; height:24px;" />
+      </div>
+    `,`
+    <div class="overlay-backdrop">
+      <section class="settings-modal" role="dialog" aria-modal="true" aria-label="老師設定">
+        <div style="display:flex; align-items:center; justify-content:space-between;">
+          <h2 style="margin:0; font-size:1.45rem;">⚙️ 老師設定</h2>
+          <button type="button" class="mini-icon-btn" id="btn-cancel-settings">✕ 關閉</button>
+        </div>
+
+        <div class="settings-tabs">
+          <button type="button" class="tab-btn ${w.settingsTab===`students`?`active`:``}" data-tab="students">👦 學生名單（${w.draftStudents.length}）</button>
+          <button type="button" class="tab-btn ${w.settingsTab===`tasks`?`active`:``}" data-tab="tasks">📋 餐後任務（${w.draftTasks.length}）</button>
+          <button type="button" class="tab-btn ${w.settingsTab===`general`?`active`:``}" data-tab="general">⏱️ 時間與音效</button>
+        </div>
+
+        <div class="settings-body">
+          ${r}
+        </div>
+
+        <div class="settings-footer">
+          <span style="font-size:0.88rem; color:var(--ink-soft); font-weight:700;">設定會自動儲存到雲端資料庫</span>
+          <div style="display:flex; gap:10px;">
+            <button type="button" class="back-btn" id="btn-cancel-settings-2">取消</button>
+            <button type="button" class="primary-action-btn" id="btn-save-settings">💾 儲存設定</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  `}function J(){let e=document.getElementById(`app`);e&&(w.loading?e.innerHTML=`
+      <div style="height:100dvh; display:grid; place-items:center; font-size:1.5rem; font-weight:900;">
+        🍱 正在載入特教班餐後工作板...
+      </div>
+    `:(e.innerHTML=`
+    ${W()}
+    ${G()}
+    ${q()}
+  `,Y()))}function Y(){document.querySelectorAll(`[data-open-student]`).forEach(e=>{e.addEventListener(`click`,()=>{N(Number(e.dataset.openStudent))})}),document.getElementById(`btn-toggle-voice`)?.addEventListener(`click`,z),document.getElementById(`btn-reset-day`)?.addEventListener(`click`,B),document.getElementById(`btn-open-settings`)?.addEventListener(`click`,V),document.getElementById(`btn-close-panel`)?.addEventListener(`click`,F),document.getElementById(`btn-feedback-done`)?.addEventListener(`click`,F),document.getElementById(`btn-repeat-voice`)?.addEventListener(`click`,()=>{if(w.activeStudentId===null)return;let e=w.students.find(e=>e.id===w.activeStudentId);if(!e)return;let t=A(e.id),n=w.tasks[t];n&&m(`${e.name}，現在要做第${t+1}步，${n.title}，${n.subtitle}。`,!0)}),document.querySelectorAll(`[data-task-idx]`).forEach(e=>{e.addEventListener(`click`,()=>{I(Number(e.dataset.taskIdx))})}),document.getElementById(`btn-cancel-settings`)?.addEventListener(`click`,H),document.getElementById(`btn-cancel-settings-2`)?.addEventListener(`click`,H),document.getElementById(`btn-save-settings`)?.addEventListener(`click`,U),document.querySelectorAll(`[data-tab]`).forEach(e=>{e.addEventListener(`click`,()=>{w.settingsTab=e.dataset.tab,J()})}),document.querySelectorAll(`[data-student-name]`).forEach(e=>{e.addEventListener(`input`,()=>{let t=Number(e.dataset.studentName);w.draftStudents[t].name=e.value})}),document.querySelectorAll(`[data-student-avatar]`).forEach(e=>{let t=e;t.addEventListener(`change`,()=>{let e=Number(t.dataset.studentAvatar);w.draftStudents[e].avatar=t.value})}),document.querySelectorAll(`[data-student-color]`).forEach(e=>{let t=e;t.addEventListener(`change`,()=>{let e=Number(t.dataset.studentColor);w.draftStudents[e].color=t.value})}),document.querySelectorAll(`[data-remove-student]`).forEach(e=>{e.addEventListener(`click`,()=>{let t=Number(e.dataset.removeStudent);w.draftStudents.length<=1||(w.draftStudents.splice(t,1),J())})}),document.getElementById(`btn-add-student`)?.addEventListener(`click`,()=>{let e=w.draftStudents.length+1;w.draftStudents.push({name:`學生${e}`,avatar:t[e%t.length].key,color:n[e%n.length]}),J()}),document.querySelectorAll(`[data-task-title]`).forEach(e=>{e.addEventListener(`input`,()=>{let t=Number(e.dataset.taskTitle);w.draftTasks[t].title=e.value})}),document.querySelectorAll(`[data-task-subtitle]`).forEach(e=>{e.addEventListener(`input`,()=>{let t=Number(e.dataset.taskSubtitle);w.draftTasks[t].subtitle=e.value})}),document.querySelectorAll(`[data-task-illus]`).forEach(e=>{let t=e;t.addEventListener(`change`,()=>{let e=Number(t.dataset.taskIllus);w.draftTasks[e].illustration=t.value})}),document.querySelectorAll(`[data-move-task-up]`).forEach(e=>{e.addEventListener(`click`,()=>{let t=Number(e.dataset.moveTaskUp);t<=0||([w.draftTasks[t-1],w.draftTasks[t]]=[w.draftTasks[t],w.draftTasks[t-1]],J())})}),document.querySelectorAll(`[data-move-task-down]`).forEach(e=>{e.addEventListener(`click`,()=>{let t=Number(e.dataset.moveTaskDown);t>=w.draftTasks.length-1||([w.draftTasks[t],w.draftTasks[t+1]]=[w.draftTasks[t+1],w.draftTasks[t]],J())})}),document.querySelectorAll(`[data-remove-task]`).forEach(e=>{e.addEventListener(`click`,()=>{let t=Number(e.dataset.removeTask);w.draftTasks.length<=1||(w.draftTasks.splice(t,1),J())})}),document.getElementById(`btn-add-task`)?.addEventListener(`click`,()=>{w.draftTasks.push({title:`新任務`,subtitle:`完成這項工作`,illustration:`wash-hands`}),J()}),document.getElementById(`set-class-title`)?.addEventListener(`input`,e=>{w.draftSettings.class_title=e.target.value}),document.getElementById(`set-countdown`)?.addEventListener(`input`,e=>{w.draftSettings.countdown_seconds=e.target.value}),document.getElementById(`set-next-prompt`)?.addEventListener(`input`,e=>{w.draftSettings.next_prompt_seconds=e.target.value}),document.getElementById(`set-reward-sec`)?.addEventListener(`input`,e=>{w.draftSettings.reward_seconds=e.target.value}),document.getElementById(`set-sound`)?.addEventListener(`change`,e=>{w.draftSettings.sound_enabled=e.target.checked?`true`:`false`}),document.getElementById(`set-voice`)?.addEventListener(`change`,e=>{w.draftSettings.voice_enabled=e.target.checked?`true`:`false`})}(async function(){if(b())C(),w.loading=!1,J();else try{let e=await fetch(`/api/state`,{cache:`no-store`});if(!e.ok)throw Error(`HTTP ${e.status}`);let t=await e.json();w.dateKey=t.dateKey,w.students=t.students,w.tasks=t.tasks,w.progress=t.progress||{},w.settings={...w.settings,...t.settings||{}}}catch(e){console.error(`Failed to fetch state, falling back to local storage:`,e),C()}finally{w.loading=!1,J()}})()})();
+    </script>
+  </body>
+</html>
