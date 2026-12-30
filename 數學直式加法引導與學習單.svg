@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260">
+  <rect width="400" height="260" rx="22" fill="#e7f5ff"/>
+  <rect x="18" y="18" width="364" height="224" rx="18" fill="#ffffff" stroke="#334155" stroke-width="5"/>
+  <!-- 進位小圓圈 -->
+  <circle cx="195" cy="64" r="16" fill="#fef3c7" stroke="#f59e0b" stroke-width="3"/>
+  <text x="195" y="71" text-anchor="middle" font-family="sans-serif" font-size="20" font-weight="900" fill="#b45309">1</text>
+  <!-- 直式加法數字 -->
+  <text x="195" y="114" text-anchor="middle" font-family="Consolas, monospace" font-size="38" font-weight="900" fill="#1e293b">4</text>
+  <text x="245" y="114" text-anchor="middle" font-family="Consolas, monospace" font-size="38" font-weight="900" fill="#1e293b">7</text>
+  <text x="145" y="156" text-anchor="middle" font-family="sans-serif" font-size="36" font-weight="900" fill="#2563eb">＋</text>
+  <text x="195" y="156" text-anchor="middle" font-family="Consolas, monospace" font-size="38" font-weight="900" fill="#1e293b">3</text>
+  <text x="245" y="156" text-anchor="middle" font-family="Consolas, monospace" font-size="38" font-weight="900" fill="#1e293b">8</text>
+  <!-- 橫線 -->
+  <line x1="125" y1="170" x2="275" y2="170" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+  <!-- 答案虛線格 -->
+  <rect x="174" y="180" width="42" height="44" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/>
+  <text x="195" y="213" text-anchor="middle" font-family="Consolas, monospace" font-size="34" font-weight="900" fill="#15803d">8</text>
+  <rect x="224" y="180" width="42" height="44" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="3"/>
+  <text x="245" y="213" text-anchor="middle" font-family="Consolas, monospace" font-size="34" font-weight="900" fill="#15803d">5</text>
+  <!-- 右上學習單小標籤 -->
+  <rect x="284" y="34" width="82" height="30" rx="15" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+  <text x="325" y="54" text-anchor="middle" font-family="sans-serif" font-size="14" font-weight="900" fill="#1d4ed8">A4 學習單</text>
+</svg>

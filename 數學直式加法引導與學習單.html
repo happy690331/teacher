@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>直式加法引導與學習單（二、三、四位數加法）</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            font-family: "Noto Sans TC", "Inter", "Microsoft JhengHei", sans-serif;
+            color: #1e293b;
+            background-color: #f8fafc;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            margin: 0;
+            padding: 24px 16px 40px;
+            background-color: #f8fafc;
+            min-height: 100vh;
+        }
+        button, input, select {
+            font: inherit;
+        }
+        button {
+            cursor: pointer;
+        }
+        button:focus-visible, select:focus-visible, a:focus-visible {
+            outline: 3px solid #2563eb;
+            outline-offset: 2px;
+        }
+        button:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .wrap {
+            max-width: 1080px;
+            margin: 0 auto;
+        }
+
+        /* 頁首與題型切換 */
+        .page-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 14px;
+            margin-bottom: 18px;
+        }
+        .page-header h1 {
+            margin: 0 0 4px;
+            font-size: 1.65rem;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .page-header p {
+            margin: 0;
+            color: #64748b;
+            font-size: 0.95rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .mode-switcher {
+            display: inline-flex;
+            background-color: #e2e8f0;
+            padding: 4px;
+            border-radius: 0.9rem;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+        .mode-btn {
+            border: none;
+            background: transparent;
+            color: #475569;
+            font-weight: 700;
+            font-size: 0.96rem;
+            padding: 0.5rem 1.05rem;
+            border-radius: 0.7rem;
+            transition: all 0.2s;
+        }
+        .mode-btn:hover {
+            color: #1e293b;
+        }
+        .mode-btn.active {
+            background-color: #2563eb;
+            color: #ffffff;
+            box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
+        }
+
+        .carry-select {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            padding: 0.5rem 0.85rem;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: #334155;
+        }
+
+        /* 卡片面板 */
+        .panel {
+            background-color: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            padding: 2rem 2.25rem;
+            margin-bottom: 20px;
+        }
+
+        /* 主互動三欄佈局 */
+        .practice-layout {
+            display: flex;
+            flex-direction: row;
+            gap: 1.5rem;
+            align-items: flex-start;
+        }
+
+        /* 左側：加法輔助表 */
+        .helper-sidebar {
+            flex: 0 0 165px;
+            background-color: #f1f5f9;
+            padding: 1.2rem;
+            border-radius: 1rem;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
+            margin-top: 1.5rem;
+        }
+        .helper-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.75rem;
+            text-align: center;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 0.4rem;
+        }
+        .add-item {
+            font-size: 1.08rem;
+            color: #334155;
+            margin-bottom: 0.35rem;
+            padding: 0.12rem 0.35rem;
+            border-radius: 0.4rem;
+            font-family: "Courier New", Consolas, monospace;
+            white-space: nowrap;
+            text-align: center;
+        }
+        .add-item.active {
+            background-color: #dbeafe;
+            color: #1d4ed8;
+            font-weight: 700;
+        }
+        .helper-tip {
+            margin: 0.65rem 0 0;
+            font-size: 0.82rem;
+            color: #475569;
+            text-align: center;
+            line-height: 1.45;
+            border-top: 1px dashed #cbd5e1;
+            padding-top: 0.55rem;
+        }
+
+        /* 中間：計算區 */
+        .game-content {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .problem-badge {
+            display: inline-block;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            font-weight: 700;
+            font-size: 1.25rem;
+            padding: 0.4rem 1.2rem;
+            border-radius: 999px;
+            margin-bottom: 1.25rem;
+        }
+
+        /* 加法直式網格 */
+        .addition-grid {
+            display: grid;
+            gap: 8px 6px;
+            align-items: center;
+            justify-items: center;
+            margin-bottom: 1.25rem;
+        }
+
+        .cell {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            width: var(--cell-w, 64px);
+            height: var(--cell-h, 64px);
+            font-size: var(--digit-size, 2.35rem);
+            font-weight: 700;
+            color: #1e293b;
+            user-select: none;
+        }
+
+        .cell.place-label {
+            height: 26px;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #64748b;
+        }
+
+        .cell.row-tag {
+            width: 52px;
+            font-size: 0.9rem;
+            color: #64748b;
+            justify-content: flex-end;
+            padding-right: 6px;
+        }
+
+        .cell.row-tag.operator {
+            font-size: var(--digit-size, 2.35rem);
+            color: #334155;
+            justify-content: center;
+            padding-right: 0;
+        }
+
+        .cell.carry-cell {
+            height: 44px;
+        }
+
+        .box {
+            width: 90%;
+            height: 90%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border: 2px dashed #94a3b8;
+            border-radius: 0.6rem;
+            cursor: pointer;
+            font-weight: 700;
+            color: #94a3b8;
+            transition: all 0.18s;
+            background-color: #ffffff;
+            user-select: none;
+        }
+
+        .box.carry-box {
+            width: 40px;
+            height: 40px;
+            font-size: 1.25rem;
+            border-radius: 999px;
+            border-color: #cbd5e1;
+            background-color: #fffbeb;
+            color: #b45309;
+        }
+
+        .box.filled {
+            border-style: solid;
+            border-color: #94a3b8;
+            color: #1e293b;
+        }
+
+        .box.carry-box.filled {
+            border-style: solid;
+            border-color: #f59e0b;
+            background-color: #fef3c7;
+            color: #b45309;
+        }
+
+        .box.selected {
+            border-style: solid;
+            border-color: #3b82f6;
+            background-color: #dbeafe;
+            color: #2563eb;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.3);
+            transform: scale(1.05);
+        }
+
+        .box.incorrect {
+            border-style: solid;
+            border-color: #ef4444;
+            background-color: #fee2e2;
+            color: #dc2626;
+        }
+
+        .box.correct {
+            border-style: solid;
+            border-color: #22c55e;
+            background-color: #dcfce7;
+            color: #16a34a;
+        }
+
+        .add-rule {
+            grid-column: 1 / -1;
+            width: 100%;
+            border-bottom: 4px solid #334155;
+            height: 4px;
+            margin: 2px 0;
+        }
+
+        .legend-text {
+            font-size: 0.86rem;
+            color: #64748b;
+            margin: 0 0 0.85rem;
+            text-align: center;
+        }
+
+        /* 控制按鈕區 */
+        .controls {
+            display: flex;
+            gap: 0.7rem;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 0.25rem;
+        }
+        .btn {
+            padding: 0.72rem 1.45rem;
+            font-size: 1.02rem;
+            font-weight: 700;
+            border-radius: 0.7rem;
+            cursor: pointer;
+            transition: all 0.18s;
+            border: none;
+        }
+        .btn-blue { background-color: #2563eb; color: #ffffff; }
+        .btn-blue:hover { background-color: #1d4ed8; }
+        .btn-green { background-color: #059669; color: #ffffff; }
+        .btn-green:hover { background-color: #047857; }
+        .btn-gray { background-color: #edf2f7; color: #334155; }
+        .btn-gray:hover { background-color: #e2e8f0; }
+        .btn-red { background-color: #dc2626; color: #ffffff; }
+        .btn-red:hover { background-color: #b91c1c; }
+        .btn-purple { background-color: #7c3aed; color: #ffffff; }
+        .btn-purple:hover { background-color: #6d28d9; }
+
+        #message {
+            margin-top: 0.9rem;
+            font-size: 1.08rem;
+            font-weight: 700;
+            min-height: 1.6rem;
+            text-align: center;
+        }
+
+        .guide-note {
+            margin-top: 0.75rem;
+            width: 100%;
+            max-width: 540px;
+            background-color: #eff6ff;
+            border-radius: 0.75rem;
+            padding: 0.85rem 1.1rem;
+            font-size: 0.93rem;
+            color: #334155;
+            line-height: 1.6;
+        }
+
+        /* 右側：固定數字鍵盤 */
+        .numpad-sidebar {
+            flex: 0 0 170px;
+            background-color: #f8fafc;
+            padding: 1.2rem;
+            border-radius: 1rem;
+            border: 2px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            margin-top: 1.5rem;
+            position: sticky;
+            top: 1.5rem;
+            transition: all 0.25s ease;
+        }
+        .numpad-sidebar.active {
+            border-color: #3b82f6;
+            background-color: #ffffff;
+            box-shadow: 0 8px 20px -5px rgba(59, 130, 246, 0.18);
+        }
+        .numpad-title {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: #1e293b;
+            margin-bottom: 0.85rem;
+            text-align: center;
+            border-bottom: 2px solid #3b82f6;
+            padding-bottom: 0.4rem;
+        }
+        .pad-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+        }
+        .num-btn {
+            padding: 0.7rem 0;
+            font-size: 1.35rem;
+            font-weight: 700;
+            background-color: #ffffff;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            transition: all 0.15s;
+            border: 1px solid #cbd5e1;
+            text-align: center;
+            color: #1e293b;
+        }
+        .num-btn:hover {
+            background-color: #eff6ff;
+            border-color: #93c5fd;
+            transform: scale(1.04);
+        }
+        .num-btn:active {
+            transform: scale(0.96);
+        }
+        .num-btn-erase {
+            grid-column: span 2;
+            font-size: 0.95rem;
+            color: #475569;
+            background-color: #f1f5f9;
+        }
+        .pad-hint {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin: 0.75rem 0 0;
+            line-height: 1.45;
+        }
+
+        /* 下方學習單產生面板 */
+        .worksheet-panel {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 18px;
+        }
+        .worksheet-info h2 {
+            font-size: 1.2rem;
+            margin: 0 0 8px;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .ws-type-tag {
+            font-size: 0.82rem;
+            font-weight: 700;
+            background-color: #eff6ff;
+            color: #1d4ed8;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+        .muted {
+            color: #64748b;
+            font-size: 0.92rem;
+            margin: 5px 0;
+            line-height: 1.6;
+        }
+        .answer-option {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+            margin: 8px 0;
+            cursor: pointer;
+            user-select: none;
+        }
+        .answer-option input {
+            width: 17px;
+            height: 17px;
+            cursor: pointer;
+        }
+        .worksheet-controls {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .worksheet-controls label {
+            font-weight: 700;
+            color: #334155;
+            font-size: 0.95rem;
+        }
+        .worksheet-controls select {
+            background-color: #ffffff;
+            border: 1px solid #b8c6d8;
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .worksheet-message {
+            width: 100%;
+            margin: 0;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: #0f766e;
+            min-height: 1.2em;
+        }
+
+        /* 預覽視窗 */
+        .preview-dialog {
+            width: min(960px, 96vw);
+            height: 92vh;
+            border: 1px solid #cbd5e1;
+            border-radius: 16px;
+            padding: 0;
+            background: #f1f5f9;
+        }
+        .preview-dialog::backdrop {
+            background: rgba(15, 23, 42, 0.55);
+        }
+        .preview-bar {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            flex-wrap: wrap;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .preview-bar-actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .preview-bar p {
+            font-size: 13px;
+            color: #475569;
+            margin: 0;
+            width: 100%;
+        }
+        .preview-dialog iframe {
+            display: block;
+            width: 100%;
+            height: calc(100% - 98px);
+            border: 0;
+            background: #ffffff;
+        }
+
+        .page-footer {
+            text-align: center;
+            font-size: 0.85rem;
+            color: #64748b;
+            margin-top: 6px;
+        }
+
+        @media (max-width: 880px) {
+            .panel {
+                padding: 1.4rem 1.1rem;
+            }
+            .practice-layout {
+                flex-direction: column;
+                align-items: center;
+            }
+            .helper-sidebar, .numpad-sidebar {
+                width: 100%;
+                flex: none;
+                margin-top: 0;
+                position: static;
+            }
+            #add-list {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 0.35rem 0.7rem;
+            }
+            .pad-grid {
+                grid-template-columns: repeat(6, 1fr);
+            }
+            .num-btn-erase {
+                grid-column: span 2;
+            }
+            .addition-grid {
+                gap: 6px 4px;
+            }
+            .cell {
+                --cell-w: 50px;
+                --cell-h: 50px;
+                --digit-size: 1.85rem;
+            }
+            .cell.row-tag {
+                width: 40px;
+                font-size: 0.8rem;
+            }
+            .box.carry-box {
+                width: 34px;
+                height: 34px;
+                font-size: 1.05rem;
+            }
+            .worksheet-controls {
+                width: 100%;
+            }
+            .worksheet-controls .btn {
+                flex: 1;
+                padding: 0.72rem 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="wrap">
+        <header class="page-header">
+            <div>
+                <h1>直式加法引導練習與學習單</h1>
+                <p>對齊位值，從個位由右往左相加，滿十進一寫在上方圓形進位格中。</p>
+            </div>
+            <div class="header-controls">
+                <div class="mode-switcher" role="tablist" aria-label="加法位數選擇">
+                    <button type="button" class="mode-btn active" data-digits="2" role="tab" aria-selected="true">二位數 ＋ 二位數</button>
+                    <button type="button" class="mode-btn" data-digits="3" role="tab" aria-selected="false">三位數 ＋ 三位數</button>
+                    <button type="button" class="mode-btn" data-digits="4" role="tab" aria-selected="false">四位數 ＋ 四位數</button>
+                </div>
+                <select id="carry-mode" class="carry-select" aria-label="進位類型">
+                    <option value="mixed" selected>進位：混合</option>
+                    <option value="with-carry">進位：必有進位</option>
+                    <option value="no-carry">進位：不進位</option>
+                </select>
+            </div>
+        </header>
+
+        <!-- 互動練習區 -->
+        <main class="panel">
+            <div class="practice-layout">
+                <!-- 左側：加法輔助表 -->
+                <aside class="helper-sidebar" aria-label="加法輔助表">
+                    <div class="helper-title" id="helper-title">加法輔助表</div>
+                    <div id="add-list"></div>
+                    <p class="helper-tip" id="helper-tip">點選答案格會自動切換對應的加法表。</p>
+                </aside>
+
+                <!-- 中間：直式加法計算區 -->
+                <section class="game-content" aria-label="直式加法練習區">
+                    <div class="problem-badge" id="problem-badge">題目載入中...</div>
+
+                    <div class="addition-grid" id="problem-grid"></div>
+
+                    <p class="legend-text">上方圓形格為「進位格」（有進位時填入 1，沒進位可留空）；下方虛線格填入答案。</p>
+
+                    <div class="controls">
+                        <button type="button" class="btn btn-blue" id="check-btn">檢查答案</button>
+                        <button type="button" class="btn btn-gray" id="hint-btn">這一步提示</button>
+                        <button type="button" class="btn btn-green" id="next-btn">下一題</button>
+                        <button type="button" class="btn btn-gray" id="clear-btn">清空重算</button>
+                    </div>
+
+                    <div id="message" role="status" aria-live="polite"></div>
+
+                    <div class="guide-note" id="guide-note">
+                        由右往左從「個位」開始算起：先點選虛線格，再用右側數字鍵盤或電腦鍵盤輸入數字；若某一位相加滿 10，記得把進位 1 填到左邊一位的上方圓形進位格。
+                    </div>
+                </section>
+
+                <!-- 右側：固定數字鍵盤 -->
+                <aside class="numpad-sidebar" id="number-pad" aria-label="數字鍵盤">
+                    <div class="numpad-title">選擇格子後輸入</div>
+                    <div class="pad-grid">
+                        <button type="button" class="num-btn" data-val="1">1</button>
+                        <button type="button" class="num-btn" data-val="2">2</button>
+                        <button type="button" class="num-btn" data-val="3">3</button>
+                        <button type="button" class="num-btn" data-val="4">4</button>
+                        <button type="button" class="num-btn" data-val="5">5</button>
+                        <button type="button" class="num-btn" data-val="6">6</button>
+                        <button type="button" class="num-btn" data-val="7">7</button>
+                        <button type="button" class="num-btn" data-val="8">8</button>
+                        <button type="button" class="num-btn" data-val="9">9</button>
+                        <button type="button" class="num-btn" data-val="0">0</button>
+                        <button type="button" class="num-btn num-btn-erase" data-val="clear">清除</button>
+                    </div>
+                    <p class="pad-hint">也可以直接使用電腦鍵盤的數字鍵 0–9、← → 換格與 Backspace 清除。</p>
+                </aside>
+            </div>
+        </main>
+
+        <!-- 下方：學習單出題面板 -->
+        <section class="panel worksheet-panel" aria-label="學習單產生器">
+            <div class="worksheet-info">
+                <h2>
+                    <span>🖨️ 依題型產生學習單</span>
+                    <span class="ws-type-tag" id="ws-type-tag">二位數 ＋ 二位數 · 混合</span>
+                </h2>
+                <p class="muted">A4 單面排成 10 題（左右兩欄、上下五列），上下左右留白較少，預留直式計算空間。</p>
+                <label class="answer-option">
+                    <input id="include-answers" type="checkbox">
+                    <span>另附參考答案頁</span>
+                </label>
+                <p class="muted">列印與 Word 會使用同一份題目；需要新題目時再按「重新產生」。</p>
+            </div>
+
+            <div class="worksheet-controls">
+                <label for="q-count">題數</label>
+                <select id="q-count">
+                    <option value="5">5 題</option>
+                    <option value="10" selected>10 題</option>
+                    <option value="15">15 題</option>
+                    <option value="20">20 題</option>
+                    <option value="40">40 題</option>
+                </select>
+                <button type="button" id="new-sheet-btn" class="btn btn-gray">重新產生</button>
+                <button type="button" id="print-btn" class="btn btn-red">列印 / 存為 PDF</button>
+                <button type="button" id="word-btn" class="btn btn-purple">下載 Word</button>
+            </div>
+
+            <p id="worksheet-message" class="worksheet-message" role="status" aria-live="polite"></p>
+        </section>
+
+        <footer class="page-footer">加法輔助表、直式加法引導與 A4 學習單均可在本機離線使用。</footer>
+    </div>
+
+    <!-- 學習單預覽視窗 -->
+    <dialog id="worksheet-preview" class="preview-dialog" aria-label="學習單預覽">
+        <div class="preview-bar">
+            <strong id="preview-title">直式加法學習單預覽</strong>
+            <div class="preview-bar-actions">
+                <button type="button" id="confirm-print" class="btn btn-red">列印 / 存為 PDF</button>
+                <button type="button" id="close-preview" class="btn btn-gray">關閉預覽</button>
+            </div>
+            <p>列印設定請選 A4、直向、縮放 100%，並關閉頁首與頁尾；目的地可選擇「另存為 PDF」。</p>
+        </div>
+        <iframe id="worksheet-frame" title="直式加法學習單內容"></iframe>
+    </dialog>
+
+    <script>
+        'use strict';
+
+        const PLACE_NAMES = ['個', '十', '百', '千', '萬'];
+        const DIGIT_LABELS = {
+            2: '二位數 ＋ 二位數',
+            3: '三位數 ＋ 三位數',
+            4: '四位數 ＋ 四位數'
+        };
+        const CARRY_LABELS = {
+            'mixed': '混合',
+            'with-carry': '必有進位',
+            'no-carry': '不進位'
+        };
+
+        let currentDigits = 2;
+        let currentCarryMode = 'mixed';
+        let currentProblem = null;
+        let userAnswers = {};
+        let selectedBoxId = null;
+        let orderedAnswerIds = [];
+        let sheetCache = null;
+
+        const problemGrid = document.getElementById('problem-grid');
+        const problemBadge = document.getElementById('problem-badge');
+        const numberPad = document.getElementById('number-pad');
+        const messageEl = document.getElementById('message');
+        const guideNote = document.getElementById('guide-note');
+        const addListEl = document.getElementById('add-list');
+        const helperTitle = document.getElementById('helper-title');
+        const helperTip = document.getElementById('helper-tip');
+        const carryModeSelect = document.getElementById('carry-mode');
+        const wsTypeTag = document.getElementById('ws-type-tag');
+        const wsMessage = document.getElementById('worksheet-message');
+        const qCountSelect = document.getElementById('q-count');
+        const includeAnswersCheckbox = document.getElementById('include-answers');
+        const previewDialog = document.getElementById('worksheet-preview');
+        const previewFrame = document.getElementById('worksheet-frame');
+        const confirmPrintBtn = document.getElementById('confirm-print');
+
+        function currentTypeSummary(digits, carryMode) {
+            return `${DIGIT_LABELS[digits]} · ${CARRY_LABELS[carryMode]}`;
+        }
+
+        function randomNDigit(digits) {
+            const min = Math.pow(10, digits - 1);
+            const max = Math.pow(10, digits) - 1;
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function analyzeAddition(a, b, digits) {
+            const sum = a + b;
+            const totalCols = Math.max(digits, String(sum).length);
+            const digitsA = String(a).padStart(totalCols, ' ').split('');
+            const digitsB = String(b).padStart(totalCols, ' ').split('');
+            const digitsS = String(sum).padStart(totalCols, ' ').split('');
+
+            // carries[pos] = 進入第 pos 位（pos=0 個位, 1 十位...）的進位數 (0 或 1)
+            const carries = new Array(totalCols).fill(0);
+            const hints = {};
+            let hasAnyCarry = false;
+            let carry = 0;
+
+            for (let pos = 0; pos < totalCols; pos++) {
+                const colIdx = totalCols - 1 - pos;
+                const da = digitsA[colIdx] === ' ' ? 0 : Number(digitsA[colIdx]);
+                const db = digitsB[colIdx] === ' ' ? 0 : Number(digitsB[colIdx]);
+                const incoming = carry;
+                carries[pos] = incoming;
+
+                const colTotal = da + db + incoming;
+                const writeDigit = colTotal % 10;
+                const nextCarry = Math.floor(colTotal / 10);
+                if (nextCarry > 0) hasAnyCarry = true;
+
+                const place = PLACE_NAMES[pos] + '位';
+                if (da === 0 && db === 0 && incoming > 0) {
+                    hints[`sum_${pos}`] = `【${place}】上一位進位 ${incoming}，直接寫下 ${writeDigit}。`;
+                } else {
+                    const carryText = incoming > 0 ? ` ＋ 進位 ${incoming}` : '';
+                    const nextText = nextCarry > 0 ? `，向${PLACE_NAMES[pos + 1]}位進 ${nextCarry}` : '，不需進位';
+                    hints[`sum_${pos}`] = `【${place}】${da} ＋ ${db}${carryText} ＝ ${colTotal}，在${place}寫 ${writeDigit}${nextText}。`;
+                }
+
+                if (pos > 0) {
+                    const prevPlace = PLACE_NAMES[pos - 1] + '位';
+                    hints[`carry_${pos}`] = incoming > 0
+                        ? `【${place}進位格】因為${prevPlace}相加滿 10，這裡要填 1。`
+                        : `【${place}進位格】${prevPlace}相加未滿 10，沒有進位（留空即可）。`;
+                }
+
+                carry = nextCarry;
+            }
+
+            return {
+                digits,
+                a,
+                b,
+                sum,
+                totalCols,
+                digitsA,
+                digitsB,
+                digitsS,
+                carries,
+                hasAnyCarry,
+                hints
+            };
+        }
+
+        function createProblem(digits, carryMode) {
+            for (let attempt = 0; attempt < 200; attempt++) {
+                let a, b;
+                if (carryMode === 'no-carry') {
+                    let strA = '', strB = '';
+                    for (let i = 0; i < digits; i++) {
+                        const minD = i === 0 ? 1 : 0;
+                        const maxA = i === 0 ? 8 : 9;
+                        const da = Math.floor(Math.random() * (maxA - minD + 1)) + minD;
+                        const maxB = 9 - da;
+                        const minB = i === 0 ? 1 : 0;
+                        const db = Math.floor(Math.random() * (maxB - minB + 1)) + minB;
+                        strA += String(da);
+                        strB += String(db);
+                    }
+                    a = Number(strA);
+                    b = Number(strB);
+                } else {
+                    a = randomNDigit(digits);
+                    b = randomNDigit(digits);
+                }
+
+                const prob = analyzeAddition(a, b, digits);
+                if (carryMode === 'with-carry' && !prob.hasAnyCarry) continue;
+                if (carryMode === 'no-carry' && prob.hasAnyCarry) continue;
+                return prob;
+            }
+            return analyzeAddition(randomNDigit(digits), randomNDigit(digits), digits);
+        }
+
+        function updateHelperTable(baseNum, highlightAddend = null, incomingCarry = 0) {
+            helperTitle.textContent = `${baseNum} 的加法表`;
+            addListEl.innerHTML = '';
+            for (let i = 1; i <= 9; i++) {
+                const item = document.createElement('div');
+                item.className = 'add-item' + (i === highlightAddend ? ' active' : '');
+                item.textContent = `${baseNum} + ${i} = ${baseNum + i}`;
+                addListEl.appendChild(item);
+            }
+            if (incomingCarry > 0) {
+                helperTip.textContent = `這一位有進位 +1，查表後別忘了再加 1！`;
+            } else {
+                helperTip.textContent = `滿 10 就要向左邊一位進 1 喔！`;
+            }
+        }
+
+        function renderProblem(problem) {
+            currentProblem = problem;
+            userAnswers = {};
+            selectedBoxId = null;
+            orderedAnswerIds = [];
+            messageEl.textContent = '';
+            numberPad.classList.remove('active');
+
+            problemBadge.textContent = `${problem.a} ＋ ${problem.b}`;
+            guideNote.textContent = '由右往左從「個位」開始算起：先點選虛線格，再用右側數字鍵盤或電腦鍵盤輸入數字；若某一位相加滿 10，記得把進位 1 填到左邊一位的上方圓形進位格。';
+
+            const cols = problem.totalCols;
+            problemGrid.innerHTML = '';
+            problemGrid.style.gridTemplateColumns = `auto repeat(${cols}, var(--cell-w, 64px))`;
+
+            // 1. 位值列
+            const placeTag = document.createElement('div');
+            placeTag.className = 'cell row-tag place-label';
+            placeTag.textContent = '位值';
+            problemGrid.appendChild(placeTag);
+
+            for (let colIdx = 0; colIdx < cols; colIdx++) {
+                const pos = cols - 1 - colIdx;
+                const c = document.createElement('div');
+                c.className = 'cell place-label';
+                c.textContent = PLACE_NAMES[pos];
+                problemGrid.appendChild(c);
+            }
+
+            // 2. 進位格列
+            const carryTag = document.createElement('div');
+            carryTag.className = 'cell row-tag carry-cell';
+            carryTag.textContent = '進位';
+            problemGrid.appendChild(carryTag);
+
+            for (let colIdx = 0; colIdx < cols; colIdx++) {
+                const pos = cols - 1 - colIdx;
+                const c = document.createElement('div');
+                c.className = 'cell carry-cell';
+                // 個位沒有進位來源；若答案多一位（最高位單純是進位），也不需要上方再放進位格
+                const isPureOverflowTop = (pos === cols - 1 && problem.digitsA[colIdx] === ' ' && problem.digitsB[colIdx] === ' ');
+                if (pos > 0 && !isPureOverflowTop) {
+                    const box = document.createElement('div');
+                    box.className = 'box carry-box';
+                    box.id = `carry_${pos}`;
+                    box.dataset.kind = 'carry';
+                    box.dataset.pos = String(pos);
+                    box.dataset.expected = String(problem.carries[pos]);
+                    box.textContent = '';
+                    box.title = `${PLACE_NAMES[pos]}位進位格`;
+                    c.appendChild(box);
+                }
+                problemGrid.appendChild(c);
+            }
+
+            // 3. 被加數列
+            const aTag = document.createElement('div');
+            aTag.className = 'cell row-tag';
+            aTag.textContent = '';
+            problemGrid.appendChild(aTag);
+
+            for (let colIdx = 0; colIdx < cols; colIdx++) {
+                const c = document.createElement('div');
+                c.className = 'cell';
+                c.textContent = problem.digitsA[colIdx] === ' ' ? '' : problem.digitsA[colIdx];
+                problemGrid.appendChild(c);
+            }
+
+            // 4. 加號與加數列
+            const bTag = document.createElement('div');
+            bTag.className = 'cell row-tag operator';
+            bTag.textContent = '＋';
+            problemGrid.appendChild(bTag);
+
+            for (let colIdx = 0; colIdx < cols; colIdx++) {
+                const c = document.createElement('div');
+                c.className = 'cell';
+                c.textContent = problem.digitsB[colIdx] === ' ' ? '' : problem.digitsB[colIdx];
+                problemGrid.appendChild(c);
+            }
+
+            // 5. 橫線
+            const rule = document.createElement('div');
+            rule.className = 'add-rule';
+            problemGrid.appendChild(rule);
+
+            // 6. 和（答案輸入列）
+            const sumTag = document.createElement('div');
+            sumTag.className = 'cell row-tag';
+            sumTag.textContent = '答案';
+            problemGrid.appendChild(sumTag);
+
+            for (let colIdx = 0; colIdx < cols; colIdx++) {
+                const pos = cols - 1 - colIdx;
+                const c = document.createElement('div');
+                c.className = 'cell';
+                const box = document.createElement('div');
+                box.className = 'box';
+                box.id = `sum_${pos}`;
+                box.dataset.kind = 'sum';
+                box.dataset.pos = String(pos);
+                box.dataset.expected = problem.digitsS[colIdx];
+                box.textContent = '?';
+                c.appendChild(box);
+                problemGrid.appendChild(c);
+            }
+
+            // 由右往左建立答案格順序（個位 → 十位 → 百位...）
+            for (let pos = 0; pos < cols; pos++) {
+                orderedAnswerIds.push(`sum_${pos}`);
+            }
+
+            // 預設顯示個位的加法輔助表
+            const unitsA = problem.a % 10;
+            const unitsB = problem.b % 10;
+            updateHelperTable(unitsA, unitsB, 0);
+        }
+
+        function generateProblem() {
+            renderProblem(createProblem(currentDigits, currentCarryMode));
+        }
+
+        function selectBox(box) {
+            if (!box || !box.classList.contains('box')) return;
+            document.querySelectorAll('.box').forEach(b => b.classList.remove('selected'));
+            box.classList.add('selected');
+            selectedBoxId = box.id;
+            numberPad.classList.add('active');
+
+            const pos = Number(box.dataset.pos);
+            const colIdx = currentProblem.totalCols - 1 - pos;
+            const da = currentProblem.digitsA[colIdx] === ' ' ? 0 : Number(currentProblem.digitsA[colIdx]);
+            const db = currentProblem.digitsB[colIdx] === ' ' ? 0 : Number(currentProblem.digitsB[colIdx]);
+
+            if (box.dataset.kind === 'sum') {
+                if (da > 0 || db > 0) {
+                    updateHelperTable(da, db, currentProblem.carries[pos]);
+                }
+                messageEl.textContent = `已選取「${PLACE_NAMES[pos]}位」答案格，請輸入數字`;
+            } else {
+                messageEl.textContent = `已選取「${PLACE_NAMES[pos]}位」上方進位格（有進位填 1）`;
+            }
+            messageEl.style.color = '#64748b';
+        }
+
+        function clearSelection() {
+            if (selectedBoxId) {
+                const el = document.getElementById(selectedBoxId);
+                if (el) el.classList.remove('selected');
+            }
+            selectedBoxId = null;
+            numberPad.classList.remove('active');
+        }
+
+        function inputDigit(rawVal) {
+            if (!selectedBoxId) return;
+            const box = document.getElementById(selectedBoxId);
+            if (!box) return;
+
+            box.classList.remove('correct', 'incorrect');
+
+            if (rawVal === 'clear') {
+                box.textContent = box.dataset.kind === 'carry' ? '' : '?';
+                box.classList.remove('filled');
+                delete userAnswers[selectedBoxId];
+                return;
+            }
+
+            const val = parseInt(rawVal, 10);
+            box.textContent = String(val);
+            box.classList.add('filled');
+            userAnswers[selectedBoxId] = val;
+            messageEl.textContent = '';
+
+            // 填完答案格後，若該位有進位，保持友善不強跳，或自動移至下一格方便連續作答
+            if (box.dataset.kind === 'sum') {
+                const idx = orderedAnswerIds.indexOf(selectedBoxId);
+                if (idx >= 0 && idx + 1 < orderedAnswerIds.length) {
+                    const nextBox = document.getElementById(orderedAnswerIds[idx + 1]);
+                    if (nextBox && userAnswers[nextBox.id] === undefined) {
+                        selectBox(nextBox);
+                    }
+                }
+            }
+        }
+
+        function showStepHint() {
+            if (!currentProblem) return;
+            let targetId = selectedBoxId;
+            if (!targetId) {
+                // 找第一個尚未填寫或填錯的答案格（由右往左）
+                targetId = orderedAnswerIds.find(id => {
+                    const b = document.getElementById(id);
+                    return userAnswers[id] === undefined || String(userAnswers[id]) !== b.dataset.expected;
+                }) || orderedAnswerIds[0];
+                const targetBox = document.getElementById(targetId);
+                if (targetBox) selectBox(targetBox);
+            }
+            if (targetId && currentProblem.hints[targetId]) {
+                guideNote.textContent = currentProblem.hints[targetId];
+            }
+        }
+
+        function checkAnswers() {
+            let isAllCorrect = true;
+            let missingCarry = false;
+
+            document.querySelectorAll('.box').forEach(box => {
+                const kind = box.dataset.kind;
+                const expected = Number(box.dataset.expected);
+                const userVal = userAnswers[box.id];
+
+                box.classList.remove('correct', 'incorrect', 'selected');
+
+                if (kind === 'carry') {
+                    if (expected === 0) {
+                        // 沒有進位時，留空或填 0 都算正確；若誤填非 0 則標紅
+                        if (userVal === undefined || userVal === 0) {
+                            if (userVal === 0) box.classList.add('correct');
+                        } else {
+                            box.classList.add('incorrect');
+                            isAllCorrect = false;
+                        }
+                    } else {
+                        if (userVal === expected) {
+                            box.classList.add('correct');
+                        } else {
+                            box.classList.add('incorrect');
+                            isAllCorrect = false;
+                            missingCarry = true;
+                        }
+                    }
+                } else {
+                    if (userVal === expected) {
+                        box.classList.add('correct');
+                    } else {
+                        box.classList.add('incorrect');
+                        isAllCorrect = false;
+                    }
+                }
+            });
+
+            selectedBoxId = null;
+            numberPad.classList.remove('active');
+
+            if (isAllCorrect) {
+                messageEl.textContent = '非常棒！位值對齊、進位與答案完全正確！';
+                messageEl.style.color = '#16a34a';
+            } else if (missingCarry) {
+                messageEl.textContent = '還有格子不對喔！記得把滿十的「進位 1」填進上方圓形進位格。';
+                messageEl.style.color = '#dc2626';
+            } else {
+                messageEl.textContent = '還有數字不對喔，對照左側加法表或按「這一步提示」再檢查看看。';
+                messageEl.style.color = '#dc2626';
+            }
+        }
+
+        // --- 事件綁定 ---
+        function refreshTypeBadgeAndReset() {
+            wsTypeTag.textContent = currentTypeSummary(currentDigits, currentCarryMode);
+            sheetCache = null;
+            wsMessage.textContent = '';
+            generateProblem();
+        }
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const nextDigits = Number(btn.dataset.digits);
+                if (nextDigits === currentDigits) return;
+                currentDigits = nextDigits;
+                document.querySelectorAll('.mode-btn').forEach(b => {
+                    const isActive = Number(b.dataset.digits) === currentDigits;
+                    b.classList.toggle('active', isActive);
+                    b.setAttribute('aria-selected', String(isActive));
+                });
+                refreshTypeBadgeAndReset();
+            });
+        });
+
+        carryModeSelect.addEventListener('change', () => {
+            currentCarryMode = carryModeSelect.value;
+            refreshTypeBadgeAndReset();
+        });
+
+        problemGrid.addEventListener('click', (e) => {
+            const box = e.target.closest('.box');
+            if (box) selectBox(box);
+        });
+
+        numberPad.addEventListener('click', (e) => {
+            const btn = e.target.closest('.num-btn');
+            if (!btn) return;
+            inputDigit(btn.dataset.val);
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (previewDialog.open) return;
+            if (!selectedBoxId) return;
+
+            if (e.key >= '0' && e.key <= '9') {
+                e.preventDefault();
+                inputDigit(e.key);
+            } else if (e.key === 'Backspace' || e.key === 'Delete') {
+                e.preventDefault();
+                inputDigit('clear');
+            } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                const idx = orderedAnswerIds.indexOf(selectedBoxId);
+                if (idx >= 0) {
+                    e.preventDefault();
+                    const step = e.key === 'ArrowLeft' ? 1 : -1;
+                    const nextId = orderedAnswerIds[idx + step];
+                    if (nextId) selectBox(document.getElementById(nextId));
+                }
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                checkAnswers();
+            } else if (e.key === 'Escape') {
+                clearSelection();
+                messageEl.textContent = '';
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.box') && !e.target.closest('.numpad-sidebar') && !e.target.closest('#hint-btn')) {
+                if (selectedBoxId) {
+                    clearSelection();
+                    messageEl.textContent = '';
+                }
+            }
+        });
+
+        document.getElementById('check-btn').addEventListener('click', checkAnswers);
+        document.getElementById('hint-btn').addEventListener('click', showStepHint);
+        document.getElementById('next-btn').addEventListener('click', generateProblem);
+        document.getElementById('clear-btn').addEventListener('click', () => {
+            if (currentProblem) renderProblem(currentProblem);
+        });
+
+        // --- A4 學習單產生與匯出（一頁 A4 放 10 題：左右兩欄、上下五列；標題與班級姓名同排；直式靠左對齊） ---
+        function buildVerticalWorksheetTable(p, isAnswer) {
+            const cols = p.totalCols;
+            const carryRowCells = [];
+            for (let colIdx = 0; colIdx < cols; colIdx++) {
+                const pos = cols - 1 - colIdx;
+                const showCarry = isAnswer && p.carries[pos] > 0 && !(pos === cols - 1 && p.digitsA[colIdx] === ' ' && p.digitsB[colIdx] === ' ');
+                carryRowCells.push(`<td class="v-carry">${showCarry ? p.carries[pos] : '&nbsp;'}</td>`);
+            }
+
+            const rowA = p.digitsA.map(d => `<td class="v-cell">${d === ' ' ? '&nbsp;' : d}</td>`).join('');
+            const rowB = p.digitsB.map(d => `<td class="v-cell">${d === ' ' ? '&nbsp;' : d}</td>`).join('');
+            const rowS = p.digitsS.map(d => `<td class="v-cell v-ans">${isAnswer ? d : '&nbsp;'}</td>`).join('');
+
+            return `
+                <table class="vertical${isAnswer ? ' ans-table' : ''}">
+                    <tr><td class="v-op">&nbsp;</td>${carryRowCells.join('')}</tr>
+                    <tr><td class="v-op">&nbsp;</td>${rowA}</tr>
+                    <tr><td class="v-op">＋</td>${rowB}</tr>
+                    <tr><td colspan="${cols + 1}" class="v-rule"></td></tr>
+                    <tr><td class="v-op">&nbsp;</td>${rowS}</tr>
+                </table>
+            `;
+        }
+
+        function buildWorksheetHtml(problems, includeAnswers, digits, carryMode) {
+            const titleLabel = `直式加法（${DIGIT_LABELS[digits]}）`;
+
+            function renderQuestionCell(p, index, isAnswer) {
+                const eqText = isAnswer
+                    ? `${p.a} ＋ ${p.b} ＝ <strong>${p.sum}</strong>`
+                    : `${p.a} ＋ ${p.b} ＝ ____________`;
+                return `
+                    <td class="question${isAnswer ? ' is-answer' : ''}">
+                        <p class="q-title">${index + 1}. ${eqText}</p>
+                        ${buildVerticalWorksheetTable(p, isAnswer)}
+                    </td>
+                `;
+            }
+
+            function renderPages(isAnswer) {
+                let html = '';
+                const totalPages = Math.ceil(problems.length / 10);
+                for (let start = 0; start < problems.length; start += 10) {
+                    const chunk = problems.slice(start, start + 10);
+                    const pageNum = Math.floor(start / 10) + 1;
+                    html += `
+                        <section class="sheet">
+                            <table class="sheet-header">
+                                <tr>
+                                    <td class="sheet-title">${titleLabel}${isAnswer ? '參考答案' : '學習單'}</td>
+                                    <td class="sheet-identity">班級：________　姓名：__________</td>
+                                </tr>
+                            </table>
+                            <p class="instructions">${isAnswer ? '請核對各題進位標記與加總答案（上方小數字為進位 1）。' : '請將位值對齊，由個位開始由右往左相加，滿十進一，並把答案寫在橫線上。'}</p>
+                            <table class="questions">
+                    `;
+                    for (let i = 0; i < chunk.length; i += 2) {
+                        html += `<tr>
+                            ${renderQuestionCell(chunk[i], start + i, isAnswer)}
+                            ${chunk[i + 1] ? renderQuestionCell(chunk[i + 1], start + i + 1, isAnswer) : '<td class="question empty-cell"></td>'}
+                        </tr>`;
+                    }
+                    html += `
+                            </table>
+                            <footer>${isAnswer ? '參考答案' : '練習題'}（${CARRY_LABELS[carryMode]}） · 第 ${pageNum} / ${totalPages} 頁</footer>
+                        </section>
+                    `;
+                }
+                return html;
+            }
+
+            return `<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>${titleLabel}學習單</title>
+<style>
+@page { size: A4 portrait; margin: 10mm 12mm; }
+@page Section1 { size: 595.3pt 841.9pt; margin: 28pt 34pt; }
+div.Section1 { page: Section1; }
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    color: #111111;
+    background: #ffffff;
+    font-family: "DFKai-SB", "BiauKai", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+.sheet {
+    page-break-after: always;
+    break-after: page;
+}
+.sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+}
+.sheet-header {
+    width: 100%;
+    border-collapse: collapse;
+    border-bottom: 1pt solid #222222;
+    margin: 0;
+}
+.sheet-header td {
+    padding: 0 0 3px;
+    vertical-align: bottom;
+}
+.sheet-title {
+    font-size: 15.5pt;
+    font-weight: bold;
+    text-align: left;
+    white-space: nowrap;
+}
+.sheet-identity {
+    font-size: 10.5pt;
+    text-align: right;
+    white-space: nowrap;
+}
+.instructions {
+    font-size: 9pt;
+    color: #333333;
+    margin: 3px 0 4px;
+}
+.questions {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+.questions > tbody > tr {
+    page-break-inside: avoid;
+}
+.question {
+    width: 50%;
+    height: 49mm;
+    vertical-align: top;
+    padding: 2mm 3mm 1.5mm;
+    border: 0.75pt solid #bbbbbb;
+}
+.question.empty-cell {
+    border-color: #e5e7eb;
+}
+.q-title {
+    margin: 0 0 2mm;
+    font-size: 12.5pt;
+    line-height: 1.2;
+}
+.vertical {
+    border-collapse: collapse;
+    margin: 1mm 0 0 4mm;
+}
+.v-op, .v-cell {
+    width: 6.5mm;
+    height: 6mm;
+    text-align: center;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 14pt;
+    line-height: 1.1;
+    padding: 0;
+}
+.v-op {
+    width: 6.5mm;
+    font-size: 13pt;
+}
+.v-carry {
+    width: 6.5mm;
+    height: 4.5mm;
+    text-align: center;
+    font-family: Consolas, "Courier New", monospace;
+    font-size: 9.5pt;
+    color: #b45309;
+    font-weight: bold;
+    padding: 0;
+}
+.v-rule {
+    border-top: 1.5pt solid #111111;
+    height: 2pt;
+    line-height: 2pt;
+    font-size: 1pt;
+    padding: 0;
+}
+.v-ans {
+    height: 7mm;
+    color: #1d4ed8;
+    font-weight: bold;
+}
+footer {
+    text-align: right;
+    font-size: 8.5pt;
+    color: #555555;
+    padding-top: 3px;
+}
+@media screen {
+    body {
+        max-width: 820px;
+        margin: 0 auto;
+        padding: 12px;
+        background: #f1f5f9;
+    }
+    .sheet {
+        background: #ffffff;
+        padding: 10mm 12mm;
+        margin-bottom: 16px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    }
+}
+</style>
+</head>
+<body>
+<div class="Section1">${renderPages(false)}${includeAnswers ? renderPages(true) : ''}</div>
+</body>
+</html>`;
+        }
+
+        function getWorksheetHtml() {
+            const count = Number(qCountSelect.value);
+            const key = `${currentDigits}:${currentCarryMode}:${count}`;
+            if (!sheetCache || sheetCache.key !== key) {
+                sheetCache = {
+                    key,
+                    digits: currentDigits,
+                    carryMode: currentCarryMode,
+                    problems: Array.from({ length: count }, () => createProblem(currentDigits, currentCarryMode))
+                };
+            }
+            return buildWorksheetHtml(sheetCache.problems, includeAnswersCheckbox.checked, sheetCache.digits, sheetCache.carryMode);
+        }
+
+        document.getElementById('new-sheet-btn').addEventListener('click', () => {
+            sheetCache = null;
+            getWorksheetHtml();
+            wsMessage.textContent = `已重新產生 ${qCountSelect.value} 題「${currentTypeSummary(currentDigits, currentCarryMode)}」學習單，可列印或下載 Word。`;
+        });
+
+        qCountSelect.addEventListener('change', () => {
+            sheetCache = null;
+            wsMessage.textContent = '';
+        });
+
+        document.getElementById('print-btn').addEventListener('click', () => {
+            confirmPrintBtn.disabled = true;
+            document.getElementById('preview-title').textContent = `直式加法學習單預覽（${currentTypeSummary(currentDigits, currentCarryMode)} · ${qCountSelect.value} 題）`;
+            previewFrame.onload = () => {
+                confirmPrintBtn.disabled = false;
+            };
+            previewFrame.srcdoc = getWorksheetHtml();
+            previewDialog.showModal();
+        });
+
+        confirmPrintBtn.addEventListener('click', () => {
+            const win = previewFrame.contentWindow;
+            if (win) {
+                win.focus();
+                win.print();
+            }
+        });
+
+        document.getElementById('close-preview').addEventListener('click', () => {
+            previewDialog.close();
+        });
+
+        document.getElementById('word-btn').addEventListener('click', () => {
+            const content = getWorksheetHtml().replace(
+                '<html lang="zh-Hant">',
+                '<html lang="zh-Hant" xmlns:w="urn:schemas-microsoft-com:office:word">'
+            );
+            const blob = new Blob(['\ufeff', content], { type: 'application/msword;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `直式加法學習單_${currentDigits}位數_${CARRY_LABELS[currentCarryMode]}_${qCountSelect.value}題.doc`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 30000);
+            wsMessage.textContent = '已開始下載 Word 相容格式（.doc），可使用 Microsoft Word 開啟編輯與列印。';
+        });
+
+        // 初始化第一題
+        generateProblem();
+    </script>
+</body>
+</html>
