@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>直式加法引導與學習單（二、三、四位數加法）</title>
+    <title>直式加法引導與學習單</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
     <style>
         :root {
@@ -115,58 +115,13 @@
             margin-bottom: 20px;
         }
 
-        /* 主互動三欄佈局 */
+        /* 主互動兩欄佈局（中央計算區 + 右側數字鍵盤） */
         .practice-layout {
             display: flex;
             flex-direction: row;
-            gap: 1.5rem;
+            gap: 2rem;
             align-items: flex-start;
-        }
-
-        /* 左側：加法輔助表 */
-        .helper-sidebar {
-            flex: 0 0 165px;
-            background-color: #f1f5f9;
-            padding: 1.2rem;
-            border-radius: 1rem;
-            border: 1px solid #e2e8f0;
-            display: flex;
-            flex-direction: column;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.02);
-            margin-top: 1.5rem;
-        }
-        .helper-title {
-            font-size: 1rem;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 0.75rem;
-            text-align: center;
-            border-bottom: 2px solid #3b82f6;
-            padding-bottom: 0.4rem;
-        }
-        .add-item {
-            font-size: 1.08rem;
-            color: #334155;
-            margin-bottom: 0.35rem;
-            padding: 0.12rem 0.35rem;
-            border-radius: 0.4rem;
-            font-family: "Courier New", Consolas, monospace;
-            white-space: nowrap;
-            text-align: center;
-        }
-        .add-item.active {
-            background-color: #dbeafe;
-            color: #1d4ed8;
-            font-weight: 700;
-        }
-        .helper-tip {
-            margin: 0.65rem 0 0;
-            font-size: 0.82rem;
-            color: #475569;
-            text-align: center;
-            line-height: 1.45;
-            border-top: 1px dashed #cbd5e1;
-            padding-top: 0.55rem;
+            justify-content: center;
         }
 
         /* 中間：計算區 */
@@ -557,17 +512,11 @@
                 flex-direction: column;
                 align-items: center;
             }
-            .helper-sidebar, .numpad-sidebar {
+            .numpad-sidebar {
                 width: 100%;
                 flex: none;
                 margin-top: 0;
                 position: static;
-            }
-            #add-list {
-                display: flex;
-                flex-wrap: wrap;
-                justify-content: center;
-                gap: 0.35rem 0.7rem;
             }
             .pad-grid {
                 grid-template-columns: repeat(6, 1fr);
@@ -610,10 +559,12 @@
                 <p>對齊位值，從個位由右往左相加，滿十進一寫在上方圓形進位格中。</p>
             </div>
             <div class="header-controls">
-                <div class="mode-switcher" role="tablist" aria-label="加法位數選擇">
-                    <button type="button" class="mode-btn active" data-digits="2" role="tab" aria-selected="true">二位數 ＋ 二位數</button>
-                    <button type="button" class="mode-btn" data-digits="3" role="tab" aria-selected="false">三位數 ＋ 三位數</button>
-                    <button type="button" class="mode-btn" data-digits="4" role="tab" aria-selected="false">四位數 ＋ 四位數</button>
+                <div class="mode-switcher" role="tablist" aria-label="加法題型選擇">
+                    <button type="button" class="mode-btn" data-type="1+1" role="tab" aria-selected="false">一位數 ＋ 一位數</button>
+                    <button type="button" class="mode-btn" data-type="2+1" role="tab" aria-selected="false">二位數 ＋ 一位數</button>
+                    <button type="button" class="mode-btn active" data-type="2+2" role="tab" aria-selected="true">二位數 ＋ 二位數</button>
+                    <button type="button" class="mode-btn" data-type="3+2" role="tab" aria-selected="false">三位數 ＋ 二位數</button>
+                    <button type="button" class="mode-btn" data-type="3+3" role="tab" aria-selected="false">三位數 ＋ 三位數</button>
                 </div>
                 <select id="carry-mode" class="carry-select" aria-label="進位類型">
                     <option value="mixed" selected>進位：混合</option>
@@ -626,13 +577,6 @@
         <!-- 互動練習區 -->
         <main class="panel">
             <div class="practice-layout">
-                <!-- 左側：加法輔助表 -->
-                <aside class="helper-sidebar" aria-label="加法輔助表">
-                    <div class="helper-title" id="helper-title">加法輔助表</div>
-                    <div id="add-list"></div>
-                    <p class="helper-tip" id="helper-tip">點選答案格會自動切換對應的加法表。</p>
-                </aside>
-
                 <!-- 中間：直式加法計算區 -->
                 <section class="game-content" aria-label="直式加法練習區">
                     <div class="problem-badge" id="problem-badge">題目載入中...</div>
@@ -708,7 +652,7 @@
             <p id="worksheet-message" class="worksheet-message" role="status" aria-live="polite"></p>
         </section>
 
-        <footer class="page-footer">加法輔助表、直式加法引導與 A4 學習單均可在本機離線使用。</footer>
+        <footer class="page-footer">直式加法引導與 A4 學習單均可在本機離線使用。</footer>
     </div>
 
     <!-- 學習單預覽視窗 -->
@@ -728,10 +672,12 @@
         'use strict';
 
         const PLACE_NAMES = ['個', '十', '百', '千', '萬'];
-        const DIGIT_LABELS = {
-            2: '二位數 ＋ 二位數',
-            3: '三位數 ＋ 三位數',
-            4: '四位數 ＋ 四位數'
+        const PROBLEM_TYPES = {
+            '1+1': { digitsA: 1, digitsB: 1, label: '一位數 ＋ 一位數', fileTag: '一位數加一位數' },
+            '2+1': { digitsA: 2, digitsB: 1, label: '二位數 ＋ 一位數', fileTag: '二位數加一位數' },
+            '2+2': { digitsA: 2, digitsB: 2, label: '二位數 ＋ 二位數', fileTag: '二位數加二位數' },
+            '3+2': { digitsA: 3, digitsB: 2, label: '三位數 ＋ 二位數', fileTag: '三位數加二位數' },
+            '3+3': { digitsA: 3, digitsB: 3, label: '三位數 ＋ 三位數', fileTag: '三位數加三位數' }
         };
         const CARRY_LABELS = {
             'mixed': '混合',
@@ -739,7 +685,7 @@
             'no-carry': '不進位'
         };
 
-        let currentDigits = 2;
+        let currentType = '2+2';
         let currentCarryMode = 'mixed';
         let currentProblem = null;
         let userAnswers = {};
@@ -752,9 +698,6 @@
         const numberPad = document.getElementById('number-pad');
         const messageEl = document.getElementById('message');
         const guideNote = document.getElementById('guide-note');
-        const addListEl = document.getElementById('add-list');
-        const helperTitle = document.getElementById('helper-title');
-        const helperTip = document.getElementById('helper-tip');
         const carryModeSelect = document.getElementById('carry-mode');
         const wsTypeTag = document.getElementById('ws-type-tag');
         const wsMessage = document.getElementById('worksheet-message');
@@ -764,19 +707,20 @@
         const previewFrame = document.getElementById('worksheet-frame');
         const confirmPrintBtn = document.getElementById('confirm-print');
 
-        function currentTypeSummary(digits, carryMode) {
-            return `${DIGIT_LABELS[digits]} · ${CARRY_LABELS[carryMode]}`;
+        function currentTypeSummary(typeId, carryMode) {
+            return `${PROBLEM_TYPES[typeId].label} · ${CARRY_LABELS[carryMode]}`;
         }
 
         function randomNDigit(digits) {
-            const min = Math.pow(10, digits - 1);
+            const min = digits === 1 ? 1 : Math.pow(10, digits - 1);
             const max = Math.pow(10, digits) - 1;
             return Math.floor(Math.random() * (max - min + 1)) + min;
         }
 
-        function analyzeAddition(a, b, digits) {
+        function analyzeAddition(a, b, typeId) {
+            const cfg = PROBLEM_TYPES[typeId];
             const sum = a + b;
-            const totalCols = Math.max(digits, String(sum).length);
+            const totalCols = Math.max(cfg.digitsA, cfg.digitsB, String(sum).length);
             const digitsA = String(a).padStart(totalCols, ' ').split('');
             const digitsB = String(b).padStart(totalCols, ' ').split('');
             const digitsS = String(sum).padStart(totalCols, ' ').split('');
@@ -789,8 +733,10 @@
 
             for (let pos = 0; pos < totalCols; pos++) {
                 const colIdx = totalCols - 1 - pos;
-                const da = digitsA[colIdx] === ' ' ? 0 : Number(digitsA[colIdx]);
-                const db = digitsB[colIdx] === ' ' ? 0 : Number(digitsB[colIdx]);
+                const hasA = digitsA[colIdx] !== ' ';
+                const hasB = digitsB[colIdx] !== ' ';
+                const da = hasA ? Number(digitsA[colIdx]) : 0;
+                const db = hasB ? Number(digitsB[colIdx]) : 0;
                 const incoming = carry;
                 carries[pos] = incoming;
 
@@ -800,8 +746,15 @@
                 if (nextCarry > 0) hasAnyCarry = true;
 
                 const place = PLACE_NAMES[pos] + '位';
-                if (da === 0 && db === 0 && incoming > 0) {
+                if (!hasA && !hasB && incoming > 0) {
                     hints[`sum_${pos}`] = `【${place}】上一位進位 ${incoming}，直接寫下 ${writeDigit}。`;
+                } else if (hasA && !hasB) {
+                    if (incoming > 0) {
+                        const nextText = nextCarry > 0 ? `，向${PLACE_NAMES[pos + 1]}位進 ${nextCarry}` : '，不需進位';
+                        hints[`sum_${pos}`] = `【${place}】${da} ＋ 進位 ${incoming} ＝ ${colTotal}，在${place}寫 ${writeDigit}${nextText}。`;
+                    } else {
+                        hints[`sum_${pos}`] = `【${place}】這一位沒有加數也沒有進位，直接寫下 ${writeDigit}。`;
+                    }
                 } else {
                     const carryText = incoming > 0 ? ` ＋ 進位 ${incoming}` : '';
                     const nextText = nextCarry > 0 ? `，向${PLACE_NAMES[pos + 1]}位進 ${nextCarry}` : '，不需進位';
@@ -819,7 +772,7 @@
             }
 
             return {
-                digits,
+                typeId,
                 a,
                 b,
                 sum,
@@ -833,50 +786,45 @@
             };
         }
 
-        function createProblem(digits, carryMode) {
+        function createProblem(typeId, carryMode) {
+            const { digitsA, digitsB } = PROBLEM_TYPES[typeId];
+
             for (let attempt = 0; attempt < 200; attempt++) {
                 let a, b;
                 if (carryMode === 'no-carry') {
-                    let strA = '', strB = '';
-                    for (let i = 0; i < digits; i++) {
-                        const minD = i === 0 ? 1 : 0;
-                        const maxA = i === 0 ? 8 : 9;
-                        const da = Math.floor(Math.random() * (maxA - minD + 1)) + minD;
-                        const maxB = 9 - da;
-                        const minB = i === 0 ? 1 : 0;
-                        const db = Math.floor(Math.random() * (maxB - minB + 1)) + minB;
-                        strA += String(da);
-                        strB += String(db);
+                    const arrA = new Array(digitsA);
+                    const arrB = new Array(digitsB);
+                    for (let pos = 0; pos < digitsA; pos++) {
+                        const isLeadA = pos === digitsA - 1;
+                        const hasB = pos < digitsB;
+                        const isLeadB = pos === digitsB - 1;
+                        if (hasB) {
+                            const minA = isLeadA ? 1 : 0;
+                            const minB = isLeadB ? 1 : 0;
+                            const maxA = 9 - minB;
+                            const da = Math.floor(Math.random() * (maxA - minA + 1)) + minA;
+                            const maxB = 9 - da;
+                            const db = Math.floor(Math.random() * (maxB - minB + 1)) + minB;
+                            arrA[digitsA - 1 - pos] = da;
+                            arrB[digitsB - 1 - pos] = db;
+                        } else {
+                            const minA = isLeadA ? 1 : 0;
+                            arrA[digitsA - 1 - pos] = Math.floor(Math.random() * (9 - minA + 1)) + minA;
+                        }
                     }
-                    a = Number(strA);
-                    b = Number(strB);
+                    a = Number(arrA.join(''));
+                    b = Number(arrB.join(''));
                 } else {
-                    a = randomNDigit(digits);
-                    b = randomNDigit(digits);
+                    a = randomNDigit(digitsA);
+                    b = randomNDigit(digitsB);
                 }
 
-                const prob = analyzeAddition(a, b, digits);
+                const prob = analyzeAddition(a, b, typeId);
                 if (carryMode === 'with-carry' && !prob.hasAnyCarry) continue;
                 if (carryMode === 'no-carry' && prob.hasAnyCarry) continue;
                 return prob;
             }
-            return analyzeAddition(randomNDigit(digits), randomNDigit(digits), digits);
-        }
-
-        function updateHelperTable(baseNum, highlightAddend = null, incomingCarry = 0) {
-            helperTitle.textContent = `${baseNum} 的加法表`;
-            addListEl.innerHTML = '';
-            for (let i = 1; i <= 9; i++) {
-                const item = document.createElement('div');
-                item.className = 'add-item' + (i === highlightAddend ? ' active' : '');
-                item.textContent = `${baseNum} + ${i} = ${baseNum + i}`;
-                addListEl.appendChild(item);
-            }
-            if (incomingCarry > 0) {
-                helperTip.textContent = `這一位有進位 +1，查表後別忘了再加 1！`;
-            } else {
-                helperTip.textContent = `滿 10 就要向左邊一位進 1 喔！`;
-            }
+            return analyzeAddition(randomNDigit(digitsA), randomNDigit(digitsB), typeId);
         }
 
         function renderProblem(problem) {
@@ -990,15 +938,10 @@
             for (let pos = 0; pos < cols; pos++) {
                 orderedAnswerIds.push(`sum_${pos}`);
             }
-
-            // 預設顯示個位的加法輔助表
-            const unitsA = problem.a % 10;
-            const unitsB = problem.b % 10;
-            updateHelperTable(unitsA, unitsB, 0);
         }
 
         function generateProblem() {
-            renderProblem(createProblem(currentDigits, currentCarryMode));
+            renderProblem(createProblem(currentType, currentCarryMode));
         }
 
         function selectBox(box) {
@@ -1009,14 +952,7 @@
             numberPad.classList.add('active');
 
             const pos = Number(box.dataset.pos);
-            const colIdx = currentProblem.totalCols - 1 - pos;
-            const da = currentProblem.digitsA[colIdx] === ' ' ? 0 : Number(currentProblem.digitsA[colIdx]);
-            const db = currentProblem.digitsB[colIdx] === ' ' ? 0 : Number(currentProblem.digitsB[colIdx]);
-
             if (box.dataset.kind === 'sum') {
-                if (da > 0 || db > 0) {
-                    updateHelperTable(da, db, currentProblem.carries[pos]);
-                }
                 messageEl.textContent = `已選取「${PLACE_NAMES[pos]}位」答案格，請輸入數字`;
             } else {
                 messageEl.textContent = `已選取「${PLACE_NAMES[pos]}位」上方進位格（有進位填 1）`;
@@ -1131,14 +1067,14 @@
                 messageEl.textContent = '還有格子不對喔！記得把滿十的「進位 1」填進上方圓形進位格。';
                 messageEl.style.color = '#dc2626';
             } else {
-                messageEl.textContent = '還有數字不對喔，對照左側加法表或按「這一步提示」再檢查看看。';
+                messageEl.textContent = '還有數字不對喔，可按「這一步提示」再檢查看看。';
                 messageEl.style.color = '#dc2626';
             }
         }
 
         // --- 事件綁定 ---
         function refreshTypeBadgeAndReset() {
-            wsTypeTag.textContent = currentTypeSummary(currentDigits, currentCarryMode);
+            wsTypeTag.textContent = currentTypeSummary(currentType, currentCarryMode);
             sheetCache = null;
             wsMessage.textContent = '';
             generateProblem();
@@ -1146,11 +1082,11 @@
 
         document.querySelectorAll('.mode-btn').forEach(btn => {
             btn.addEventListener('click', () => {
-                const nextDigits = Number(btn.dataset.digits);
-                if (nextDigits === currentDigits) return;
-                currentDigits = nextDigits;
+                const nextType = btn.dataset.type;
+                if (nextType === currentType) return;
+                currentType = nextType;
                 document.querySelectorAll('.mode-btn').forEach(b => {
-                    const isActive = Number(b.dataset.digits) === currentDigits;
+                    const isActive = b.dataset.type === currentType;
                     b.classList.toggle('active', isActive);
                     b.setAttribute('aria-selected', String(isActive));
                 });
@@ -1242,8 +1178,8 @@
             `;
         }
 
-        function buildWorksheetHtml(problems, includeAnswers, digits, carryMode) {
-            const titleLabel = `直式加法（${DIGIT_LABELS[digits]}）`;
+        function buildWorksheetHtml(problems, includeAnswers, typeId, carryMode) {
+            const titleLabel = `直式加法（${PROBLEM_TYPES[typeId].label}）`;
 
             function renderQuestionCell(p, index, isAnswer) {
                 const eqText = isAnswer
@@ -1431,22 +1367,22 @@ footer {
 
         function getWorksheetHtml() {
             const count = Number(qCountSelect.value);
-            const key = `${currentDigits}:${currentCarryMode}:${count}`;
+            const key = `${currentType}:${currentCarryMode}:${count}`;
             if (!sheetCache || sheetCache.key !== key) {
                 sheetCache = {
                     key,
-                    digits: currentDigits,
+                    typeId: currentType,
                     carryMode: currentCarryMode,
-                    problems: Array.from({ length: count }, () => createProblem(currentDigits, currentCarryMode))
+                    problems: Array.from({ length: count }, () => createProblem(currentType, currentCarryMode))
                 };
             }
-            return buildWorksheetHtml(sheetCache.problems, includeAnswersCheckbox.checked, sheetCache.digits, sheetCache.carryMode);
+            return buildWorksheetHtml(sheetCache.problems, includeAnswersCheckbox.checked, sheetCache.typeId, sheetCache.carryMode);
         }
 
         document.getElementById('new-sheet-btn').addEventListener('click', () => {
             sheetCache = null;
             getWorksheetHtml();
-            wsMessage.textContent = `已重新產生 ${qCountSelect.value} 題「${currentTypeSummary(currentDigits, currentCarryMode)}」學習單，可列印或下載 Word。`;
+            wsMessage.textContent = `已重新產生 ${qCountSelect.value} 題「${currentTypeSummary(currentType, currentCarryMode)}」學習單，可列印或下載 Word。`;
         });
 
         qCountSelect.addEventListener('change', () => {
@@ -1456,7 +1392,7 @@ footer {
 
         document.getElementById('print-btn').addEventListener('click', () => {
             confirmPrintBtn.disabled = true;
-            document.getElementById('preview-title').textContent = `直式加法學習單預覽（${currentTypeSummary(currentDigits, currentCarryMode)} · ${qCountSelect.value} 題）`;
+            document.getElementById('preview-title').textContent = `直式加法學習單預覽（${currentTypeSummary(currentType, currentCarryMode)} · ${qCountSelect.value} 題）`;
             previewFrame.onload = () => {
                 confirmPrintBtn.disabled = false;
             };
@@ -1485,7 +1421,7 @@ footer {
             const url = URL.createObjectURL(blob);
             const link = document.createElement('a');
             link.href = url;
-            link.download = `直式加法學習單_${currentDigits}位數_${CARRY_LABELS[currentCarryMode]}_${qCountSelect.value}題.doc`;
+            link.download = `直式加法學習單_${PROBLEM_TYPES[currentType].fileTag}_${CARRY_LABELS[currentCarryMode]}_${qCountSelect.value}題.doc`;
             document.body.appendChild(link);
             link.click();
             link.remove();
