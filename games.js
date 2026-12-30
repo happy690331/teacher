@@ -181,6 +181,11 @@ window.GAME_CATALOG = [
     "imgUrl": "./%E6%95%B8%E5%AD%B8%E7%9B%B4%E5%BC%8F%E5%8A%A0%E6%B3%95%E5%BC%95%E5%B0%8E%E8%88%87%E5%AD%B8%E7%BF%92%E5%96%AE.svg?v=1798602566594"
   },
   {
+    "name": "數學直式減法引導與學習單",
+    "url": "./%E6%95%B8%E5%AD%B8%E7%9B%B4%E5%BC%8F%E6%B8%9B%E6%B3%95%E5%BC%95%E5%B0%8E%E8%88%87%E5%AD%B8%E7%BF%92%E5%96%AE.html",
+    "imgUrl": "./%E6%95%B8%E5%AD%B8%E7%9B%B4%E5%BC%8F%E6%B8%9B%E6%B3%95%E5%BC%95%E5%B0%8E%E8%88%87%E5%AD%B8%E7%BF%92%E5%96%AE.svg?v=1798607080467"
+  },
+  {
     "name": "數學魔法對戰遊戲",
     "url": "./%E6%95%B8%E5%AD%B8%E9%AD%94%E6%B3%95%E5%B0%8D%E6%88%B0%E9%81%8A%E6%88%B2.html",
     "imgUrl": "./%E6%95%B8%E5%AD%B8%E9%AD%94%E6%B3%95%E5%B0%8D%E6%88%B0%E9%81%8A%E6%88%B2.jpg?v=1798083519558"
