@@ -1,0 +1,1673 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>學生平板語音報讀</title>
+    <!-- 讓 iPad「加入主畫面」後以獨立 App 方式開啟 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="考卷報讀">
+    <script src="./多音字念法.js?v=20261227b"></script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- PDF.js core and worker -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <!-- QR code generator for the current page URL -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        body {
+            font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif;
+            background-color: #f3f4f6;
+            margin: 0;
+            overflow: hidden; /* 隱藏整體滾動，由各區域獨立滾動 */
+        }
+
+        /* 頁面切換邏輯 (使用 data-mode 控制顯示與隱藏) */
+        body[data-mode="page1"] #view-page1 { display: flex; }
+        body[data-mode="page1"] #view-pdf-container { display: none; }
+        body[data-mode="page1"] #toolbar-page2 { display: none; }
+
+        body[data-mode="page2"] #view-page1 { display: none; }
+        body[data-mode="page2"] #view-pdf-container { display: block; }
+        body[data-mode="page2"] #toolbar-page2 { display: flex; }
+
+        #page1-qrcode-card {
+            position: fixed;
+            top: 12px;
+            right: 12px;
+            z-index: 60;
+            width: 132px;
+            padding: 10px;
+            border: 1px solid #bfdbfe;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.97);
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+            text-align: center;
+            cursor: zoom-in;
+        }
+        #page1-qrcode { display: flex; justify-content: center; }
+        #page1-qrcode img, #page1-qrcode canvas { max-width: 100%; height: auto; }
+        body[data-mode="page2"] #page1-qrcode-card { display: none; }
+        @media (max-width: 640px) {
+            #page1-qrcode-card { top: 8px; right: 8px; width: 92px; padding: 6px; }
+            #page1-qrcode img, #page1-qrcode canvas { width: 76px !important; height: 76px !important; }
+            #page1-qrcode-card p { font-size: 10px; line-height: 1.25; }
+        }
+        /* 點一下放大到畫面中央，再點一下（任何位置）縮小 */
+        #page1-qrcode-card.is-zoomed {
+            inset: 0;
+            margin: auto;
+            width: min(86vw, 70vh, 520px);
+            height: fit-content;
+            padding: 20px;
+            cursor: zoom-out;
+            box-shadow: 0 0 0 200vmax rgba(15, 23, 42, 0.6);
+        }
+        #page1-qrcode-card.is-zoomed::before { content: ''; position: fixed; inset: 0; }
+        #page1-qrcode-card.is-zoomed #page1-qrcode img,
+        #page1-qrcode-card.is-zoomed #page1-qrcode canvas { width: 100% !important; height: auto !important; }
+        #page1-qrcode-card.is-zoomed p { font-size: 18px; line-height: 1.5; }
+
+        /* 開始按鈕：捲動時固定在畫面上方 */
+        #start-bar { position: sticky; top: -16px; z-index: 20; padding: 12px 0; background: #fff; }
+        /* 扣除手機、平板瀏覽器工具列，避免底部被遮住 */
+        @supports (height: 100dvh) { #view-page1 { height: 100dvh; } }
+        /* 畫面不夠寬時，標題與按鈕避開右上角的 QR code */
+        @media (max-width: 1320px) { #page1-heading, #start-bar { padding-right: 144px; } }
+        @media (max-width: 640px) {
+            #page1-heading, #start-bar { padding-right: 96px; }
+            #page1-heading h1 { font-size: 1.5rem; line-height: 2rem; }
+        }
+
+        /* PDF 顯示區域樣式 */
+        #view-pdf-container {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 20px;
+            background-color: #e5e7eb;
+        }
+
+        .pdf-page {
+            position: relative;
+            margin: 0 auto 30px auto;
+            background-color: white;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .pdf-canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        /* 文字層：保留以利於動態擷取文字 */
+        .textLayer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            overflow: hidden;
+            opacity: 0; 
+            line-height: 1.0;
+        }
+        .textLayer > span {
+            color: transparent;
+            position: absolute;
+            white-space: pre;
+            transform-origin: 0% 0%;
+        }
+
+        /* 互動層：放置紅框 */
+        .interaction-layer {
+            position: absolute;
+            left: 0;
+            top: 0;
+            right: 0;
+            bottom: 0;
+            pointer-events: none; /* 穿透點擊 */
+            z-index: 10;
+        }
+
+        /* 互動紅框共用樣式 (報讀模式) */
+        .question-box {
+            position: absolute;
+            pointer-events: auto;
+            border-radius: 4px;
+            box-sizing: border-box;
+            cursor: pointer;
+            /* 預設完全隱藏紅框，連滑鼠經過也不顯示，讓考卷看起來完全像原貌 */
+            background-color: transparent; 
+            border: 3px solid transparent; 
+            transition: all 0.2s;
+        }
+        
+        /* 點擊後的紅框樣式 (報讀中) */
+        .question-box.active-read {
+            background-color: rgba(239, 68, 68, 0.1) !important; /* 淡紅色背景 */
+            border: 3px solid #ef4444 !important; /* 紅色邊框，這時候才唯一顯示出紅框 */
+            z-index: 20;
+        }
+
+        /* 自訂框選模式：互動層可接收拖曳，原有紅框暫時不吃點擊 */
+        body.draw-mode .interaction-layer {
+            pointer-events: auto;
+            cursor: crosshair;
+            touch-action: none;
+        }
+        body.draw-mode .question-box { pointer-events: none; }
+        body.draw-mode .custom-box-delete { pointer-events: auto; }
+        body.draw-mode .pdf-page { outline: 3px dashed #6366f1; outline-offset: 4px; }
+
+        /* 拖曳中的預覽框 */
+        .draw-preview {
+            position: absolute;
+            border: 3px dashed #6366f1;
+            background-color: rgba(99, 102, 241, 0.12);
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 30;
+        }
+
+        /* 自訂框：保持淡藍虛線可見，方便再次點擊報讀 */
+        .question-box.custom-box {
+            border: 2px dashed rgba(99, 102, 241, 0.7);
+            background-color: rgba(99, 102, 241, 0.05);
+        }
+        .custom-box-delete {
+            position: absolute;
+            top: -12px;
+            right: -12px;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            border: none;
+            background: #6366f1;
+            color: white;
+            font-size: 14px;
+            line-height: 24px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+        }
+        .custom-box-delete:hover { background: #ef4444; }
+
+        #draw-mode-btn.draw-on {
+            background-color: #4338ca;
+            box-shadow: 0 0 0 3px #c7d2fe;
+        }
+
+        /* ==================== 報讀工具列：依畫面寬度自動換行 ==================== */
+        /* 工具列高度隨內容變化，考卷區自動填滿剩下的高度 */
+        body[data-mode="page2"] { display: flex; flex-direction: column; height: 100vh; }
+        @supports (height: 100dvh) { body[data-mode="page2"] { height: 100dvh; } }
+        body { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+        #toolbar-page2 { height: auto; min-height: 64px; flex-wrap: wrap; gap: 8px 16px; padding-top: 8px; padding-bottom: 8px; position: relative; z-index: 45; }
+        #toolbar-page2 > div { flex-wrap: wrap; row-gap: 8px; }
+        #toolbar-page2 button, #toolbar-page2 span { white-space: nowrap; }
+        /* iPhone、iPad 點到小於 16px 的選單或輸入框會自動放大網頁，造成工具列被切掉 */
+        @media (max-width: 1024px), (pointer: coarse) {
+            select, input[type="password"] { font-size: 16px !important; }
+        }
+        @media (max-width: 1100px) { #toolbar-page2 { padding-left: 12px; padding-right: 12px; justify-content: center; } }
+        @media (max-width: 640px) {
+            #toolbar-page2 { display: none; gap: 8px 6px; padding: 8px; align-items: center; }
+            body[data-mode="page2"] #toolbar-page2 { display: grid; grid-template-columns: repeat(4, auto); }
+            #toolbar-page2 > div { display: contents; }
+            #toolbar-page2 > div > div { margin: 0; min-width: 0; }
+            #toolbar-page2 button { min-height: 42px; padding: 8px 3px; font-size: 13px; }
+            #toolbar-page2 select { width: 100%; min-height: 36px; }
+            #toolbar-page2 #rate-slider { flex: 1; width: auto; min-width: 0; }
+            #back-to-p1-btn, #draw-mode-btn { order: 1; }
+            #pause-btn, #cancel-read-btn { order: 2; }
+            #toolbar-page2 > div > div { order: 3; grid-column: span 2; }
+            #toolbar-page2 #toolbar-hint { order: 4; grid-column: 1 / -1; white-space: normal; text-align: center; }
+            #view-pdf-container { padding: 12px 12px 96px; } /* 底部留白，避免被瀏覽器的浮動按鈕蓋住 */
+        }
+        /* 平板直放、手機橫放：省略標題並縮小間距，把高度留給考卷 */
+        @media (min-width: 641px) and (max-width: 1023px) {
+            #toolbar-page2 { gap: 6px 10px; padding-top: 6px; padding-bottom: 6px; }
+            #toolbar-page2 > div { gap: 6px 8px; justify-content: center; }
+            #toolbar-page2 > div > div { margin-right: 0; }
+            #toolbar-page2 > div > span.text-lg { display: none; }
+            #toolbar-page2 button { padding: 6px 10px; }
+            #toolbar-page2 select { width: 8.5rem; }
+        }
+        @media (max-width: 350px) { #toolbar-page2 button { font-size: 12px; } }
+
+        /* 自訂滾動條 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body data-mode="page1" class="text-gray-800">
+
+    <aside id="page1-qrcode-card" role="button" tabindex="0" aria-expanded="false" aria-label="本網頁 QR code，點一下放大或縮小" title="點一下放大">
+        <p class="mb-2 text-xs font-bold text-blue-800">平板掃描開啟</p>
+        <div id="page1-qrcode" role="img" aria-label="掃描即可開啟本網頁"></div>
+        <p class="mt-2 text-[10px] text-gray-500">考卷朗讀輔助系統</p>
+    </aside>
+
+    <!-- ==================== PAGE 1: 上傳與開始辨識 ==================== -->
+    <div id="view-page1" class="h-screen w-full flex-col items-center justify-start bg-white p-4 overflow-y-auto">
+        <!-- 調整寬度以容納三個區塊 -->
+        <div class="max-w-5xl w-full text-center space-y-6">
+            <div id="page1-heading">
+                <h1 class="text-3xl font-bold text-blue-700 mb-2">PDF 考卷朗讀輔助系統</h1>
+                <p class="text-gray-500">先下載全部考卷，之後沒有網路也能選考卷報讀</p>
+            </div>
+
+            <!-- 開始按鈕放在上方並固定，手機、平板不必捲到最下面 -->
+            <div id="start-bar">
+                <button id="start-btn" class="w-full py-4 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-xl shadow-lg text-xl transition disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                    開始辨識與報讀
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 gap-6">
+                <!-- 選擇考卷 -->
+                <div class="bg-gray-50 border border-gray-200 rounded-xl p-6 hover:shadow-md transition flex flex-col items-center justify-center">
+                    <h2 class="text-lg font-bold text-gray-700 mb-4 text-center">選擇考卷</h2>
+                    <div class="w-full flex flex-col items-center justify-center gap-3">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10 text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                        <select id="github-pdf-select" class="w-full max-w-[250px] p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 outline-none text-sm text-gray-700 cursor-pointer">
+                            <option value="">載入題庫中...</option>
+                        </select>
+                        <!-- 來源提示已隱藏 -->
+                        <button id="offline-download-all-btn" type="button" class="w-full max-w-[250px] px-3 py-3 bg-green-600 text-white rounded-md text-base font-bold hover:bg-green-700 transition disabled:opacity-50" disabled>⬇️ 下載全部考卷到平板</button>
+                        <button id="offline-download-btn" type="button" class="w-full max-w-[250px] px-3 py-2 bg-blue-600 text-white rounded-md text-sm font-bold hover:bg-blue-700 transition disabled:opacity-50" disabled>只下載選取的這一份</button>
+                        <span id="offline-status" class="text-xs text-gray-600 text-center" role="status" aria-live="polite">正在準備離線功能……</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 頂部 Toolbar: PAGE 2 (報讀模式) ==================== -->
+    <div id="toolbar-page2" class="bg-white shadow-md w-full items-center px-6 justify-between shrink-0">
+        <div class="flex items-center gap-4">
+            <button id="back-to-p1-btn" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-md font-medium transition">
+                🔙 回到主選單
+            </button>
+            <button id="draw-mode-btn" class="px-4 py-2 bg-indigo-500 hover:bg-indigo-600 text-white font-bold rounded-md shadow transition" title="在考卷上拖曳畫出框，報讀沒有被紅框標到的文字">
+                ✏️ 自訂框選
+            </button>
+            <span class="font-bold text-lg text-blue-800 hidden md:block">語音報讀模式</span>
+            <span id="toolbar-hint" class="text-sm text-gray-500">點擊畫面上的紅框範圍即可朗讀</span>
+        </div>
+        <div class="flex items-center gap-2 md:gap-4">
+            <!-- 語音切換 -->
+            <div class="flex items-center gap-2 mr-2">
+                <span class="text-sm font-bold text-gray-700 hidden md:block">人聲:</span>
+                <select id="voice-select" class="w-28 p-1 border border-gray-300 rounded text-sm text-gray-700 outline-none cursor-pointer">
+                    <option value="">載入語音中...</option>
+                </select>
+            </div>
+
+            <!-- 速度調整 (預設為 0.7) -->
+            <div class="flex items-center gap-2 mr-2">
+                <span class="text-sm font-bold text-gray-700">語速: <span id="rate-display">0.7</span>x</span>
+                <input type="range" id="rate-slider" min="0.5" max="2.0" step="0.1" value="0.7" class="w-24">
+            </div>
+            
+            <!-- 播放控制 -->
+            <button id="pause-btn" class="px-4 py-2 bg-yellow-400 hover:bg-yellow-500 text-yellow-900 font-bold rounded-md shadow transition disabled:opacity-50" disabled>
+                暫停/繼續
+            </button>
+            <button id="cancel-read-btn" class="px-4 py-2 bg-red-500 hover:bg-red-600 text-white font-bold rounded-md shadow transition disabled:opacity-50" disabled>
+                取消報讀
+            </button>
+        </div>
+    </div>
+
+    <!-- ==================== PDF 渲染容器 (Page 2) ==================== -->
+    <div id="view-pdf-container">
+        <!-- Loading 狀態 -->
+        <div id="loading-indicator" class="hidden flex-col items-center justify-center h-full text-blue-600">
+            <svg class="animate-spin h-12 w-12 mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+            </svg>
+            <p class="text-xl font-bold">正在掃描紅框標記並還原考卷原貌...</p>
+        </div>
+        
+        <!-- PDF 頁面注入區 -->
+        <div id="pdf-pages-wrapper" class="flex flex-col items-center"></div>
+    </div>
+
+    <script>
+        // 以目前公開頁面的完整網址產生 QR code，掃描後可直接開啟本頁。
+        if (window.QRCode) {
+            new QRCode(document.getElementById('page1-qrcode'), {
+                text: window.location.href,
+                width: 512, // 以高解析度產生，放大後仍清晰；顯示大小由 CSS 控制
+                height: 512,
+                colorDark: '#111827',
+                colorLight: '#ffffff',
+                correctLevel: QRCode.CorrectLevel.M
+            });
+        }
+
+        // QR code 點一下放大，再點一下縮小（鍵盤 Enter／空白鍵也可切換，Esc 縮小）。
+        const qrCard = document.getElementById('page1-qrcode-card');
+        function setQrZoom(zoomed) {
+            qrCard.classList.toggle('is-zoomed', zoomed);
+            qrCard.setAttribute('aria-expanded', String(zoomed));
+            qrCard.title = zoomed ? '點一下縮小' : '點一下放大';
+        }
+        qrCard.addEventListener('click', () => setQrZoom(!qrCard.classList.contains('is-zoomed')));
+        qrCard.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setQrZoom(!qrCard.classList.contains('is-zoomed'));
+            } else if (e.key === 'Escape') {
+                setQrZoom(false);
+            }
+        });
+
+        // PDF.js 設置
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        const CMAP_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/cmaps/';
+        const CMAP_PACKED = true;
+
+        // 全域變數
+        let pdfSource = null; 
+        let pdfDocument = null;
+        const synth = window.speechSynthesis;
+        let availableVoices = []; 
+        let isReading = false;
+        let isPaused = false;
+        let currentUtterance = null; // 目前正在念的那一段，用來忽略已被暫停／取消的語音事件
+        let activeBox = null;
+        let textChunks = [];    
+        let chunkIndex = 0;     
+        let chunkTimeout = null;
+
+        // DOM 元素
+        const body = document.body;
+        const githubPdfSelect = document.getElementById('github-pdf-select');
+        const startBtn = document.getElementById('start-btn');
+        const pdfPagesWrapper = document.getElementById('pdf-pages-wrapper');
+        const loadingIndicator = document.getElementById('loading-indicator');
+        
+        const voiceSelect = document.getElementById('voice-select'); 
+        const rateSlider = document.getElementById('rate-slider');
+        const rateDisplay = document.getElementById('rate-display');
+        const pauseBtn = document.getElementById('pause-btn');
+        const cancelReadBtn = document.getElementById('cancel-read-btn');
+
+        // 載入 GitHub 題庫清單
+        async function loadGitHubPdfs() {
+            try {
+                const response = await fetch('https://api.github.com/repos/happy690331/teacher/contents/exam%20paper2');
+                if (!response.ok) throw new Error('無法讀取題庫');
+                const data = await response.json();
+                
+                githubPdfSelect.innerHTML = '<option value="">-- 請選擇線上考卷 --</option>';
+                data.forEach(item => {
+                    if (item.name.endsWith('.pdf')) {
+                        const option = document.createElement('option');
+                        option.value = item.download_url;
+                        option.textContent = item.name;
+                        option.dataset.name = item.name;
+                        option.dataset.sha = item.sha; // GitHub 的檔案指紋，用來判斷考卷有沒有更新
+                        githubPdfSelect.appendChild(option);
+                    }
+                });
+                await markDownloadedPdfs();
+            } catch (error) {
+                console.error('GitHub 題庫載入失敗:', error);
+                githubPdfSelect.innerHTML = '<option value="">載入失敗，請確認網路或 API 限制</option>';
+            }
+        }
+
+        // ==================== 離線報讀 ====================
+        const OFFLINE_CACHE = 'exam-reader-offline-v1'; // 要和 offline-sw.js 裡的名稱相同
+        const offlineBtn = document.getElementById('offline-download-btn');
+        const offlineStatus = document.getElementById('offline-status');
+        const offlineAllBtn = document.getElementById('offline-download-all-btn');
+        let offlineReady = false;
+        let downloading = false;
+
+        // 在已存到平板的考卷前面加上 ✅
+        async function markDownloadedPdfs() {
+            if (!('caches' in window)) return;
+            const cache = await caches.open(OFFLINE_CACHE);
+            for (const option of Array.from(githubPdfSelect.options)) {
+                if (!option.value) continue;
+                const saved = await cache.match(option.value);
+                option.textContent = (saved ? '✅ ' : '') + option.dataset.name;
+            }
+        }
+
+        function updateOfflineBtn() {
+            const canDownload = offlineReady && !downloading && navigator.onLine;
+            offlineBtn.disabled = !canDownload || !githubPdfSelect.value;
+            offlineAllBtn.disabled = !canDownload;
+        }
+
+        async function setupOffline() {
+            if (!('serviceWorker' in navigator) || !('caches' in window)) {
+                offlineStatus.textContent = '這個瀏覽器不支援離線，請改用 Safari 或 Chrome 開啟。';
+                return;
+            }
+            try {
+                // scope 只限本頁，不影響網站上的其他遊戲和網頁
+                await navigator.serviceWorker.register('./offline-sw.js', { scope: window.location.pathname });
+                await navigator.serviceWorker.ready;
+                if (!navigator.serviceWorker.controller) {
+                    await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
+                }
+                offlineReady = true;
+                offlineStatus.textContent = navigator.onLine
+                    ? '按「下載全部考卷」，沒有網路也能報讀'
+                    : '目前沒有網路，請選有 ✅ 的考卷';
+                // 題庫清單可能在離線服務啟動前就載入了，再載一次讓它存到平板
+                if (navigator.onLine && !(await (await caches.open(OFFLINE_CACHE)).match('https://api.github.com/repos/happy690331/teacher/contents/exam%20paper2'))) {
+                    const selected = githubPdfSelect.value;
+                    await loadGitHubPdfs();
+                    githubPdfSelect.value = selected;
+                }
+            } catch (error) {
+                console.error('離線功能啟動失敗:', error);
+                offlineStatus.textContent = '離線功能啟動失敗，請連上網路後重新整理。';
+            }
+            updateOfflineBtn();
+        }
+
+        // 用和 GitHub 相同的算法計算檔案指紋，確認抓到的是完整的最新版
+        async function gitFileSha(buffer) {
+            const head = new TextEncoder().encode(`blob ${buffer.byteLength}\0`);
+            const all = new Uint8Array(head.length + buffer.byteLength);
+            all.set(head);
+            all.set(new Uint8Array(buffer), head.length);
+            const digest = await crypto.subtle.digest('SHA-1', all);
+            return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // 平板上存的這份是否已經是最新版
+        async function isUpToDate(paper) {
+            const saved = await (await caches.open(OFFLINE_CACHE)).match(paper.url);
+            return !!saved && await gitFileSha(await saved.arrayBuffer()) === paper.sha;
+        }
+
+        async function savePdf(paper) {
+            const response = await fetch(paper.url, { cache: 'no-cache' });
+            if (!response.ok) throw new Error(`下載失敗（${response.status}）`);
+            const buffer = await response.clone().arrayBuffer();
+            if (await gitFileSha(buffer) !== paper.sha) throw new Error('抓到的不是最新版');
+            // 每一頁先解析一次，讓這份考卷用到的字型對照表也一起存下來
+            const pdf = await pdfjsLib.getDocument({
+                data: buffer, cMapUrl: CMAP_URL, cMapPacked: CMAP_PACKED, useWorkerFetch: false
+            }).promise;
+            try {
+                for (let n = 1; n <= pdf.numPages; n++) {
+                    const page = await pdf.getPage(n);
+                    await page.getOperatorList();
+                    await page.getTextContent();
+                }
+            } finally {
+                await pdf.destroy();
+            }
+            await (await caches.open(OFFLINE_CACHE)).put(paper.url, response);
+        }
+
+        function listPapers() {
+            return Array.from(githubPdfSelect.options).filter(option => option.value)
+                .map(option => ({ url: option.value, name: option.dataset.name, sha: option.dataset.sha }));
+        }
+
+        async function downloadPapers(onlySelected) {
+            const selected = githubPdfSelect.value;
+            downloading = true;
+            updateOfflineBtn();
+            try {
+                // 請瀏覽器盡量不要自動清除已下載的考卷
+                if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+                offlineStatus.textContent = '正在檢查題庫……';
+                await loadGitHubPdfs(); // 先更新清單，才抓得到老師剛上傳的考卷
+                githubPdfSelect.value = selected;
+                if (githubPdfSelect.selectedIndex < 0) githubPdfSelect.value = '';
+                githubPdfSelect.dispatchEvent(new Event('change'));
+
+                const papers = listPapers().filter(paper => !onlySelected || paper.url === selected);
+                if (papers.length === 0) {
+                    offlineStatus.textContent = '讀不到考卷，請確認網路後再試一次。';
+                    return;
+                }
+                const failed = [];
+                // 一份一份下載，避免平板記憶體不足；單份失敗不影響其他份
+                for (let i = 0; i < papers.length; i++) {
+                    offlineStatus.textContent = `下載中 ${i + 1}／${papers.length}，請不要關閉：${papers[i].name}`;
+                    try {
+                        if (!(await isUpToDate(papers[i]))) await savePdf(papers[i]);
+                    } catch (error) {
+                        console.error('考卷下載失敗:', papers[i].name, error);
+                        failed.push(papers[i].name);
+                    }
+                }
+                await markDownloadedPdfs();
+                offlineStatus.textContent = failed.length === 0
+                    ? `✅ ${papers.length} 份考卷都已存到這台平板`
+                    : `⚠️ 有 ${failed.length} 份沒有下載成功，請過幾分鐘再按一次：${failed.join('、')}`;
+            } catch (error) {
+                console.error('下載失敗:', error);
+                offlineStatus.textContent = '下載失敗，請確認網路後再試一次。';
+            } finally {
+                downloading = false;
+                updateOfflineBtn();
+            }
+        }
+
+        offlineBtn.addEventListener('click', () => downloadPapers(true));
+        offlineAllBtn.addEventListener('click', () => downloadPapers(false));
+        githubPdfSelect.addEventListener('change', updateOfflineBtn);
+        ['online', 'offline'].forEach(type => window.addEventListener(type, () => {
+            updateOfflineBtn();
+            populateVoices();
+        }));
+
+        loadGitHubPdfs();
+        setupOffline();
+
+        // 事件綁定
+        document.getElementById('back-to-p1-btn').addEventListener('click', () => {
+            stopSpeaking(true);
+            switchMode('page1');
+        });
+
+        // 監聽線上題庫選擇
+        githubPdfSelect.addEventListener('change', function(e) {
+            const url = e.target.value;
+            if (url) {
+                const fileName = e.target.options[e.target.selectedIndex].dataset.name;
+                pdfSource = { type: 'url', url: url, name: fileName };
+                
+                startBtn.disabled = false;
+            } else {
+                startBtn.disabled = true;
+                pdfSource = null;
+            }
+        });
+
+        // 開始辨識
+        startBtn.addEventListener('click', async () => {
+            if (!pdfSource) return;
+            switchMode('page2');
+            pdfPagesWrapper.innerHTML = ''; 
+            loadingIndicator.classList.remove('hidden');
+            loadingIndicator.classList.add('flex');
+            
+            try {
+                let arrayBuffer;
+                
+                if (pdfSource.type === 'url') {
+                    const loadText = loadingIndicator.querySelector('p');
+                    const originalText = loadText.textContent;
+                    loadText.textContent = `正在從線上下載：${pdfSource.name}...`;
+                    
+                    const response = await fetch(pdfSource.url);
+                    if (!response.ok) throw new Error('線上考卷下載失敗');
+                    arrayBuffer = await response.arrayBuffer();
+                    
+                    loadText.textContent = originalText;
+                }
+
+                pdfDocument = await pdfjsLib.getDocument({
+                    data: arrayBuffer,
+                    cMapUrl: CMAP_URL,
+                    cMapPacked: CMAP_PACKED,
+                    useWorkerFetch: false // 字型對照表由主網頁抓取，離線時才讀得到平板上的檔案
+                }).promise;
+
+                for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
+                    await renderPage(pageNum);
+                }
+            } catch (error) {
+                console.error("PDF 載入失敗:", error);
+                alert("解析 PDF 時發生錯誤: " + error.message);
+                switchMode('page1');
+            } finally {
+                loadingIndicator.classList.add('hidden');
+                loadingIndicator.classList.remove('flex');
+            }
+        });
+
+        function switchMode(mode) {
+            body.dataset.mode = mode;
+            stopSpeaking(true);
+            if (mode !== 'page2') setDrawMode(false);
+        }
+
+        // 渲染單頁 PDF
+        async function renderPage(pageNum) {
+            const page = await pdfDocument.getPage(pageNum);
+            const scale = 1.5; 
+            const viewport = page.getViewport({ scale });
+
+            const pageDiv = document.createElement('div');
+            pageDiv.className = 'pdf-page';
+            pageDiv.style.width = viewport.width + 'px';
+            pageDiv.style.height = viewport.height + 'px';
+
+            const canvas = document.createElement('canvas');
+            canvas.className = 'pdf-canvas';
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            pageDiv.appendChild(canvas);
+            await page.render({ canvasContext: context, viewport }).promise;
+
+            const textLayerDiv = document.createElement('div');
+            textLayerDiv.className = 'textLayer';
+            pageDiv.appendChild(textLayerDiv);
+            const textContent = await page.getTextContent();
+            // 保留 textDivs：renderTextLayer 會把產生的 span 依序回填進來，
+            // 這是把「文字項目」對應到「畫面上的 span」的唯一可靠途徑。
+            const textDivs = [];
+            await pdfjsLib.renderTextLayer({
+                textContent, container: textLayerDiv, viewport, textDivs
+            }).promise;
+
+            const interactionLayer = document.createElement('div');
+            interactionLayer.className = 'interaction-layer';
+            pageDiv.appendChild(interactionLayer);
+
+            pdfPagesWrapper.appendChild(pageDiv);
+
+            detectRedBoxesFromCanvas(canvas, interactionLayer);
+            await markInvisibleText(page, textContent, textDivs, canvas);
+        }
+
+        function detectRedBoxesFromCanvas(canvas, interactionLayer) {
+            const ctx = canvas.getContext('2d');
+            const width = canvas.width;
+            const height = canvas.height;
+            const imgData = ctx.getImageData(0, 0, width, height);
+            const data = imgData.data;
+
+            const redPixels = new Uint8Array(width * height);
+            for (let i = 0; i < width * height; i++) {
+                const idx = i * 4;
+                const r = data[idx], g = data[idx+1], b = data[idx+2], a = data[idx+3];
+
+                if (a > 30 && r > 130 && g < r * 0.7 && b < r * 0.7) {
+                    redPixels[i] = 1;
+                    data[idx] = 255;   
+                    data[idx+1] = 255; 
+                    data[idx+2] = 255; 
+                    data[idx+3] = 255; 
+                }
+            }
+            
+            ctx.putImageData(imgData, 0, 0);
+
+            const boxes = [];
+            const q = new Int32Array(width * height);
+            
+            for (let i = 0; i < width * height; i++) {
+                if (redPixels[i] === 1) {
+                    let left = width, right = 0, top = height, bottom = 0;
+                    let head = 0, tail = 0;
+                    
+                    q[tail++] = i;
+                    redPixels[i] = 2; 
+                    
+                    while (head < tail) {
+                        let curr = q[head++];
+                        let cy = Math.floor(curr / width);
+                        let cx = curr % width;
+                        
+                        if (cx < left) left = cx;
+                        if (cx > right) right = cx;
+                        if (cy < top) top = cy;
+                        if (cy > bottom) bottom = cy;
+                        
+                        for (let dy = -2; dy <= 2; dy++) {
+                            for (let dx = -2; dx <= 2; dx++) {
+                                if (dx === 0 && dy === 0) continue;
+                                let nx = cx + dx;
+                                let ny = cy + dy;
+                                
+                                if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                                    let ni = ny * width + nx;
+                                    if (redPixels[ni] === 1) {
+                                        redPixels[ni] = 2; 
+                                        q[tail++] = ni;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    
+                    if ((right - left) > 15 && (bottom - top) > 15) {
+                        boxes.push({left, right, top, bottom});
+                    }
+                }
+            }
+
+            if (boxes.length > 0) {
+                boxes.forEach(b => {
+                    createBoxElement(interactionLayer, b.left, b.top, b.right - b.left, b.bottom - b.top);
+                });
+            }
+        }
+
+        function createBoxElement(layer, left, top, width, height) {
+            const box = document.createElement('div');
+            box.className = 'question-box';
+            box.style.left = left + 'px';
+            box.style.top = top + 'px';
+            box.style.width = width + 'px';
+            box.style.height = height + 'px';
+
+            box.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const pageDiv = box.closest('.pdf-page');
+                const textLayer = pageDiv.querySelector('.textLayer');
+                const textToRead = extractTextFromBoxCoords(box, textLayer);
+                
+                if (textToRead.trim()) {
+                    speakText(textToRead, box);
+                } else {
+                    const originalBg = box.style.backgroundColor;
+                    box.style.backgroundColor = "rgba(239, 68, 68, 0.4)";
+                    setTimeout(() => box.style.backgroundColor = originalBg, 300);
+                }
+            });
+
+            layer.appendChild(box);
+            return box;
+        }
+
+        // ==================================================================
+        // ========= 【新增功能：不報讀白色（看不見）的文字】 =================
+        // 需求：數學學習單的「答案版」會把答案印成白色，列印出來看不見，讓學生
+        //       自己填。但 PDF 文字層照樣抓得到，報讀時就會把答案念出來。
+        //
+        // 為什麼讀「填色」而不是掃描畫面像素：
+        //   實測八格練習卷，答案「5172」確實是白字，但它正下方有填答底線，
+        //   底線的黑色像素落在該文字的範圍內，使得這塊區域量起來有 4.2% 的
+        //   墨水，像素法會因此漏掉它。直接讀 PDF 內容流的填色則是精確值。
+        //
+        // 怎麼把顏色對應到畫面上的文字：
+        //   getOperatorList() 與 getTextContent() 來自同一個內容流、順序一致，
+        //   可用字元位置對齊，再透過 textDivs 對應到實際的 span。
+        //   但兩者的標點不一定相同：getTextContent 會把某些符號展開，例如
+        //   指令流的「…」(U+2026) 在文字層變成三個「.」，導致字數對不上。
+        //   因此只拿「數字、英文字母、中日韓文字」來對齊，忽略標點 ——
+        //   答案都是數字，而會出現差異的正好都是標點。
+        //
+        // 安全設計（寧可照念，也不要誤刪題目文字）：
+        //   1. 若兩邊字串對不上就完全不標記，並在 console 留警告。
+        //   2. 整段文字都是白色才標記，半黑半白不動。
+        //   3. 白字若印在深色底上其實看得見，用墨水比例把這種情況排除。
+        // ==================================================================
+
+        // 白字判定的墨水上限。白字本身不留墨，區域內的墨水只可能來自底線或
+        // 框線（實測約 4%）。正常可見的文字會達到 17-40%，所以用 15% 當界線，
+        // 可攔下「填色讀取出錯而把看得見的字誤判成白字」的情況。
+        const INVISIBLE_MAX_INK = 0.15;
+
+        // 用來對齊的字元：半/全角數字、英文字母、中日韓文字（含相容字區）。
+        // 標點不納入，因為兩邊的標點展開方式可能不同。
+        const ALIGN_CHAR = /[0-9\uFF10-\uFF19A-Za-z\uFF21-\uFF3A\uFF41-\uFF5A\u3400-\u4DBF\u4E00-\u9FFF\uF900-\uFAFF]/;
+
+        async function markInvisibleText(page, textContent, textDivs, canvas) {
+            try {
+                const OPS = pdfjsLib.OPS;
+                const opList = await page.getOperatorList();
+
+                // 1. 依序走過內容流，記下每個對齊字元是否為白色
+                let fill = [0, 0, 0];
+                const stack = [];
+                const charIsWhite = [];
+                let opText = '';
+
+                for (let i = 0; i < opList.fnArray.length; i++) {
+                    const fn = opList.fnArray[i];
+                    const args = opList.argsArray[i];
+
+                    if (fn === OPS.save) {
+                        stack.push(fill.slice());
+                    } else if (fn === OPS.restore) {
+                        // 必須處理 q/Q，否則還原後的文字會沿用錯誤的顏色
+                        if (stack.length) fill = stack.pop();
+                    } else if (fn === OPS.setFillRGBColor) {
+                        fill = [args[0], args[1], args[2]];
+                    } else if (fn === OPS.showText || fn === OPS.showSpacedText) {
+                        const isWhite = fill[0] >= 250 && fill[1] >= 250 && fill[2] >= 250;
+                        const glyphs = args[0] || [];
+                        for (let g = 0; g < glyphs.length; g++) {
+                            const glyph = glyphs[g];
+                            // 陣列中夾雜的數字是字距調整，略過
+                            if (!glyph || typeof glyph !== 'object') continue;
+                            if (glyph.unicode === undefined || glyph.unicode === null) continue;
+                            for (const ch of String(glyph.unicode)) {
+                                if (!ALIGN_CHAR.test(ch)) continue;
+                                opText += ch;
+                                charIsWhite.push(isWhite);
+                            }
+                        }
+                    }
+                }
+
+                // 2. 安全檢查：兩邊對齊用的字串必須完全一致，否則放棄
+                let tcText = '';
+                for (const item of textContent.items) {
+                    for (const ch of item.str) if (ALIGN_CHAR.test(ch)) tcText += ch;
+                }
+                if (opText !== tcText) {
+                    console.warn('白字偵測：內容流與文字層對不上，本頁不做標記（維持全部報讀）');
+                    return;
+                }
+
+                // 3. 先算出每個文字項目在對齊字串中的位置範圍
+                const ranges = [];
+                let pos = 0;
+                textContent.items.forEach((item, idx) => {
+                    let n = 0;
+                    for (const ch of item.str) if (ALIGN_CHAR.test(ch)) n++;
+                    ranges.push({ idx: idx, start: pos, len: n, hasText: item.str.trim() !== '' });
+                    pos += n;
+                });
+
+                // 4. 標記
+                let marked = 0;
+                ranges.forEach(r => {
+                    const span = textDivs[r.idx];
+                    if (!span || !r.hasText) return;
+
+                    let isWhite;
+                    if (r.len > 0) {
+                        // 整段的字都是白色才算，半黑半白不動
+                        isWhite = true;
+                        for (let i = 0; i < r.len; i++) {
+                            if (!charIsWhite[r.start + i]) { isWhite = false; break; }
+                        }
+                    } else {
+                        // 純符號的項目（例如 ÷ ＝ × －）本身不在對齊字元內，
+                        // 但如果它前後緊鄰的字都是白的，它就是同一段白色算式的一部分。
+                        // 不處理的話會留下「除等於」這類碎片被念出來。
+                        const before = r.start > 0 ? charIsWhite[r.start - 1] : undefined;
+                        const after = r.start < charIsWhite.length ? charIsWhite[r.start] : undefined;
+                        isWhite = (before === true && after === true);
+                    }
+                    if (!isWhite) return;
+                    if (inkRatioOf(span, canvas) > INVISIBLE_MAX_INK) return; // 看得見就不要跳過
+
+                    span.dataset.invisibleText = '1';
+                    marked++;
+                });
+
+                if (marked) console.log('白字偵測：本頁有 ' + marked + ' 段看不見的文字，不會報讀');
+            } catch (err) {
+                // 偵測失敗不應影響正常報讀
+                console.warn('白字偵測失敗，已略過：', err);
+            }
+        }
+
+        // 算出 span 範圍內「非亮色」像素的比例
+        function inkRatioOf(span, canvas) {
+            try {
+                const cRect = canvas.getBoundingClientRect();
+                if (!cRect.width || !cRect.height) return 0; // 取不到尺寸時不阻擋判定
+                const sx = canvas.width / cRect.width;
+                const sy = canvas.height / cRect.height;
+                const r = span.getBoundingClientRect();
+                const x = Math.max(0, Math.round((r.left - cRect.left) * sx));
+                const y = Math.max(0, Math.round((r.top - cRect.top) * sy));
+                const w = Math.min(Math.round(r.width * sx), canvas.width - x);
+                const h = Math.min(Math.round(r.height * sy), canvas.height - y);
+                if (w < 1 || h < 1) return 0;
+
+                const data = canvas.getContext('2d', { willReadFrequently: true })
+                                   .getImageData(x, y, w, h).data;
+                let ink = 0, total = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    total++;
+                    if (data[i] < 200 || data[i + 1] < 200 || data[i + 2] < 200) ink++;
+                }
+                return total ? ink / total : 0;
+            } catch (err) {
+                return 0;
+            }
+        }
+        // ========= 【不報讀白色文字】程式碼結束 ============================
+
+        // ==================================================================
+        // ======== 【新增功能：自動判斷直書／橫書的報讀順序】 ================
+        // 需求：中文書寫的直式（直書）考卷，報讀要由上往下念，不能照橫書順序
+        //       橫跨欄位亂念。而且要自動判斷，不需老師手動切換。
+        //
+        // 判斷方式（逐框判斷，不是整頁），分兩種證據並以字數加權：
+        //
+        //   1. 多字項目用自身長寬比。PDF.js 在橫書時會把一整句併成一個寬長條
+        //      （例如「將下面分數約為最簡分數」），這種項目本身就是橫書的強
+        //      證據，權重取其字數。直書的多字項目則是細長的直條。
+        //
+        //   2. 單字項目用相鄰關係。某個字的正下方有另一個字算一票「直書」，
+        //      正右方有另一個字算一票「橫書」。
+        //
+        //   為什麼需要第 1 項：只用相鄰關係會誤判。實測橫書數學考卷有 7/34 個
+        //   框被判成直書 —— 因為整句被併成一個長條、產生不了左右相鄰的票，而
+        //   題目中的分數（27 在 45 上方）本身是上下堆疊，貢獻了大量直書票。
+        //
+        //   為什麼要逐框：實測國語考卷常是「標頭橫書、內文直書」的混合版面，
+        //   整頁統計會接近 1:1，兩種都會判錯。逐框判斷才能各自正確。
+        //
+        //   為什麼不用「分欄數／分行數」：那需要分群，而單鏈結分群在文字密集時
+        //   會把整頁串成一群（實測得到「只有 1 欄」這種不可能的結果）。
+        //
+        // 實測基準：六年級國語期中考 25/25 框判為直書且文句通順；
+        //           六年級數學期中考判為橫書且輸出與原本完全相同。
+        // ==================================================================
+
+        // 兩兩比較的取樣上限，避免超大框造成 O(n^2) 卡頓
+        const DIRECTION_SAMPLE_LIMIT = 300;
+
+        // 判定直書所需的最低證據量。
+        // 實測：真正的直書框最低得分 14（多數在 20~289），而橫書考卷中少數
+        // 誤判的「純分數算式」框只有 3 分，兩者分界清楚。
+        // 這個門檻不會漏掉短的直書內容：只有「一欄」的文字用橫書排序也會
+        // 得到正確順序（橫書排序先比 top，每個字各自成一行），交錯亂念只會
+        // 發生在多欄的情況，而多欄必然累積到足夠分數。
+        const MIN_VERTICAL_EVIDENCE = 8;
+
+        function isVerticalBlock(items) {
+            const cells = items
+                .filter(it => it.text && it.text.trim() && it.rect.width > 0 && it.rect.height > 0)
+                .slice(0, DIRECTION_SAMPLE_LIMIT)
+                .map(it => ({
+                    n: it.text.trim().length,
+                    w: it.rect.width,
+                    h: it.rect.height,
+                    cx: it.rect.left + it.rect.width / 2,
+                    cy: it.rect.top + it.rect.height / 2
+                }));
+
+            if (cells.length < 3) return false; // 字太少無從判斷，維持橫書
+
+            let verticalScore = 0;
+            let horizontalScore = 0;
+            const singles = [];
+
+            // 證據 1：多字項目用自身長寬比，權重為字數
+            cells.forEach(c => {
+                if (c.n >= 2) {
+                    if (c.w > c.h * 1.3) { horizontalScore += c.n; return; }
+                    if (c.h > c.w * 1.3) { verticalScore += c.n; return; }
+                }
+                singles.push(c); // 單字、或方正到看不出方向的項目
+            });
+
+            // 證據 2：單字項目用相鄰關係投票
+            for (let a = 0; a < singles.length; a++) {
+                for (let b = 0; b < singles.length; b++) {
+                    if (a === b) continue;
+                    const A = singles[a];
+                    const B = singles[b];
+                    const dx = B.cx - A.cx;
+                    const dy = B.cy - A.cy;
+                    const w = Math.min(A.w, B.w);
+                    const h = Math.min(A.h, B.h);
+                    if (Math.abs(dx) < w * 0.5 && dy > 0 && dy < h * 1.8) {
+                        verticalScore++;    // B 就在 A 的正下方
+                    } else if (Math.abs(dy) < h * 0.5 && dx > 0 && dx < w * 1.8) {
+                        horizontalScore++;  // B 就在 A 的正右方
+                    }
+                }
+            }
+            return verticalScore > horizontalScore && verticalScore >= MIN_VERTICAL_EVIDENCE;
+        }
+
+        // 橫書：由上至下分行，同一行由左至右（維持原本的行為）
+        function sortHorizontalItems(items) {
+            const sorted = items.slice();
+            sorted.sort((a, b) => {
+                const rectA = a.rect;
+                const rectB = b.rect;
+                if (Math.abs(rectA.top - rectB.top) > Math.min(rectA.height, rectB.height) / 2) {
+                    return rectA.top - rectB.top;
+                }
+                return rectA.left - rectB.left;
+            });
+            return sorted;
+        }
+
+        // 直書：由右至左分欄，同一欄由上而下
+        function sortVerticalItems(items) {
+            const columns = [];
+            items.forEach(it => {
+                const centerX = it.rect.left + it.rect.width / 2;
+                const centerY = it.rect.top + it.rect.height / 2;
+                let placed = false;
+                for (const column of columns) {
+                    const tolerance = Math.max(6, Math.min(it.rect.width, column.width) * 0.6);
+                    if (Math.abs(column.centerX - centerX) <= tolerance) {
+                        column.entries.push({ item: it, centerY: centerY });
+                        if (it.rect.width < column.width) column.width = it.rect.width;
+                        placed = true;
+                        break;
+                    }
+                }
+                if (!placed) {
+                    columns.push({
+                        centerX: centerX,
+                        width: it.rect.width,
+                        entries: [{ item: it, centerY: centerY }]
+                    });
+                }
+            });
+
+            columns.sort((a, b) => b.centerX - a.centerX); // 由右至左
+            const out = [];
+            columns.forEach(column => {
+                column.entries.sort((a, b) => a.centerY - b.centerY); // 由上而下
+                column.entries.forEach(e => out.push(e.item));
+            });
+            return out;
+        }
+        // ======== 【自動判斷直書／橫書】程式碼結束 =========================
+
+        function extractTextFromBoxCoords(box, textLayer) {
+            const boxRect = box.getBoundingClientRect();
+            // 【新增】白色（看不見）的文字一律不報讀。
+            // 這裡過濾即可同時涵蓋自動紅框與自訂框選，兩者都走這個函式。
+            const spans = Array.from(textLayer.querySelectorAll('span'))
+                               .filter(span => span.dataset.invisibleText !== '1');
+            
+            const insideSpans = spans.filter(span => {
+                const spanRect = span.getBoundingClientRect();
+                
+                const spanCenterX = spanRect.left + (spanRect.width / 2);
+                const spanCenterY = spanRect.top + (spanRect.height / 2);
+
+                return spanCenterX >= boxRect.left && spanCenterX <= boxRect.right &&
+                       spanCenterY >= boxRect.top && spanCenterY <= boxRect.bottom;
+            });
+
+            const items = mergeBlankParentheses(splitDigitGroups(insideSpans.map(span => ({
+                text: span.textContent,
+                rect: span.getBoundingClientRect()
+            }))));
+
+            // PDF.js 有時會把帶分數的整數、分子、分母拆成三個文字區塊。
+            // 依版面位置重組成「2 1/3」，後續才能轉成「二又三分之一」。
+            const used = new Set();
+            const reconstructed = [];
+            // 圓圈選項的數字（例如「○2」）不是帶分數的整數
+            const inCircle = item => items.some(other => /[○〇◯⭕]/.test(other.text) &&
+                other.rect.left <= item.rect.left + item.rect.width / 2 && other.rect.right >= item.rect.left + item.rect.width / 2 &&
+                other.rect.top <= item.rect.top + item.rect.height / 2 && other.rect.bottom >= item.rect.top + item.rect.height / 2);
+            for (let i = 0; i < items.length; i++) {
+                if (used.has(i) || !/^\d+$/.test(items[i].text.trim())) continue;
+                const numerator = items[i];
+                const numeratorRect = numerator.rect;
+                const numeratorCenterX = numeratorRect.left + numeratorRect.width / 2;
+                const numeratorCenterY = numeratorRect.top + numeratorRect.height / 2;
+                let best = null;
+
+                for (let j = 0; j < items.length; j++) {
+                    if (j === i || used.has(j) || !/^\d+$/.test(items[j].text.trim())) continue;
+                    const denominator = items[j];
+                    const denominatorRect = denominator.rect;
+                    const denominatorCenterX = denominatorRect.left + denominatorRect.width / 2;
+                    const denominatorCenterY = denominatorRect.top + denominatorRect.height / 2;
+                    const averageHeight = (numeratorRect.height + denominatorRect.height) / 2;
+                    const verticalDistance = denominatorCenterY - numeratorCenterY;
+                    const horizontalDistance = Math.abs(denominatorCenterX - numeratorCenterX);
+
+                    if (verticalDistance < averageHeight * 0.45 || verticalDistance > averageHeight * 2.1) continue;
+                    if (horizontalDistance > Math.max(4, averageHeight * 0.55)) continue;
+
+                    const midpointY = (numeratorCenterY + denominatorCenterY) / 2;
+                    const wholeCandidates = items
+                        .map((item, index) => ({ item, index }))
+                        .filter(({ item, index }) => {
+                            if (index === i || index === j || used.has(index) || !/^\d+$/.test(item.text.trim()) || inCircle(item)) return false;
+                            const rect = item.rect;
+                            const centerY = rect.top + rect.height / 2;
+                            const gap = numeratorRect.left - rect.right;
+                            return Math.abs(centerY - midpointY) <= averageHeight * 0.45 &&
+                                   gap >= -averageHeight * 0.2 && gap <= averageHeight * 1.4;
+                        })
+                        .sort((a, b) => (numeratorRect.left - a.item.rect.right) - (numeratorRect.left - b.item.rect.right));
+
+                    // 帶分數必須同時找到左側整數，避免把上下排列的題號誤認成分數。
+                    if (!wholeCandidates.length) continue;
+                    const score = horizontalDistance + Math.abs(verticalDistance - averageHeight * 1.2);
+                    if (!best || score < best.score) {
+                        best = { denominator, denominatorIndex: j, whole: wholeCandidates[0].item, wholeIndex: wholeCandidates[0].index, score };
+                    }
+                }
+
+                if (best) {
+                    // 高度沿用整數那一列，讓帶分數與同一行的文字依左右順序串接
+                    const rect = {
+                        left: best.whole.rect.left,
+                        right: Math.max(numeratorRect.right, best.denominator.rect.right),
+                        top: best.whole.rect.top,
+                        bottom: best.whole.rect.bottom,
+                        get width() { return this.right - this.left; },
+                        get height() { return this.bottom - this.top; }
+                    };
+                    // 直接轉成念法，避免連續好幾個分數黏在一起時被誤拆（例如 1/12 15/6）
+                    reconstructed.push({
+                        text: `${integerToChinese(best.whole.text.trim())}又${integerToChinese(best.denominator.text.trim())}分之${integerToChinese(numerator.text.trim())}`,
+                        rect,
+                        isFraction: true
+                    });
+                    used.add(i);
+                    used.add(best.denominatorIndex);
+                    used.add(best.wholeIndex);
+                }
+            }
+
+            // 一般分數（上下排列的分子、分母，例如 3 在上、4 在下）重組成「3/4」，後續念成「四分之三」。
+            // 為避免把上下兩行的題號或數字誤認成分數，分子與分母同一列不可緊鄰其他文字。
+            const centerOf = rect => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+            const hasRowNeighbor = (index, ignoreIndex) => {
+                const rect = items[index].rect;
+                const center = centerOf(rect);
+                return items.some((item, k) => {
+                    if (k === index || k === ignoreIndex || /^\d+$/.test(item.text.trim()) || !item.text.trim()) return false;
+                    const other = item.rect;
+                    const gap = Math.max(other.left - rect.right, rect.left - other.right);
+                    return Math.abs(centerOf(other).y - center.y) <= rect.height * 0.35 && gap <= rect.height * 3;
+                });
+            };
+            // 分子可以是數字，也可以是讓學生填答的空白括號，例如「（　）在上、2 在下」
+            const isBlankNumerator = text => /^[(（]\s*[)）]$/.test(text.trim());
+            for (let i = 0; i < items.length; i++) {
+                if (used.has(i) || !(/^\d+$/.test(items[i].text.trim()) || isBlankNumerator(items[i].text))) continue;
+                const numeratorRect = items[i].rect;
+                const numeratorCenter = centerOf(numeratorRect);
+                let best = null;
+
+                for (let j = 0; j < items.length; j++) {
+                    if (j === i || used.has(j) || !/^\d+$/.test(items[j].text.trim())) continue;
+                    const denominatorRect = items[j].rect;
+                    const denominatorCenter = centerOf(denominatorRect);
+                    const averageHeight = (numeratorRect.height + denominatorRect.height) / 2;
+                    const verticalDistance = denominatorCenter.y - numeratorCenter.y;
+                    const horizontalDistance = Math.abs(denominatorCenter.x - numeratorCenter.x);
+
+                    if (verticalDistance < averageHeight * 0.45 || verticalDistance > averageHeight * 1.9) continue;
+                    if (horizontalDistance > Math.max(4, averageHeight * 0.5)) continue;
+                    const score = horizontalDistance + Math.abs(verticalDistance - averageHeight * 1.2);
+                    if (!best || score < best.score) best = { j, score, averageHeight, denominatorCenter };
+                }
+
+                if (!best || hasRowNeighbor(i, best.j) || hasRowNeighbor(best.j, i)) continue;
+                const denominator = items[best.j];
+                const midpointY = (numeratorCenter.y + best.denominatorCenter.y) / 2;
+                // 以分數線高度當作排序位置，讓分數與同一行的文字依左右順序串接。
+                const rect = {
+                    left: Math.min(numeratorRect.left, denominator.rect.left),
+                    right: Math.max(numeratorRect.right, denominator.rect.right),
+                    top: midpointY - best.averageHeight / 2,
+                    bottom: midpointY + best.averageHeight / 2,
+                    get width() { return this.right - this.left; },
+                    get height() { return this.bottom - this.top; }
+                };
+                const numeratorText = isBlankNumerator(items[i].text) ? '（　）' : integerToChinese(items[i].text.trim());
+                reconstructed.push({ text: `${integerToChinese(denominator.text.trim())}分之${numeratorText}`, rect, isFraction: true });
+                used.add(i);
+                used.add(best.j);
+            }
+
+            const orderedItems = items.filter((_, index) => !used.has(index)).concat(reconstructed);
+
+            // 【新增】自動判斷這個框裡是直書還是橫書，再決定報讀順序。
+            // 逐框判斷而非整頁判斷：國語考卷常見「標頭橫書、內文直書」混合，
+            // 整頁判斷會兩邊都錯。
+            // 重組後的分數本身是「上下排列」，不能拿來當直書的證據，否則含分數的題目會被誤判成直書而倒著念。
+            const finalItems = isVerticalBlock(orderedItems.filter(item => !item.isFraction))
+                ? sortVerticalItems(orderedItems)
+                : sortHorizontalItems(orderedItems);
+
+            // 相鄰的兩個分數之間加逗號停頓，例如一排「1/12　15/6　5又4/11」
+            let previous = null;
+            return finalItems.map(item => {
+                const text = previous && previous.isFraction && item.isFraction ? `，${item.text}` : item.text;
+                if (item.text.trim()) previous = item; // 中間只隔空白時仍視為相鄰
+                return text;
+            }).join('');
+        }
+
+        // 讓學生填答的空白括號在 PDF.js 常被拆成「（」「 」「）」三塊，合併成一塊「（　）」，
+        // 才能當作分子和下方的分母配對，例如 4½ ＝ （　）/2。
+        function mergeBlankParentheses(items) {
+            const used = new Set();
+            const merged = [];
+            items.forEach((open, i) => {
+                if (used.has(i) || !/^[(（]$/.test(open.text.trim())) return;
+                const openCenterY = open.rect.top + open.rect.height / 2;
+                const sameRow = item => Math.abs(item.rect.top + item.rect.height / 2 - openCenterY) <= open.rect.height * 0.3;
+                const closeIndex = items.findIndex((item, k) => !used.has(k) && /^[)）]$/.test(item.text.trim()) &&
+                    sameRow(item) && item.rect.left > open.rect.left && item.rect.left - open.rect.right <= open.rect.height * 15);
+                if (closeIndex < 0) return;
+                const close = items[closeIndex];
+                const centerX = rect => rect.left + rect.width / 2;
+                const between = items
+                    .map((item, k) => ({ item, k }))
+                    .filter(({ item, k }) => k !== i && k !== closeIndex && sameRow(item) &&
+                        centerX(item.rect) > centerX(open.rect) && centerX(item.rect) < centerX(close.rect));
+                if (between.some(({ item }) => item.text.trim())) return; // 括號裡有字就不是空白括號
+                const left = open.rect.left;
+                const right = close.rect.right;
+                merged.push({
+                    text: '（　）',
+                    rect: { left, right, top: open.rect.top, bottom: open.rect.bottom, width: right - left, height: open.rect.height }
+                });
+                [i, closeIndex, ...between.map(({ k }) => k)].forEach(k => used.add(k));
+            });
+            return items.filter((_, k) => !used.has(k)).concat(merged);
+        }
+
+        // PDF.js 有時會把同一列、以空白分隔的幾個數字放在同一個文字區塊（例如帶分數的整數與分子「3 3」），
+        // 依字元位置拆成各自的數字，分數重組時才能分別配對。
+        function splitDigitGroups(items) {
+            const result = [];
+            items.forEach(item => {
+                const text = item.text;
+                if (!/^\s*\d+(?:\s+\d+)+\s*$/.test(text)) {
+                    result.push(item);
+                    return;
+                }
+                const charWidth = item.rect.width / text.length;
+                for (const match of text.matchAll(/\d+/g)) {
+                    const left = item.rect.left + match.index * charWidth;
+                    const right = left + match[0].length * charWidth;
+                    result.push({
+                        text: match[0],
+                        rect: { left, right, top: item.rect.top, bottom: item.rect.bottom, width: right - left, height: item.rect.height }
+                    });
+                }
+            });
+            return result;
+        }
+
+        function integerToChinese(value) {
+            const digits = '零一二三四五六七八九';
+            const source = String(value).replace(/^0+(?=\d)/, '');
+            if (!source || /^0+$/.test(source)) return '零';
+            if (source.length > 16) return source.split('').map(digit => digits[Number(digit)]).join('');
+
+            const sectionUnits = ['', '十', '百', '千'];
+            const largeUnits = ['', '萬', '億', '兆'];
+            const sections = [];
+            for (let end = source.length; end > 0; end -= 4) {
+                sections.push(source.slice(Math.max(0, end - 4), end));
+            }
+
+            const convertSection = (section, omitLeadingOne) => {
+                let result = '';
+                let pendingZero = false;
+                const padded = section.padStart(4, '0');
+                for (let index = 0; index < 4; index++) {
+                    const digit = Number(padded[index]);
+                    if (digit === 0) {
+                        if (result && /[1-9]/.test(padded.slice(index + 1))) pendingZero = true;
+                        continue;
+                    }
+                    if (pendingZero) result += '零';
+                    pendingZero = false;
+                    if (index === 2 && digit === 1 && !result && omitLeadingOne) result += '十';
+                    else result += digits[digit] + sectionUnits[3 - index];
+                }
+                return result;
+            };
+
+            let result = '';
+            let needsZero = false;
+            for (let index = sections.length - 1; index >= 0; index--) {
+                const section = Number(sections[index]);
+                if (section === 0) {
+                    if (result) needsZero = true;
+                    continue;
+                }
+                if (result && (needsZero || section < 1000) && !result.endsWith('零')) result += '零';
+                result += convertSection(String(section), !result) + largeUnits[index];
+                needsZero = false;
+            }
+            return result;
+        }
+
+        function normalizeMathForSpeech(text) {
+            const fractionParts = {
+                '½': [1, 2], '⅓': [1, 3], '⅔': [2, 3], '¼': [1, 4], '¾': [3, 4],
+                '⅕': [1, 5], '⅖': [2, 5], '⅗': [3, 5], '⅘': [4, 5], '⅙': [1, 6],
+                '⅚': [5, 6], '⅛': [1, 8], '⅜': [3, 8], '⅝': [5, 8], '⅞': [7, 8]
+            };
+            const spokenFraction = (numerator, denominator) => `${integerToChinese(denominator)}分之${integerToChinese(numerator)}`;
+
+            let result = text
+                // Unicode 分數，例如 2⅓、½。
+                .replace(/(\d+)\s*([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, (_, whole, fraction) => {
+                    const [numerator, denominator] = fractionParts[fraction];
+                    return `${integerToChinese(whole)}又${spokenFraction(numerator, denominator)}`;
+                })
+                .replace(/([½⅓⅔¼¾⅕⅖⅗⅘⅙⅚⅛⅜⅝⅞])/g, fraction => {
+                    const [numerator, denominator] = fractionParts[fraction];
+                    return spokenFraction(numerator, denominator);
+                })
+                // 帶分數先於一般分數處理，例如 2 1/3。
+                .replace(/(\d+)\s*(?:又|\s+)(\d+)\s*[\/⁄]\s*(\d+)/g, (_, whole, numerator, denominator) =>
+                    `${integerToChinese(whole)}又${spokenFraction(numerator, denominator.trim())}`)
+                .replace(/(\d+)\s*[\/⁄](\s*\d+)/g, (_, numerator, denominator) =>
+                    spokenFraction(numerator, denominator.trim()))
+                // 小數點改成「點」，小數位逐字念，例如 3.14 -> 三點一四。
+                .replace(/(\d+)\.(\d+)/g, (_, whole, decimal) =>
+                    `${integerToChinese(whole)}點${decimal.split('').map(digit => '零一二三四五六七八九'[Number(digit)]).join('')}`);
+            return result;
+        }
+
+        rateSlider.addEventListener('input', function() {
+            rateDisplay.textContent = this.value;
+        });
+
+        function stopSpeaking(clearHighlight = true) {
+            currentUtterance = null;
+            synth.cancel();
+            clearTimeout(chunkTimeout); 
+            isReading = false;
+            isPaused = false;
+            updateBtnStates();
+            if (clearHighlight) {
+                clearHighlights();
+            }
+        }
+
+        function clearHighlights() {
+            document.querySelectorAll('.question-box').forEach(b => b.classList.remove('active-read'));
+            activeBox = null;
+        }
+
+        function speakText(text, boxElement) {
+            if (activeBox === boxElement && isReading && !isPaused) return;
+
+            stopSpeaking(false); 
+
+            document.querySelectorAll('.question-box').forEach(b => b.classList.remove('active-read'));
+            activeBox = boxElement;
+            activeBox.classList.add('active-read');
+            
+            // 【核心修正】：改用不含符號的 @@ 作為標記，保護英文字母與括號轉換
+            const cleanText = fixPolyphones(normalizeMathForSpeech(text))
+                // 獨立的 v 或 V 唸打勾
+                .replace(/ˇ|\b[Vv]\b/g, "打勾")
+                // 【新增】：遇到 (A)、（B）等括號包住的英文字母，轉為「選項A」並停頓
+                .replace(/[(（]([a-zA-Z\uFF21-\uFF3A\uFF41-\uFF5A])[)）]/g, "選項$1@@500@@")
+                // 擴增圓圈數字的支援範圍，轉為「選項一」並停頓
+                .replace(/||||①|②|③|④|○1|○2|○3|○4|➀|➁|➂|➃|❶|❷|❸|❹/g, match => {
+                    const map = {
+                        '':'選項一','':'選項二','':'選項三','':'選項四', 
+                        '①':'選項一','②':'選項二','③':'選項三','④':'選項四',
+                        '○1':'選項一','○2':'選項二','○3':'選項三','○4':'選項四',
+                        '➀':'選項一','➁':'選項二','➂':'選項三','➃':'選項四',
+                        '❶':'選項一','❷':'選項二','❸':'選項三','❹':'選項四'
+                    };
+                    return map[match] + "@@500@@";
+                })
+                // 圓圈加數字（含全形數字，例如「○１」）也念成「選項一」
+                .replace(/(?:○|〇|◯|⭕)\s*([1-4１-４])/g, (_, digit) =>
+                    `選項${'一二三四'['1234１２３４'.indexOf(digit) % 4]}@@500@@`)
+                // 將所有中英文標點符號一律消除不念，替換為安全停頓標記 @@500@@
+                .replace(/[.,:;?!()[\]{}"'<>~^\-/_=\\|，。、：；？！（）「」『』《》〈〉【】〔〕－——…]+/g, "@@500@@")
+                // 確保所有英文字母 (含全形) 保留，並在後面加上停頓
+                .replace(/([a-zA-Z\uFF21-\uFF3A\uFF41-\uFF5A]+)/g, "$1@@500@@")
+                // 原本的 □ 停頓 1 秒
+                .replace(/□+/g, "@@1000@@")
+                // 防呆機制：合併連續的停頓，避免停太久
+                .replace(/(@@500@@)+/g, "@@500@@");
+
+            // 改良式分段：利用 @@ 進行精準分割，完全不會吃掉字母
+            const parts = cleanText.split(/(@@\d+@@)/);
+            
+            textChunks = parts.filter(p => p.trim() !== ''); 
+            chunkIndex = 0;
+            isReading = true;
+            isPaused = false;
+            updateBtnStates();
+
+            playNextChunk();
+        }
+
+        function playNextChunk() {
+            if (!isReading || isPaused) return;
+
+            if (chunkIndex >= textChunks.length) {
+                isReading = false;
+                updateBtnStates();
+                return;
+            }
+
+            const chunk = textChunks[chunkIndex].trim();
+            if (!chunk) {
+                chunkIndex++;
+                playNextChunk();
+                return;
+            }
+
+            // 檢查這一段是否為我們剛剛插入的停頓標記
+            const pauseMatch = chunk.match(/^@@(\d+)@@$/);
+            if (pauseMatch) {
+                const delay = parseInt(pauseMatch[1], 10);
+                chunkIndex++;
+                chunkTimeout = setTimeout(playNextChunk, delay);
+                return;
+            }
+
+            const utterance = new SpeechSynthesisUtterance(chunk);
+            utterance.lang = 'zh-TW';
+            utterance.rate = parseFloat(rateSlider.value);
+            
+            const selectedVoiceName = voiceSelect.value;
+            const selectedVoice = availableVoices.find(v => v.name === selectedVoiceName);
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+            } else {
+                const twVoice = synth.getVoices().find(v => v.lang.toLowerCase().includes('zh'));
+                if (twVoice) utterance.voice = twVoice;
+            }
+
+            utterance.onstart = () => {
+                if (utterance !== currentUtterance) return;
+                isReading = true; isPaused = false; updateBtnStates();
+            };
+            
+            utterance.onend = () => { 
+                if (utterance !== currentUtterance || !isReading || isPaused) return;
+                chunkIndex++;
+                playNextChunk();
+            }; 
+            
+            utterance.onerror = () => { 
+                if (utterance !== currentUtterance || !isReading || isPaused) return;
+                chunkIndex++;
+                playNextChunk();
+            }; 
+
+            currentUtterance = utterance;
+            synth.speak(utterance);
+        }
+
+        // 【修正】瀏覽器的 synth.pause()/resume() 很不穩定（常要按好幾次才會繼續），
+        // 改成：暫停時直接停掉目前這一小段，按繼續時從這一小段開頭重新念，按一次就會繼續。
+        pauseBtn.addEventListener('click', () => {
+            if (isReading) {
+                if (isPaused) {
+                    isPaused = false;
+                    updateBtnStates();
+                    synth.cancel();
+                    // 稍等 50 毫秒讓 cancel() 清乾淨再念，否則有些瀏覽器會吞掉緊接著的語音
+                    clearTimeout(chunkTimeout);
+                    chunkTimeout = setTimeout(() => { if (isReading && !isPaused) playNextChunk(); }, 50);
+                } else {
+                    isPaused = true;
+                    clearTimeout(chunkTimeout);
+                    currentUtterance = null; // 讓被停掉的這段的 onend/onerror 失效，不會跳到下一段
+                    synth.cancel();
+                    updateBtnStates();
+                }
+            }
+        });
+
+        cancelReadBtn.addEventListener('click', () => stopSpeaking(true));
+
+        function updateBtnStates() {
+            if (isReading || isPaused) {
+                pauseBtn.disabled = false;
+                cancelReadBtn.disabled = false;
+            } else {
+                pauseBtn.disabled = true;
+                cancelReadBtn.disabled = true;
+            }
+        }
+
+        function populateVoices() {
+            let voices = synth.getVoices();
+            availableVoices = voices.filter(v => v.lang.toLowerCase().includes('zh'));
+            
+            if (availableVoices.length === 0) {
+                availableVoices = voices;
+            }
+
+            // 沒有網路時，只列出平板內建（不需連線）的語音
+            if (!navigator.onLine) {
+                const localVoices = availableVoices.filter(v => v.localService);
+                if (localVoices.length > 0) availableVoices = localVoices;
+            }
+
+            voiceSelect.innerHTML = '';
+            if (availableVoices.length === 0) {
+                const option = document.createElement('option');
+                option.textContent = '無可用語音';
+                voiceSelect.appendChild(option);
+                return;
+            }
+
+            availableVoices.forEach(voice => {
+                const option = document.createElement('option');
+                option.value = voice.name;
+                option.textContent = voice.name.replace('Microsoft ', '').replace('Google ', '').replace('Online (Natural) - ', '');
+                voiceSelect.appendChild(option);
+            });
+        }
+
+        // ==================== 自訂框選 ====================
+        // 用途：考卷上沒有被紅框標到的文字或特殊狀況，可自行拖曳畫框後報讀
+        const drawModeBtn = document.getElementById('draw-mode-btn');
+        const toolbarHint = document.getElementById('toolbar-hint');
+        const defaultHint = toolbarHint.textContent;
+        let drawModeOn = false;
+        let drawState = null;
+
+        function setDrawMode(on) {
+            drawModeOn = !!on;
+            body.classList.toggle('draw-mode', drawModeOn);
+            drawModeBtn.classList.toggle('draw-on', drawModeOn);
+            drawModeBtn.textContent = drawModeOn ? '✅ 完成框選' : '✏️ 自訂框選';
+            toolbarHint.textContent = drawModeOn
+                ? '在考卷上按住拖曳畫出要報讀的範圍（按 Esc 或「完成框選」結束）'
+                : defaultHint;
+            if (!drawModeOn) cancelDrawing();
+        }
+
+        function cancelDrawing() {
+            if (drawState && drawState.preview) drawState.preview.remove();
+            drawState = null;
+        }
+
+        function pointInLayer(layer, e) {
+            const rect = layer.getBoundingClientRect();
+            return {
+                x: Math.max(0, Math.min(rect.width, e.clientX - rect.left)),
+                y: Math.max(0, Math.min(rect.height, e.clientY - rect.top))
+            };
+        }
+
+        function createCustomBox(layer, left, top, width, height) {
+            const box = createBoxElement(layer, left, top, width, height);
+            box.classList.add('custom-box');
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'custom-box-delete';
+            del.title = '刪除這個自訂框';
+            del.textContent = '×';
+            del.addEventListener('pointerdown', e => e.stopPropagation());
+            del.addEventListener('click', e => {
+                e.stopPropagation();
+                if (activeBox === box) stopSpeaking(true);
+                box.remove();
+            });
+            box.appendChild(del);
+            return box;
+        }
+
+        drawModeBtn.addEventListener('click', () => setDrawMode(!drawModeOn));
+
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && drawModeOn) setDrawMode(false);
+        });
+
+        pdfPagesWrapper.addEventListener('pointerdown', e => {
+            if (!drawModeOn || e.button !== 0) return;
+            const layer = e.target.closest('.interaction-layer');
+            if (!layer) return;
+            e.preventDefault();
+            const start = pointInLayer(layer, e);
+            const preview = document.createElement('div');
+            preview.className = 'draw-preview';
+            layer.appendChild(preview);
+            drawState = { layer, start, preview, pointerId: e.pointerId };
+            layer.setPointerCapture(e.pointerId);
+        });
+
+        pdfPagesWrapper.addEventListener('pointermove', e => {
+            if (!drawState || e.pointerId !== drawState.pointerId) return;
+            const p = pointInLayer(drawState.layer, e);
+            const s = drawState.start;
+            Object.assign(drawState.preview.style, {
+                left: Math.min(s.x, p.x) + 'px',
+                top: Math.min(s.y, p.y) + 'px',
+                width: Math.abs(p.x - s.x) + 'px',
+                height: Math.abs(p.y - s.y) + 'px'
+            });
+        });
+
+        function finishDrawing(e) {
+            if (!drawState || e.pointerId !== drawState.pointerId) return;
+            const { layer, start } = drawState;
+            const p = pointInLayer(layer, e);
+            cancelDrawing();
+            const left = Math.min(start.x, p.x);
+            const top = Math.min(start.y, p.y);
+            const width = Math.abs(p.x - start.x);
+            const height = Math.abs(p.y - start.y);
+            // 太小的框視為誤觸
+            if (width < 10 || height < 10) return;
+            const box = createCustomBox(layer, left, top, width, height);
+            box.click(); // 畫完立即報讀
+        }
+
+        pdfPagesWrapper.addEventListener('pointerup', finishDrawing);
+        pdfPagesWrapper.addEventListener('pointercancel', e => {
+            if (drawState && e.pointerId === drawState.pointerId) cancelDrawing();
+        });
+
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = populateVoices;
+        }
+        populateVoices();
+    </script>
+</body>
+</html>
