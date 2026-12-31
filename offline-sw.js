@@ -56,7 +56,9 @@ async function respond(event, request) {
     // PDF.js 的網址含固定版本號，內容不會變，有存就直接用
     if (cached && key.startsWith(PDFJS)) return cached;
 
-    const network = fetch(request).then(async response => {
+    // 網頁本身一律向網站確認是不是最新版，不直接用瀏覽器留存的舊檔
+    const latest = request.mode === 'navigate' ? fetch(request.url, { cache: 'no-cache' }) : fetch(request);
+    const network = latest.then(async response => {
         if (response.ok || response.type === 'opaque') await cache.put(key, response.clone());
         return response;
     });
