@@ -208,6 +208,12 @@
         #toolbar-page2 > div { flex-wrap: wrap; row-gap: 8px; }
         #toolbar-page2 button, #toolbar-page2 span { white-space: nowrap; }
         /* iPhone、iPad 點到小於 16px 的選單或輸入框會自動放大網頁，造成工具列被切掉 */
+        /* 語速按鈕：六個連在一起，選中的變藍色 */
+        #rate-buttons { display: flex; border: 1px solid #93c5fd; border-radius: 6px; overflow: hidden; }
+        #toolbar-page2 #rate-buttons .rate-btn { flex: 1; min-height: 38px; padding: 4px 8px; font-size: 14px; font-weight: bold; color: #1e40af; background: #fff; }
+        #rate-buttons .rate-btn + .rate-btn { border-left: 1px solid #93c5fd; }
+        #toolbar-page2 #rate-buttons .rate-btn[aria-pressed="true"] { color: #fff; background: #2563eb; }
+        #toolbar-hint:empty { display: none; }
         @media (max-width: 1024px), (pointer: coarse) {
             select, input[type="password"] { font-size: 16px !important; }
         }
@@ -219,11 +225,12 @@
             #toolbar-page2 > div > div { margin: 0; min-width: 0; }
             #toolbar-page2 button { min-height: 42px; padding: 8px 3px; font-size: 13px; }
             #toolbar-page2 select { width: 100%; min-height: 36px; }
-            #toolbar-page2 #rate-slider { flex: 1; width: auto; min-width: 0; }
             #back-to-p1-btn, #draw-mode-btn { order: 1; }
             #pause-btn, #cancel-read-btn { order: 2; }
             #toolbar-page2 > div > div { order: 3; grid-column: span 2; }
-            #toolbar-page2 #toolbar-hint { order: 4; grid-column: 1 / -1; white-space: normal; text-align: center; }
+            #toolbar-page2 #rate-group { order: 4; grid-column: 1 / -1; }
+            #toolbar-page2 #rate-buttons { flex: 1; }
+            #toolbar-page2 #toolbar-hint { order: 5; grid-column: 1 / -1; white-space: normal; text-align: center; }
             #view-pdf-container { padding: 12px 12px 96px; } /* 底部留白，避免被瀏覽器的浮動按鈕蓋住 */
         }
         /* 平板直放、手機橫放：省略標題並縮小間距，把高度留給考卷 */
@@ -231,6 +238,15 @@
             #toolbar-page2 { gap: 6px 10px; padding-top: 6px; padding-bottom: 6px; }
             #toolbar-page2 > div { gap: 6px 8px; justify-content: center; }
             #toolbar-page2 > div > div { margin-right: 0; }
+            #toolbar-page2 > div > span.text-lg { display: none; }
+            #toolbar-page2 button { padding: 6px 10px; }
+            #toolbar-page2 select { width: 8.5rem; }
+        }
+        /* 平板直放與橫放：所有按鈕接續排列，減少工具列的排數 */
+        @media (min-width: 641px) and (max-width: 1365px) {
+            #toolbar-page2 { gap: 6px 8px; padding: 6px 10px; justify-content: center; min-height: 0; }
+            #toolbar-page2 > div { display: contents; }
+            #toolbar-page2 > div > div { margin-right: 0; gap: 6px; }
             #toolbar-page2 > div > span.text-lg { display: none; }
             #toolbar-page2 button { padding: 6px 10px; }
             #toolbar-page2 select { width: 8.5rem; }
@@ -300,7 +316,7 @@
                 ✏️ 自訂框選
             </button>
             <span class="font-bold text-lg text-blue-800 hidden md:block">語音報讀模式</span>
-            <span id="toolbar-hint" class="text-sm text-gray-500">點擊畫面上的紅框範圍即可朗讀</span>
+            <span id="toolbar-hint" class="text-sm text-gray-500"></span>
         </div>
         <div class="flex items-center gap-2 md:gap-4">
             <!-- 語音切換 -->
@@ -311,10 +327,17 @@
                 </select>
             </div>
 
-            <!-- 速度調整 (預設為 0.7) -->
-            <div class="flex items-center gap-2 mr-2">
-                <span class="text-sm font-bold text-gray-700">語速: <span id="rate-display">0.7</span>x</span>
-                <input type="range" id="rate-slider" min="0.5" max="2.0" step="0.1" value="0.7" class="w-24">
+            <!-- 語速按鈕（預設 0.8 倍） -->
+            <div id="rate-group" class="flex items-center gap-2 mr-1" role="group" aria-label="語速">
+                <span class="text-sm font-bold text-gray-700">語速</span>
+                <div id="rate-buttons">
+                    <button type="button" class="rate-btn" data-rate="0.6" aria-pressed="false">0.6倍</button>
+                    <button type="button" class="rate-btn" data-rate="0.8" aria-pressed="false">0.8倍</button>
+                    <button type="button" class="rate-btn" data-rate="0.9" aria-pressed="false">0.9倍</button>
+                    <button type="button" class="rate-btn" data-rate="1" aria-pressed="false">1倍</button>
+                    <button type="button" class="rate-btn" data-rate="1.2" aria-pressed="false">1.2倍</button>
+                    <button type="button" class="rate-btn" data-rate="1.5" aria-pressed="false">1.5倍</button>
+                </div>
             </div>
             
             <!-- 播放控制 -->
@@ -398,8 +421,8 @@
         const loadingIndicator = document.getElementById('loading-indicator');
         
         const voiceSelect = document.getElementById('voice-select'); 
-        const rateSlider = document.getElementById('rate-slider');
-        const rateDisplay = document.getElementById('rate-display');
+        const rateButtons = Array.from(document.querySelectorAll('.rate-btn'));
+        let speechRate = 0.8; // 目前語速
         const pauseBtn = document.getElementById('pause-btn');
         const cancelReadBtn = document.getElementById('cancel-read-btn');
 
@@ -1371,9 +1394,18 @@
             return result;
         }
 
-        rateSlider.addEventListener('input', function() {
-            rateDisplay.textContent = this.value;
-        });
+        // 語速按鈕：換語速後從下一小段開始生效，並記住這台裝置上次的選擇
+        function setSpeechRate(rate) {
+            speechRate = rate;
+            rateButtons.forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.rate) === rate)));
+        }
+        rateButtons.forEach(button => button.addEventListener('click', () => {
+            setSpeechRate(Number(button.dataset.rate));
+            try { localStorage.setItem('speech-rate', button.dataset.rate); } catch (error) { /* 無法記住時不影響報讀 */ }
+        }));
+        let savedRate = null;
+        try { savedRate = Number(localStorage.getItem('speech-rate')); } catch (error) { /* 使用預設語速 */ }
+        setSpeechRate(rateButtons.some(button => Number(button.dataset.rate) === savedRate) ? savedRate : 0.8);
 
         function stopSpeaking(clearHighlight = true) {
             currentUtterance = null;
@@ -1469,7 +1501,7 @@
 
             const utterance = new SpeechSynthesisUtterance(chunk);
             utterance.lang = 'zh-TW';
-            utterance.rate = parseFloat(rateSlider.value);
+            utterance.rate = speechRate;
             
             const selectedVoiceName = voiceSelect.value;
             const selectedVoice = availableVoices.find(v => v.name === selectedVoiceName);
@@ -1704,7 +1736,7 @@
         // ==================== 自動換成最新版 ====================
         // 平板從主畫面圖示切回來時不會重新載入，瀏覽器也可能留用舊網頁，
         // 所以開啟和切回本頁時，主動檢查線上版本。修改本網頁時請一併更改版本號。
-        const PAGE_VERSION = '20261231-2';
+        const PAGE_VERSION = '20261231-4';
         document.getElementById('page-version').textContent = `版本 ${PAGE_VERSION}`;
 
         async function updateToLatest() {
