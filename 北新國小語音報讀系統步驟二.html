@@ -1605,21 +1605,13 @@
         //      之後 onvoiceschanged 再觸發時會重建選單，把老師已選的語音重設掉。
         // ==================================================================
 
-        // 判斷是否為中文「國語／普通話」語音（排除粵語）
+        // 只收「國語」發音：排除外語、廣東話（如 iPad 的「善怡」）和各地方言口音
         function isMandarinVoice(voice) {
-            if (!voice) return false;
-            const lang = String(voice.lang || '').toLowerCase().replace(/_/g, '-');
-            const name = String(voice.name || '').toLowerCase();
-
-            // 先排除粵語：lang 可能是 yue-Hant-HK 或 zh-HK，名稱也可能直接寫明
-            if (lang.indexOf('yue') !== -1) return false;
-            if (lang.indexOf('-hk') !== -1) return false;
-            if (name.indexOf('cantonese') !== -1) return false;
-            if (name.indexOf('粵') !== -1 || name.indexOf('廣東') !== -1) return false;
-            if (/善怡|sin-?ji|粤|广东/.test(name)) return false; // iPad 的廣東話語音
-
-            // 只收中文：zh 系列，以及部分平板用的 cmn（Mandarin）系列
-            return lang.indexOf('zh') === 0 || lang.indexOf('cmn') === 0;
+            const lang = String(voice.lang || '').replace(/_/g, '-');
+            const name = String(voice.name || '');
+            if (!/^(zh|cmn)(-|$)/i.test(lang)) return false;
+            if (/yue|-hk|-mo\b|min-nan|liaoning|shaanxi|henan|shandong|sichuan/i.test(lang)) return false;
+            return !/善怡|sin-?ji|cantonese|粤|粵|廣東|广东|northeastern|zhongyuan|shaanxi|sichuan|東北|东北|陝西|陕西|四川|閩南|闽南|台語|臺語/i.test(name);
         }
 
         // 排序：臺灣國語優先，其次新加坡、大陸，最後其他

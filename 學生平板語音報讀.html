@@ -1533,9 +1533,13 @@
             }
         }
 
-        // 廣東話（如 iPad 的「善怡」）不列出
-        function isCantonese(voice) {
-            return /hk|mo$|yue/i.test(voice.lang) || /善怡|sin-?ji|cantonese|粤|粵|廣東|广东/i.test(voice.name);
+        // 只收「國語」發音：排除外語、廣東話（如 iPad 的「善怡」）和各地方言口音
+        function isMandarinVoice(voice) {
+            const lang = String(voice.lang || '').replace(/_/g, '-');
+            const name = String(voice.name || '');
+            if (!/^(zh|cmn)(-|$)/i.test(lang)) return false;
+            if (/yue|-hk|-mo\b|min-nan|liaoning|shaanxi|henan|shandong|sichuan/i.test(lang)) return false;
+            return !/善怡|sin-?ji|cantonese|粤|粵|廣東|广东|northeastern|zhongyuan|shaanxi|sichuan|東北|东北|陝西|陕西|四川|閩南|闽南|台語|臺語/i.test(name);
         }
 
         function isTaiwanese(voice) {
@@ -1554,7 +1558,7 @@
 
         function listChineseVoices(voices) {
             return voices
-                .filter(v => /^(zh|cmn|yue)/i.test(v.lang) && !isCantonese(v))
+                .filter(isMandarinVoice)
                 .sort((a, b) => voiceRank(a) - voiceRank(b));
         }
 
@@ -1570,10 +1574,6 @@
             const voices = synth.getVoices();
             availableVoices = listChineseVoices(voices);
 
-            if (availableVoices.length === 0) {
-                availableVoices = voices.filter(v => !isCantonese(v));
-            }
-
             // 沒有網路時，只列出平板內建（不需連線）的語音
             if (!navigator.onLine) {
                 const localVoices = availableVoices.filter(v => v.localService);
@@ -1582,8 +1582,10 @@
 
             voiceSelect.innerHTML = '';
             if (availableVoices.length === 0) {
+                // 沒有國語語音時，不改用其他語言，交給系統預設中文處理
                 const option = document.createElement('option');
-                option.textContent = '無可用語音';
+                option.value = '';
+                option.textContent = '系統預設中文語音';
                 voiceSelect.appendChild(option);
                 return;
             }
