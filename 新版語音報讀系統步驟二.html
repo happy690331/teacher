@@ -4,6 +4,10 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PDF 考卷朗讀輔助系統</title>
+    <!-- 讓 iPad「加入主畫面」後以獨立 App 方式開啟 -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="考卷報讀">
     <script src="./多音字念法.js?v=20261227b"></script>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -289,6 +293,9 @@
                             <option value="">載入題庫中...</option>
                         </select>
                         <!-- 來源提示已隱藏 -->
+                        <button id="offline-download-all-btn" type="button" class="w-full max-w-[250px] px-3 py-3 bg-green-600 text-white rounded-md text-base font-bold hover:bg-green-700 transition disabled:opacity-50" disabled>⬇️ 下載全部考卷到平板</button>
+                        <button id="offline-download-btn" type="button" class="w-full max-w-[250px] px-3 py-2 bg-blue-600 text-white rounded-md text-sm font-bold hover:bg-blue-700 transition disabled:opacity-50" disabled>只下載選取的這一份</button>
+                        <span id="offline-status" class="text-xs text-gray-600 text-center" role="status" aria-live="polite">正在準備離線功能……</span>
                     </div>
                 </div>
 
@@ -443,16 +450,166 @@
                         const option = document.createElement('option');
                         option.value = item.download_url;
                         option.textContent = item.name;
+                        option.dataset.name = item.name;
+                        option.dataset.sha = item.sha; // GitHub 的檔案指紋，用來判斷考卷有沒有更新
                         githubPdfSelect.appendChild(option);
                     }
                 });
+                await markDownloadedPdfs();
             } catch (error) {
                 console.error('GitHub 題庫載入失敗:', error);
                 githubPdfSelect.innerHTML = '<option value="">載入失敗，請確認網路或 API 限制</option>';
             }
         }
 
+        // ==================== 離線報讀 ====================
+        const OFFLINE_CACHE = 'exam-reader-offline-v1'; // 要和 offline-sw-step2.js 裡的名稱相同
+        const offlineBtn = document.getElementById('offline-download-btn');
+        const offlineStatus = document.getElementById('offline-status');
+        const offlineAllBtn = document.getElementById('offline-download-all-btn');
+        let offlineReady = false;
+        let downloading = false;
+
+        // 在已存到平板的考卷前面加上 ✅
+        async function markDownloadedPdfs() {
+            if (!('caches' in window)) return;
+            const cache = await caches.open(OFFLINE_CACHE);
+            for (const option of Array.from(githubPdfSelect.options)) {
+                if (!option.value) continue;
+                const saved = await cache.match(option.value);
+                option.textContent = (saved ? '✅ ' : '') + option.dataset.name;
+            }
+        }
+
+        function updateOfflineBtn() {
+            const canDownload = offlineReady && !downloading && navigator.onLine;
+            offlineBtn.disabled = !canDownload || !githubPdfSelect.value;
+            offlineAllBtn.disabled = !canDownload;
+        }
+
+        async function setupOffline() {
+            if (!('serviceWorker' in navigator) || !('caches' in window)) {
+                offlineStatus.textContent = '這個瀏覽器不支援離線，請改用 Safari 或 Chrome 開啟。';
+                return;
+            }
+            try {
+                // scope 只限本頁，不影響網站上的其他遊戲和網頁
+                await navigator.serviceWorker.register('./offline-sw-step2.js', { scope: window.location.pathname });
+                await navigator.serviceWorker.ready;
+                if (!navigator.serviceWorker.controller) {
+                    await new Promise(resolve => navigator.serviceWorker.addEventListener('controllerchange', resolve, { once: true }));
+                }
+                offlineReady = true;
+                offlineStatus.textContent = navigator.onLine
+                    ? '按「下載全部考卷」，沒有網路也能報讀'
+                    : '目前沒有網路，請選有 ✅ 的考卷';
+                // 題庫清單可能在離線服務啟動前就載入了，再載一次讓它存到平板
+                if (navigator.onLine && !(await (await caches.open(OFFLINE_CACHE)).match('https://api.github.com/repos/happy690331/teacher/contents/exam%20paper2'))) {
+                    const selected = githubPdfSelect.value;
+                    await loadGitHubPdfs();
+                    githubPdfSelect.value = selected;
+                }
+            } catch (error) {
+                console.error('離線功能啟動失敗:', error);
+                offlineStatus.textContent = '離線功能啟動失敗，請連上網路後重新整理。';
+            }
+            updateOfflineBtn();
+        }
+
+        // 用和 GitHub 相同的算法計算檔案指紋，確認抓到的是完整的最新版
+        async function gitFileSha(buffer) {
+            const head = new TextEncoder().encode(`blob ${buffer.byteLength}\0`);
+            const all = new Uint8Array(head.length + buffer.byteLength);
+            all.set(head);
+            all.set(new Uint8Array(buffer), head.length);
+            const digest = await crypto.subtle.digest('SHA-1', all);
+            return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
+        }
+
+        // 平板上存的這份是否已經是最新版
+        async function isUpToDate(paper) {
+            const saved = await (await caches.open(OFFLINE_CACHE)).match(paper.url);
+            return !!saved && await gitFileSha(await saved.arrayBuffer()) === paper.sha;
+        }
+
+        async function savePdf(paper) {
+            const response = await fetch(paper.url, { cache: 'no-cache' });
+            if (!response.ok) throw new Error(`下載失敗（${response.status}）`);
+            const buffer = await response.clone().arrayBuffer();
+            if (await gitFileSha(buffer) !== paper.sha) throw new Error('抓到的不是最新版');
+            // 每一頁先解析一次，讓這份考卷用到的字型對照表也一起存下來
+            const pdf = await pdfjsLib.getDocument({
+                data: buffer, cMapUrl: CMAP_URL, cMapPacked: CMAP_PACKED, useWorkerFetch: false
+            }).promise;
+            try {
+                for (let n = 1; n <= pdf.numPages; n++) {
+                    const page = await pdf.getPage(n);
+                    await page.getOperatorList();
+                    await page.getTextContent();
+                }
+            } finally {
+                await pdf.destroy();
+            }
+            await (await caches.open(OFFLINE_CACHE)).put(paper.url, response);
+        }
+
+        function listPapers() {
+            return Array.from(githubPdfSelect.options).filter(option => option.value)
+                .map(option => ({ url: option.value, name: option.dataset.name, sha: option.dataset.sha }));
+        }
+
+        async function downloadPapers(onlySelected) {
+            const selected = githubPdfSelect.value;
+            downloading = true;
+            updateOfflineBtn();
+            try {
+                // 請瀏覽器盡量不要自動清除已下載的考卷
+                if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+                offlineStatus.textContent = '正在檢查題庫……';
+                await loadGitHubPdfs(); // 先更新清單，才抓得到老師剛上傳的考卷
+                githubPdfSelect.value = selected;
+                if (githubPdfSelect.selectedIndex < 0) githubPdfSelect.value = '';
+                githubPdfSelect.dispatchEvent(new Event('change'));
+
+                const papers = listPapers().filter(paper => !onlySelected || paper.url === selected);
+                if (papers.length === 0) {
+                    offlineStatus.textContent = '讀不到考卷，請確認網路後再試一次。';
+                    return;
+                }
+                const failed = [];
+                // 一份一份下載，避免平板記憶體不足；單份失敗不影響其他份
+                for (let i = 0; i < papers.length; i++) {
+                    offlineStatus.textContent = `下載中 ${i + 1}／${papers.length}，請不要關閉：${papers[i].name}`;
+                    try {
+                        if (!(await isUpToDate(papers[i]))) await savePdf(papers[i]);
+                    } catch (error) {
+                        console.error('考卷下載失敗:', papers[i].name, error);
+                        failed.push(papers[i].name);
+                    }
+                }
+                await markDownloadedPdfs();
+                offlineStatus.textContent = failed.length === 0
+                    ? `✅ ${papers.length} 份考卷都已存到這台平板`
+                    : `⚠️ 有 ${failed.length} 份沒有下載成功，請過幾分鐘再按一次：${failed.join('、')}`;
+            } catch (error) {
+                console.error('下載失敗:', error);
+                offlineStatus.textContent = '下載失敗，請確認網路後再試一次。';
+            } finally {
+                downloading = false;
+                updateOfflineBtn();
+            }
+        }
+
+        offlineBtn.addEventListener('click', () => downloadPapers(true));
+        offlineAllBtn.addEventListener('click', () => downloadPapers(false));
+        githubPdfSelect.addEventListener('change', updateOfflineBtn);
+        ['online', 'offline'].forEach(type => window.addEventListener(type, () => {
+            updateOfflineBtn();
+            populateVoices();
+        }));
+
         loadGitHubPdfs();
+        setupOffline();
 
         githubUploadBtn.addEventListener('click', async () => {
             const file = githubUploadFileInput.files[0];
@@ -488,7 +645,7 @@
                 githubUploadPasswordInput.value = '';
                 githubUploadStatus.textContent = `上傳完成：${result.path}。已加入方式二題庫清單。`;
                 await loadGitHubPdfs();
-                const uploadedOption = Array.from(githubPdfSelect.options).find(option => option.textContent === file.name);
+                const uploadedOption = Array.from(githubPdfSelect.options).find(option => option.dataset.name === file.name);
                 if (uploadedOption) {
                     githubPdfSelect.value = uploadedOption.value;
                     githubPdfSelect.dispatchEvent(new Event('change'));
@@ -527,7 +684,7 @@
         githubPdfSelect.addEventListener('change', function(e) {
             const url = e.target.value;
             if (url) {
-                const fileName = e.target.options[e.target.selectedIndex].text;
+                const fileName = e.target.options[e.target.selectedIndex].dataset.name;
                 pdfSource = { type: 'url', url: url, name: fileName };
                 
                 // 清除其他方式的選擇
@@ -571,7 +728,8 @@
                 pdfDocument = await pdfjsLib.getDocument({
                     data: arrayBuffer,
                     cMapUrl: CMAP_URL,
-                    cMapPacked: CMAP_PACKED
+                    cMapPacked: CMAP_PACKED,
+                    useWorkerFetch: false // 字型對照表由主網頁抓取，離線時才讀得到平板上的檔案
                 }).promise;
 
                 for (let pageNum = 1; pageNum <= pdfDocument.numPages; pageNum++) {
@@ -1651,7 +1809,7 @@
         // ==================== 自動換成最新版 ====================
         // 平板從主畫面圖示切回來時不會重新載入，瀏覽器也可能留用舊網頁，
         // 所以開啟和切回本頁時，主動檢查線上版本。修改本網頁時請一併更改版本號。
-        const PAGE_VERSION = '20261231-2';
+        const PAGE_VERSION = '20261231-3';
         document.getElementById('page-version').textContent = `版本 ${PAGE_VERSION}`;
 
         async function updateToLatest() {
@@ -1662,7 +1820,7 @@
                 const found = (await response.text()).match(/const PAGE_VERSION = '([^']+)'/);
                 if (!found || found[1] === PAGE_VERSION) return;
                 // 正在報讀、下載或已選好考卷時不打斷，下次再換
-                if (body.dataset.mode !== 'page1' || pdfSource || githubUploadFileInput.files.length) return;
+                if (body.dataset.mode !== 'page1' || pdfSource || downloading || githubUploadFileInput.files.length) return;
                 // 同一版只自動重新載入一次，避免一直重複
                 if (sessionStorage.getItem('reloaded-for') === found[1]) return;
                 sessionStorage.setItem('reloaded-for', found[1]);
